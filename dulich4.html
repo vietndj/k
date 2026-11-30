@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống kỹ thuật quay cảnh trám &amp; dẫn điểm đến cho hướng dẫn viên theo đoàn (Bản Hỏi – Đáp từ gốc đến ngọn)</title>
+  
+  <!-- FAVICON SVG INLINE: CHUẨN BRAND.HTML (FD ANGUITA SANS BLACK + SIGNATURE DOT) -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M7.1%2053Q6%2053%206%2051.9V15.8Q6%2014.7%207.1%2014.7H13.5Q14.6%2014.7%2014.6%2015.8V30H18V15.8Q18%2014.7%2019.1%2014.7H25.5Q26.6%2014.7%2026.6%2015.8V51.9Q26.6%2053%2025.5%2053H19.1Q18%2053%2018%2051.9V37.2H14.6V51.9Q14.6%2053%2013.5%2053ZM34.8%2053Q33.7%2053%2033.7%2051.9V21.9H30.6Q29.5%2021.9%2029.5%2020.8V15.8Q29.5%2014.7%2030.6%2014.7H45.4Q46.5%2014.7%2046.5%2015.8V20.8Q46.5%2021.9%2045.4%2021.9H42.3V51.9Q42.3%2053%2041.2%2053Z'%20fill='%2310B981'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%2310B981'/%3E%3C/svg%3E">
+
+  <!-- FONTS: Fedu CDN -->
+  <link rel="stylesheet" href="https://font.fedu.vn/cdn/core.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap">
+
+  <style>
+    /* ==========================================================================
+       INKDOC CSS - ZERO ANIMATION, SLATE MONOCHROME
+       ========================================================================== */
+    :root {
+      /* Colors: Slate Grayscale */
+      --ink-bg: #ffffff;
+      --ink-sidebar: #f8fafc;
+      --ink-text: #0f172a;
+      --ink-muted: #64748b;
+      --ink-border: #e2e8f0;
+      --ink-hover: #f1f5f9;
+      --ink-accent: #0f172a; /* Neutral accent instead of colors */
+      --ink-dialogue-bg: #f8fafc;
+      
+      /* Typography */
+      --font-display: 'FD Aeonik Extended', -apple-system, sans-serif;
+      --font-heading: 'FD Aeonik', -apple-system, sans-serif;
+      --font-body: 'FD Tiempos', 'Tiempos Text', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      /* Layout Config */
+      --sidebar-width: 260px;
+      --content-max-width: 720px; /* Default for Article */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; font-size: 16px; }
+    body {
+      background-color: var(--ink-bg);
+      color: var(--ink-text);
+      font-family: var(--font-body);
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* TYPOGRAPHY */
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--ink-text);
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-heading);
+    }
+    
+    /* Short Titles (<8 words) use Extended */
+    h1.is-short, .title-short {
+      font-family: var(--font-display);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+    }
+    
+    h1:not(.is-short) { font-size: clamp(24px, 3.5vw, 34px); font-weight: 600; }
+    h2 { font-size: clamp(20px, 2.5vw, 24px); border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; margin-top: 3rem; }
+    h3 { font-size: 1.15rem; }
+    
+    p, ul, ol, blockquote, pre, table { margin-bottom: 1.5rem; font-size: 1.125rem; /* 18px */ }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    
+    a { color: var(--ink-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-muted); transition: text-decoration-color 0.2s; }
+    a:hover { text-decoration-color: var(--ink-accent); }
+    
+    blockquote {
+      border-left: 3px solid var(--ink-border);
+      padding-left: 1.25rem;
+      font-style: italic;
+      color: var(--ink-text);
+      font-weight: 500;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: var(--ink-hover);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+    pre {
+      background-color: var(--ink-sidebar);
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--ink-border);
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; font-size: 0.9em; }
+
+    /* GIỮ LUỒNG ĐỌC (FOCUS MODE) TRÊN DESKTOP */
+    @media (hover: hover) and (pointer: fine) {
+      .ink-content p, .ink-content li {
+        transition: background-color 0.2s ease, opacity 0.2s ease;
+        padding: 4px 8px;
+        margin-left: -8px;
+        margin-right: -8px;
+        border-radius: 6px;
+      }
+      .ink-content:hover p:not(:hover), .ink-content:hover li:not(:hover) {
+        opacity: 0.45;
+      }
+      .ink-content p:hover, .ink-content li:hover {
+        background-color: var(--ink-hover);
+        opacity: 1 !important;
+      }
+    }
+
+    hr { border: 0; border-top: 1px solid var(--ink-border); margin: 3rem 0; }
+
+    /* Bảng biểu */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-family: var(--font-heading); font-size: 0.95rem; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--ink-border); text-align: left; }
+    th { font-weight: 600; color: var(--ink-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--ink-border); }
+
+    /* LAYOUT: SIDEBAR */
+    .ink-sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background-color: var(--ink-sidebar);
+      border-right: 1px solid var(--ink-border);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      padding: 2rem 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .ink-sidebar-header { margin-bottom: 2rem; }
+    .ink-brand { font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 1px; color: var(--ink-text); text-decoration: none; text-transform: uppercase;}
+    
+    .ink-toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+    }
+    
+    .ink-toc-list { list-style: none; padding: 0; margin: 0; }
+    .ink-toc-list li { margin-bottom: 0.25rem; }
+    .ink-toc-link {
+      display: block;
+      padding: 0.4rem 0.75rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ink-toc-link:hover { background-color: var(--ink-hover); color: var(--ink-text); }
+    .ink-toc-link.is-active {
+      background-color: var(--ink-hover);
+      color: var(--ink-text);
+      font-weight: 600;
+    }
+    .ink-toc-nested { padding-left: 1rem; margin-top: 0.25rem; display: none; }
+    .ink-toc-link.is-active + .ink-toc-nested, .ink-toc-nested:has(.is-active) { display: block; } /* Auto expand nested TOC */
+
+    /* LAYOUT: CONTENT */
+    .ink-main-wrapper {
+      flex-grow: 1;
+      padding: 4rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+    .ink-content {
+      width: 100%;
+      max-width: var(--content-max-width);
+    }
+    
+    .ink-meta {
+      display: flex;
+      gap: 1rem;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      margin-bottom: 2.5rem;
+      align-items: center;
+    }
+    .ink-badge {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border: 1px solid var(--ink-border);
+      border-radius: 99px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-text);
+    }
+
+    /* ==========================================================================
+       MODE 1: ARTICLE (Default)
+       ========================================================================== */
+    .ink-mode-article {
+      --content-max-width: 720px;
+    }
+
+    /* ==========================================================================
+       MODE 2: DIALOGUE (Chat/Q&A)
+       ========================================================================== */
+    .ink-mode-dialogue {
+      --content-max-width: 760px;
+    }
+    .dialogue-turn { margin-bottom: 2.5rem; }
+    .dialogue-prompt {
+      background-color: var(--ink-dialogue-bg);
+      border: 1px solid var(--ink-border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .dialogue-prompt summary {
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--ink-text);
+      list-style-position: inside;
+    }
+    .dialogue-prompt summary::-webkit-details-marker { display: none; } /* Hide default arrow */
+    .dialogue-prompt summary::before { content: 'Q: '; color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.85em; }
+    .dialogue-prompt[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; }
+    .dialogue-response {
+      padding-left: 1rem;
+      border-left: 2px solid var(--ink-border);
+    }
+
+    /* ==========================================================================
+       MODE 3: REFERENCE (Wiki/Doc)
+       ========================================================================== */
+    .ink-mode-reference {
+      --content-max-width: 800px;
+    }
+    /* Right aligned InfoBox typical of Wikipedia */
+    .ink-infobox {
+      float: right;
+      width: 280px;
+      margin: 0 0 1.5rem 2rem;
+      border: 1px solid var(--ink-border);
+      background-color: var(--ink-sidebar);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+    }
+    .ink-infobox-title { font-weight: 700; text-align: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink-border); }
+    .ink-infobox dl { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+    .ink-infobox dt { font-weight: 600; color: var(--ink-muted); }
+    .ink-infobox dd { margin: 0; color: var(--ink-text); }
+
+    /* MOBILE MENU TOGGLE & OVERLAY */
+    .ink-mobile-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      background: var(--ink-bg);
+      border-bottom: 1px solid var(--ink-border);
+      padding: 1rem;
+      z-index: 100;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ink-menu-btn {
+      background: none; border: 1px solid var(--ink-border); border-radius: 4px;
+      padding: 0.5rem; cursor: pointer; font-family: var(--font-heading);
+    }
+    .ink-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+    .ink-overlay.is-open {
+      display: block;
+      opacity: 1;
+    }
+    .ink-close-btn {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      font-size: 1.25rem; color: var(--ink-text);
+      padding: 0.25rem;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 992px) {
+      body { flex-direction: column; }
+      .ink-mobile-nav { display: flex; }
+      .ink-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: -100%;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1000;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+        max-width: 320px;
+        width: 85vw;
+      }
+      .ink-sidebar.is-open { left: 0; }
+      .ink-close-btn { display: block; }
+      
+      .ink-main-wrapper { padding: 2rem 1.25rem; }
+      .ink-infobox { float: none; width: 100%; margin: 0 0 2rem 0; }
+    }
+    
+    @media (max-width: 768px) {
+      .ink-main-wrapper { padding: 1.5rem 1rem; }
+      
+      /* Typography adjustments for Mobile */
+      h1.is-short, .title-short { font-size: clamp(24px, 7vw, 32px); }
+      h1:not(.is-short) { font-size: clamp(22px, 6vw, 28px); }
+      h2 { font-size: clamp(18px, 5.5vw, 22px); margin-top: 2rem; }
+      h3 { font-size: 1.1rem; }
+      
+      p, ul, ol, blockquote, pre, table { font-size: 1rem; margin-bottom: 1.25rem; line-height: 1.6; }
+      
+      /* Avoid horizontal overflow */
+      .ink-content { width: 100%; max-width: 100vw; overflow-wrap: break-word; }
+      pre, table, .ink-content img { max-width: 100%; overflow-x: auto; }
+      .dialogue-prompt { padding: 1rem; }
+      .ink-meta { flex-wrap: wrap; gap: 0.5rem; }
+    }
+    
+    /* PRINT MEDIA */
+    @media print {
+      .ink-sidebar, .ink-mobile-nav { display: none !important; }
+      .ink-main-wrapper { padding: 0; }
+      .ink-content { max-width: 100%; }
+      body { font-size: 12pt; color: #000; background: #fff; }
+      a { text-decoration: none; color: #000; }
+      h1, h2, h3 { page-break-after: avoid; }
+      img { page-break-inside: avoid; }
+    }
+
+    /* Custom Media & Responsive Layout for dulich3.html */
+    :root { --content-max-width: 880px; }
+    .ink-main-wrapper, .ink-content { min-width: 0; width: 100%; }
+    h1.is-short, .title-short { text-transform: none; font-size: clamp(24px, 3.1vw, 34px); line-height: 1.24; }
+    h2, h3 { scroll-margin-top: 28px; }
+    .ink-toc-nested { display: block; border-left: 1px solid var(--ink-border); margin-left: 0.6rem; padding-left: 0.7rem; }
+    .nav-switch-box { margin-bottom: 1.25rem; padding: 0.75rem 0.85rem; background: #fff; border: 1px solid var(--ink-border); border-radius: 8px; font-size: 0.82rem; line-height: 1.5; }
+    .nav-switch-box a { display: block; font-weight: 600; color: #0f766e; text-decoration: none; margin-top: 4px; }
+    .nav-switch-box a:hover { text-decoration: underline; }
+    .media-panel { background: #f8fafc; border: 1px solid var(--ink-border); border-radius: 14px; padding: 1.25rem; margin: 1.5rem 0 2.2rem; font-family: var(--font-heading); }
+    .media-panel-head { margin-bottom: 1rem; }
+    .mp-badge { display: inline-block; background: #0f172a; color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; }
+    .mp-sub { display: block; font-size: 0.88rem; color: var(--ink-muted); margin-top: 6px; line-height: 1.45; }
+    .shot-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 1rem; }
+    .shot-box { background: #fff; border: 1px solid var(--ink-border); border-radius: 10px; overflow: hidden; margin: 0; }
+    .shot-box img { display: block; width: 100%; height: auto; max-height: 280px; object-fit: cover; object-position: top; }
+    .shot-box figcaption { padding: 10px 12px; font-size: 0.84rem; line-height: 1.5; color: var(--ink-text); border-top: 1px solid var(--ink-border); }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--ink-border); border-radius: 10px; background: #fff; }
+    .table-wrap table { width: 100%; min-width: 580px; margin-bottom: 0; font-size: 0.88rem; }
+    .table-wrap th { background: #f1f5f9; color: var(--ink-text); }
+    .vv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .vv-card { background: #fff; border: 1px solid var(--ink-border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .vv-thumb-btn { position: relative; border: 0; padding: 0; background: #0f172a; cursor: pointer; width: 100%; aspect-ratio: 16/10; overflow: hidden; display: block; }
+    .vv-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.94; }
+    .vv-play-pill { position: absolute; bottom: 10px; right: 10px; background: rgba(15,23,42,0.88); color: #fff; font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); }
+    .vv-body { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; }
+    .vv-tag { font-size: 0.7rem; font-weight: 700; color: #0f766e; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
+    .vv-title { font-size: 0.95rem; font-weight: 600; color: var(--ink-text); line-height: 1.35; margin-bottom: 6px; }
+    .vv-desc { font-size: 0.84rem !important; line-height: 1.5 !important; color: var(--ink-muted); margin-bottom: 10px !important; padding: 0 !important; opacity: 1 !important; }
+    .vv-links { margin-top: auto; font-size: 0.8rem; font-weight: 600; }
+    .yt-panel { background: #fff; border: 1px solid var(--ink-border); border-left: 4px solid #0f766e; border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0 2.2rem; font-family: var(--font-heading); }
+    .yt-head { font-size: 0.88rem; font-weight: 700; color: var(--ink-text); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .yt-feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 0.85rem; }
+    .yt-card { display: flex; flex-direction: column; border: 1px solid var(--ink-border); border-radius: 8px; overflow: hidden; text-decoration: none; background: #f8fafc; }
+    .yt-card img { width: 100%; height: 135px; object-fit: cover; display: block; }
+    .yt-card span { padding: 8px 10px; font-size: 0.82rem; font-weight: 600; line-height: 1.38; color: var(--ink-text); }
+    .yt-link-list { margin: 0 !important; padding-left: 1.2rem !important; font-size: 0.9rem !important; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 18px; }
+    .yt-link-list li { margin-bottom: 4px !important; padding: 0 !important; opacity: 1 !important; }
+    .vmodal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.82); align-items: center; justify-content: center; padding: 16px; }
+    .vmodal.is-open { display: flex; }
+    .vmodal-box { background: #0f172a; border-radius: 14px; width: min(420px, 94vw); overflow: hidden; border: 1px solid #334155; }
+    .vmodal-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; color: #f8fafc; font-family: var(--font-heading); font-size: 0.85rem; gap: 10px; }
+    .vmodal-close { background: #334155; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-weight: 600; }
+    .vmodal-stage { width: 100%; aspect-ratio: 9/16; max-height: 78vh; background: #000; }
+    .vmodal-stage iframe, .vmodal-stage video { width: 100%; height: 100%; border: 0; display: block; }
+    @media (max-width: 992px) { h2, h3 { scroll-margin-top: 72px; } .yt-link-list { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .media-panel { padding: 0.9rem; } .vv-grid, .shot-grid-2, .yt-feat-grid { grid-template-columns: 1fr; } }
+  
+    /* Q&A Compare Cards & Metaphor Callout for dulich4.html */
+    .qa-card-outside, .qa-card-truth, .qa-metaphor {
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin: 0.85rem 0 1rem;
+      font-size: 1rem;
+      line-height: 1.72;
+    }
+    .qa-card-outside {
+      background: #fffafa;
+      border: 1px solid #fecdd3;
+      border-left: 4px solid #e11d48;
+    }
+    .qa-card-truth {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-left: 4px solid #0f766e;
+    }
+    .qa-metaphor {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #334155;
+    }
+    .qa-pill {
+      display: inline-block;
+      font-family: var(--font-heading);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+    }
+    .qa-card-outside .qa-pill { background: #ffe4e6; color: #be123c; }
+    .qa-card-truth .qa-pill { background: #ccfbf1; color: #0f766e; }
+    .qa-metaphor .qa-pill { background: #e2e8f0; color: #1e293b; }
+    .qa-card-truth ul, .qa-card-truth ol { margin-top: 0.6rem; margin-bottom: 0.2rem; }
+    h2 { border-top: 2px solid var(--ink-border); padding-top: 1.8rem; margin-top: 2.8rem; }
+    h3 { background: #f8fafc; border: 1px solid var(--ink-border); border-radius: 10px; padding: 0.85rem 1.1rem; margin-top: 2.1rem; margin-bottom: 1rem; font-family: var(--font-heading); font-size: 1.18rem; }
+  </style>
+
+</head>
+<body>
+
+  <div class="ink-mobile-nav">
+    <a href="#" class="ink-brand">HỆ THỐNG 13 CÂU HỎI · 03/12</a>
+    <button class="ink-menu-btn" onclick="document.querySelector('.ink-sidebar').classList.add('is-open'); document.querySelector('.ink-overlay').classList.add('is-open');">MỤC LỤC</button>
+  </div>
+
+  <div class="ink-overlay" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); this.classList.remove('is-open');"></div>
+
+  <aside class="ink-sidebar">
+    <div class="ink-sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <a href="#" class="ink-brand">HỆ THỐNG 13 CÂU HỎI · 03/12</a>
+      <button class="ink-close-btn" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); document.querySelector('.ink-overlay').classList.remove('is-open');">✕</button>
+    </div>
+    <div class="nav-switch-box"><span style="color:var(--ink-muted);font-size:0.74rem;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;">Hệ thống tài liệu 03/12</span><a href="quay-cho-khach-thi-quay-the-nao.html">→ Chuyên đề 6 bước: Quay cho khách</a><a href="dulich3.html">→ Bản đối chứng 5 tầng (dulich3)</a><a href="dulich.html?gv=1">→ Giáo án điều phối 4 tiếng</a><a href="dulich-congty.html">→ Hồ sơ hệ thống kênh công ty</a></div>
+    <div class="ink-toc-title">MỤC LỤC 5 CHẶNG · 13 CÂU HỎI</div>
+    <ul class="ink-toc-list">
+      <li><a href="#chang-1-tu-duy-goc-cam-may-vi-quyen-loi-gi-noi-dung-cua-canh-quay-nam-o-dau" class="ink-toc-link">Chặng 1: Tư duy gốc — Cầm máy vì quyền lợi gì &amp; &quot;Nội dung&quot; của cảnh quay nằm ở đâu?</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#cau-hoi-1-di-dan-doan-40-khach-von-da-kin-viec-tai-sao-huong-dan-vien-nen-cam-may-quay-ngay-tu-hom-nay" class="ink-toc-link">Câu hỏi 1: Đi dẫn đoàn 40 khách vốn đã kín việc, tại sao hướng dẫn viên nên cầm máy quay ngay từ hôm nay?</a></li><li><a href="#cau-hoi-2-noi-dung-cua-canh-quay-du-lich-nam-o-dau-va-lam-sao-tu-suy-luan-ra-canh-can-quay-o-bat-ky-diem-nao" class="ink-toc-link">Câu hỏi 2: &quot;Nội dung&quot; của cảnh quay du lịch nằm ở đâu — và làm sao tự suy luận ra cảnh cần quay ở bất kỳ điểm nào?</a></li>
+</ul></li>
+<li><a href="#chang-2-don-vi-co-so-mot-canh-le-dat-chuan-ong-kinh-goc-vuong-90-do-cao-co-the-chieu-sau-3-lop" class="ink-toc-link">Chặng 2: Đơn vị cơ sở (Một cảnh lẻ đạt chuẩn) — Ống kính, góc vuông <code>90°</code>, độ cao cơ thể &amp; chiều sâu 3 lớp</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#cau-hoi-3-tai-sao-buoc-vao-phong-hay-dung-truoc-diem-den-lai-hay-bat-05x-lia-may-mot-vong-va-chon-ong-kinh-1x-2x-the-nao-cho-dung" class="ink-toc-link">Câu hỏi 3: Tại sao bước vào phòng hay đứng trước điểm đến lại hay bật <code>0,5x</code> lia máy một vòng — và chọn ống kính <code>1x / 2x</code> thế nào cho đúng?</a></li><li><a href="#cau-hoi-4-dat-may-cao-bao-nhieu-dung-thang-vuong-goc-mat-dat-hay-chuc-xuong-thi-ra-khung-hinh-dep-tren-ong-1x" class="ink-toc-link">Câu hỏi 4: Đặt máy cao bao nhiêu, dựng thẳng vuông góc mặt đất hay chúc xuống thì ra khung hình đẹp trên ống <code>1x</code>?</a></li><li><a href="#cau-hoi-5-lam-sao-mot-khung-hinh-dien-thoai-dung-yen-5-giay-van-co-chieu-sau-hut-mat-thay-vi-phang-det-nhu-camera-an-ninh" class="ink-toc-link">Câu hỏi 5: Làm sao một khung hình điện thoại đứng yên <code>5</code> giây vẫn có chiều sâu hút mắt thay vì phẳng dẹt như camera an ninh?</a></li>
+</ul></li>
+<li><a href="#chang-3-chuoi-nhieu-canh-ban-chat-that-cua-canh-rong-trung-can-goc-lech-30-quy-luat-tinh-dong" class="ink-toc-link">Chặng 3: Chuỗi nhiều cảnh — Bản chất thật của Cảnh Rộng · Trung · Cận, góc lệch <code>30°</code> &amp; quy luật Tĩnh – Động</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#cau-hoi-6-canh-rong-canh-trung-canh-can-ben-ngoai-dang-hieu-nham-la-gi-va-logic-thuc-su-de-suy-luan-ra-tung-co-canh-la-gi" class="ink-toc-link">Câu hỏi 6: Cảnh Rộng – Cảnh Trung – Cảnh Cận bên ngoài đang hiểu nhầm là gì, và logic thực sự để suy luận ra từng cỡ cảnh là gì?</a></li><li><a href="#cau-hoi-7-khi-nao-giu-khung-hinh-tinh-100-khi-nao-bat-buoc-phai-co-chuyen-dong" class="ink-toc-link">Câu hỏi 7: Khi nào giữ khung hình Tĩnh 100%, khi nào bắt buộc phải có Chuyển động?</a></li><li><a href="#cau-hoi-8-khi-chi-co-60-giay-voi-vang-trong-dieu-kien-thieu-nang-hoac-dong-nguoi-buoc-chan-va-diem-dat-may-thuc-te-dien-ra-the-nao" class="ink-toc-link">Câu hỏi 8: Khi chỉ có <code>60</code> giây vội vàng trong điều kiện thiếu nắng hoặc đông người, bước chân và điểm đặt máy thực tế diễn ra thế nào?</a></li>
+</ul></li>
+<li><a href="#chang-4-quay-co-hon-cho-khach-ky-thuat-noi-muot-giao-viec-that-6-nhip-pause-mang-xa-hoi-moi-noi" class="ink-toc-link">Chặng 4: Quay &quot;có hồn&quot; cho khách &amp; Kỹ thuật nối mượt — Giao việc thật, 6 nhịp <code>Pause</code> mạng xã hội &amp; Mồi – Nối</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#cau-hoi-9-khi-khach-dua-may-nho-em-oi-quay-ho-chi-mot-doan-lam-sao-de-khach-song-that-co-hon-o-pho-quan-an-di-tich-su-kien-ma-khong-phai-dien" class="ink-toc-link">Câu hỏi 9: Khi khách đưa máy nhờ <em>&quot;Em ơi quay hộ chị một đoạn!&quot;</em>, làm sao để khách &quot;sống thật có hồn&quot; ở Phố, Quán ăn, Di tích, Sự kiện mà không phải diễn?</a></li><li><a href="#cau-hoi-10-khi-bam-nut-pause-quay-noi-1-file-tren-may-khach-bao-nhieu-nhip-la-bat-mat-nhat-tren-mang-xa-hoi-va-thu-tu-tung-nhip-ra-sao" class="ink-toc-link">Câu hỏi 10: Khi bấm nút <code>Pause</code> quay nối 1 file trên máy khách, bao nhiêu nhịp là bắt mắt nhất trên mạng xã hội — và thứ tự từng nhịp ra sao?</a></li><li><a href="#cau-hoi-11-khi-tu-dung-video-tuyen-cho-cong-ty-hoac-kenh-rieng-noi-cac-canh-va-long-loi-dan-diem-den-the-nao-de-che-sach-vet-cat" class="ink-toc-link">Câu hỏi 11: Khi tự dựng video tuyến cho công ty hoặc kênh riêng, nối các cảnh và lồng lời dẫn điểm đến thế nào để che sạch vết cắt?</a></li>
+</ul></li>
+<li><a href="#chang-5-dong-goi-thuyet-phuc-khach-dat-tour-aida-bien-ly-thuyet-thanh-phan-xa-tay" class="ink-toc-link">Chặng 5: Đóng gói thuyết phục khách đặt tour (AIDA) &amp; Biến lý thuyết thành phản xạ tay</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#cau-hoi-12-da-co-day-may-canh-quay-dep-roi-xep-thu-tu-the-nao-de-khach-xem-xong-muon-bam-luu-va-nhan-tin-hoi-dat-tour" class="ink-toc-link">Câu hỏi 12: Đã có đầy máy cảnh quay đẹp rồi, xếp thứ tự thế nào để khách xem xong muốn bấm Lưu và nhắn tin hỏi đặt tour?</a></li><li><a href="#cau-hoi-13-ly-thuyet-gom-nhieu-tang-nhu-vay-lam-sao-bien-thanh-phan-xa-tay-tu-nhien-va-khi-nao-biet-minh-da-chin" class="ink-toc-link">Câu hỏi 13: Lý thuyết gồm nhiều tầng như vậy, làm sao biến thành phản xạ tay tự nhiên — và khi nào biết mình đã &quot;chín&quot;?</a></li>
+</ul></li>
+    </ul>
+  </aside>
+
+  <main class="ink-main-wrapper">
+    <article class="ink-content ink-mode-reference">
+      <div class="ink-meta">
+        <span class="ink-badge">HỆ THỐNG HỎI – ĐÁP TỪ CƠ BẢN ĐẾN NÂNG CAO · HỘI Ý CÙNG QUÂN 1</span>
+        <span>Nguyễn Đức Việt</span>
+        <span>•</span>
+        <span>32 phút đọc</span>
+      </div>
+      <h1 class="is-short" id="top">Hệ thống kỹ thuật quay cảnh trám &amp; dẫn điểm đến cho hướng dẫn viên theo đoàn (Bản Hỏi – Đáp từ gốc đến ngọn)</h1>
+      <p>Bốn mươi hướng dẫn viên bước vào hội trường Bảo tàng Phụ nữ Việt Nam sáng 03/12 đều mang chung một thực tế nghề nghiệp: khi đi tuyến, tay cầm cờ đếm 35–40 khách, đầu lo chia phòng và canh giờ ăn, nên mỗi điểm dừng chỉ có <strong>1 đến 3 phút rảnh tay</strong>. Vài phút ngắn ngủi đó vừa đủ để nhặt gọn 4–6 khung hình sắc nét nếu trong đầu đã nắm rõ quy luật gốc, hoặc vừa đủ để rút điện thoại bật góc rộng <code>0,5x</code> lia một vòng rồi cất vào túi.</p>
+<p>Tài liệu này tổng hợp lại <strong>không sót bất kỳ mắt xích tư duy và kỹ thuật nào</strong> thành một hệ thống <strong>5 Chặng · 13 Câu hỏi nối tiếp nhau từ cơ bản nhất đến nâng cao</strong>. Ở mỗi câu hỏi, mọi kiến thức đều đi qua ba lớp rõ ràng: <strong>(1) Bên ngoài đang nghĩ gì &amp; làm gì sai → (2) Thực sự bản chất là gì &amp; công thức tự suy luận lần sau → (3) Ẩn dụ đời thường nhớ ngay trong 3 giây kèm ví dụ thực tế hiệu quả nhất</strong> từ chính các video anh Việt vừa tự quay trong tháng 11, số liệu kênh Saigontourist và Kho Ý Tưởng.</p>
+<h2 id="chang-1-tu-duy-goc-cam-may-vi-quyen-loi-gi-noi-dung-cua-canh-quay-nam-o-dau">Chặng 1: Tư duy gốc — Cầm máy vì quyền lợi gì &amp; &quot;Nội dung&quot; của cảnh quay nằm ở đâu?</h2>
+<h3 id="cau-hoi-1-di-dan-doan-40-khach-von-da-kin-viec-tai-sao-huong-dan-vien-nen-cam-may-quay-ngay-tu-hom-nay">Câu hỏi 1: Đi dẫn đoàn 40 khách vốn đã kín việc, tại sao hướng dẫn viên nên cầm máy quay ngay từ hôm nay?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Xem việc quay tư liệu gửi về công ty là việc làm thêm cho phòng truyền thông chứ không liên quan tới nghề dẫn đoàn; do đó đi tuyến chỉ bấm vội vài tấm ảnh tập thể trước cổng điểm tham quan gửi vào nhóm Zalo cho xong việc.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Một cú bấm máy đúng kỹ thuật mang lại <strong>quyền lợi kép cho cả hai phía</strong> mà không tốn thêm một ngày đi quay riêng nào:</p><ul><li><em>Thứ nhất — Trả lời trực tiếp đề bài của công ty:</em> Công ty bỏ kinh phí tổ chức đào tạo vì đang thiếu những cảnh quay sạch, thấy rõ chất lượng dịch vụ thật trên tuyến để dựng bài giới thiệu tour. Giải quyết gọn yêu cầu này trước tiên là sự sòng phẳng trong công việc.</li><li><em>Thứ hai — Gom kho tài sản hình ảnh riêng cho chính người dẫn đoàn:</em> Một video thu hút người xem luôn ghép từ hai nửa: <strong>phần lời nói chính + chuỗi cảnh quay hấp dẫn minh họa</strong>. Hôm nay bạn chưa có sẵn kịch bản riêng, chưa quen ngồi nói dài trước ống kính thì cũng đừng chờ có bài nói mới đi quay. Tuần nào bạn cũng đứng sẵn ở khách sạn đẹp, danh thắng đẹp — biết cách đặt góc thì cứ tích lũy dần các cảnh đắt cất vào máy; đến lúc cần làm kênh cá nhân là có sẵn kho tư liệu của riêng mình đem ra ghép ngay.</li></ul></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Đằng nào mỗi tuần bạn cũng đi xuyên qua cánh rừng đẹp sẵn, tiện tay nhặt mỗi trạm vài thanh củi khô bỏ vào gùi thì lúc cần nhóm bếp nấu ăn đã có sẵn củi đượm lửa, không phải quay ngược vào rừng tìm từ đầu.</p></div>
+<h3 id="cau-hoi-2-noi-dung-cua-canh-quay-du-lich-nam-o-dau-va-lam-sao-tu-suy-luan-ra-canh-can-quay-o-bat-ky-diem-nao">Câu hỏi 2: &quot;Nội dung&quot; của cảnh quay du lịch nằm ở đâu — và làm sao tự suy luận ra cảnh cần quay ở bất kỳ điểm nào?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Tưởng &quot;video đẹp&quot; là cứ thấy biển xanh lia ngang bãi biển, thấy núi quay núi, đi sau lưng đoàn quay cả dãy lưng áo, hoặc lấy lại đoạn phim quảng cáo bóng bẩy của khu nghỉ dưỡng ghép nhạc. Số liệu thực tế trên hệ thống kênh Saigontourist chỉ ra ngay kết quả: trên kênh tổng <code>167.000</code> người theo dõi, <a href="https://www.facebook.com/reel/1184079140818310/" target="_blank" rel="noopener">clip Hồ Tràm 5 sao dùng lại phim quảng cáo của resort ↗</a> góc quay cực sang nhưng dừng ở <code>1.000</code> lượt xem và <code>0</code> bình luận; <a href="https://www.facebook.com/reel/2449931602513613/" target="_blank" rel="noopener">clip Bhutan 5 ngày ghép cảnh đi bộ từ sau lưng với ảnh tĩnh ↗</a> chỉ đạt <code>202</code> lượt xem, <code>0</code> bình luận; trên kênh chi nhánh Nghệ An, nhóm bài ngồi sau máy tính trong văn phòng hoặc đọc liền 14 địa danh chỉ đạt <code>41–214</code> lượt xem. Che tên công ty đi thay bằng đại lý nào thì các clip đó vẫn giống hệt nhau nên người xem lướt bỏ sau <code>2</code> giây.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Video thực chất là <strong>một bộ trang trình chiếu chuyển động (<code>slide</code> ảnh động)</strong> — nếu trang giấy chỉ có hiệu ứng chuyển mượt mà không chứa thông tin gì đáng nhớ, người xem chỉ giải trí thoáng qua rồi quên sạch. Ngược lại, trên cùng hệ thống kênh đó, các đoạn có cảnh trải nghiệm thật tại điểm đến như <a href="https://www.facebook.com/reel/1874280997331927/" target="_blank" rel="noopener">thuyền hoa súng Ninh Bình (<code>559</code> lượt xem) ↗</a> hay <a href="https://www.facebook.com/reel/984613697873453/" target="_blank" rel="noopener">đoàn chơi biển (<code>627</code> lượt xem) ↗</a> cao gấp <code>5–9</code> lần, và bài nói đúng băn khoăn chọn tour gia đình 3 thế hệ vọt lên <code>302</code> đến <code>6.200</code> lượt xem. <strong>Nội dung nằm trong cảnh trám du lịch chính là thông tin thực tế trả lời nỗi nghi ngờ của người chưa đi.</strong></p></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Khách mua áo từ xa sợ nhất vải mỏng hơn ảnh và đường may ẩu; vì vậy người bán giỏi không khen suông <em>&quot;áo đẹp lắm&quot;</em> mà quay cận ngón tay kéo nhẹ đường chỉ và đặt cây thước gỗ bên cạnh cho khách tự thấy. Quay du lịch y hệt: do khách chưa được đặt chân tới nơi nên <strong>mọi nỗi sợ bị hớ khi mua tour đều phải đổi thành một vật chứng vật lý nhìn thấy bằng mắt</strong>.</p></div>
+<ul><li><strong>⚙️ Công thức 3 bước để lần sau tự suy luận ra cảnh quay cho bất kỳ dịch vụ nào:</strong><ul><li><em>Bước 1 — Đổi lời hứa thành &quot;nỗi sợ bị hớ&quot; rồi tìm vật chứng vật lý:</em> Đừng hỏi <em>&quot;quay góc nào đẹp?&quot;</em>, hãy hỏi <em>&quot;khách ở nhà đang sợ bị thiệt thòi điều gì nhất ở khâu này, và vật thể nào chứng minh điều đó không xảy ra?&quot;</em>.</li><li><em>Bước 2 — Chia vật chứng vào Bộ 3 hoặc Bộ 5 cỡ cảnh:</em> Dùng <strong>Bộ 3 cảnh (<code>9</code> giây · Rộng – Trung – Cận)</strong> cho một câu hỏi ngắn hoặc khâu trung chuyển nhanh; dùng <strong>Bộ 5 cảnh (<code>15</code> giây · Rộng – Trung – Cận chất liệu – Cận bằng chứng – Con người)</strong> cho dịch vụ chính khách bỏ tiền mua.</li><li><em>Bước 3 — Khai thác từ 3 mỏ thông tin sẵn có trên mọi chuyến tour:</em></li></ul></li></ul>
+<div class="table-wrap"><table><thead><tr><th>Mỏ thông tin thực tế</th><th>Nỗi lo thầm kín của khách ở nhà</th><th>Vật chứng vật lý cần thu vào ống kính</th><th>Số lượng cảnh chuẩn</th></tr></thead><tbody><tr><td><strong>1. Kiểm chứng Ăn – Ở – Đi lại</strong> <em>(Quay trước giờ khách vào)</em></td><td>Sợ phòng hẹp không mở nổi vali, nhà tắm trơn với ông bà, cơm đoàn nấu sẵn nguội ngắt, xe đỗ bãi xa phải kéo bộ.</td><td>Khoảng sàn trống đặt vừa 2 vali mở + thanh tay vịn inox &amp; thảm khô nhà tắm; làn khói bốc lên từ nồi canh trên mâm 8 món; bậc cửa xe 45 chỗ đỗ sát thềm sảnh có mái che.</td><td>Phòng nghỉ: <strong>Bộ 4–5 cảnh</strong> · Bàn ăn: <strong>Bộ 5 cảnh</strong> · Xe đón sảnh: <strong>Bộ 3 cảnh</strong></td></tr><tr><td><strong>2. Câu hỏi khách trên xe hay hỏi lặp lại nhất</strong></td><td>Sợ mang nhầm áo ấm/áo mỏng, sợ bậc thang dốc đau khớp gối, nghi ngờ món đặc sản làm công nghiệp không tươi.</td><td>Ngọn cây đo gió + tay kéo khóa chỉ rõ 2 lớp áo đang mặc; độ cao bậc đá thấp nửa gang tay + bước chân cô chú lớn tuổi đi thong thả; đôi tay đầu bếp làm món bốc khói tại quầy mở.</td><td>Thời tiết: <strong>Bộ 3 cảnh</strong> · Đường đi: <strong>Bộ 3 cảnh</strong> · Món tại chỗ: <strong>Bộ 5 cảnh</strong></td></tr><tr><td><strong>3. Sự chỉn chu lúc vận hành đoàn</strong></td><td>Sợ cảnh lộn xộn ở sân bay, đoàn đông tản mát, người dẫn đoàn đi nhanh bỏ rơi người lớn tuổi phía sau.</td><td>Bảng đón đoàn giơ thẳng ở ga đến + hàng bánh vali lăn đều ra xe + đội hình đoàn nén gọn bằng ống <code>2x</code> dưới bóng mát + góc qua vai chỉ đường cho khách lớn tuổi.</td><td>Vận hành đoàn: <strong>Bộ 4 cảnh</strong> nhặt rải theo chặng</td></tr></tbody></table></div>
+<div class="media-panel">
+  <div class="media-panel-head">
+    <span class="mp-badge">BẰNG CHỨNG HÌNH ẢNH &amp; SỐ LIỆU THẬT TRÊN KÊNH SAIGONTOURIST</span>
+    <span class="mp-sub">Đối chiếu trực tiếp giữa nhóm bài thiếu cảnh trám (ngồi văn phòng/ghép TVC) và nhóm có cảnh thật tại điểm đến</span>
+  </div>
+  <div class="shot-grid-2">
+    <figure class="shot-box">
+      <img src="https://media.fedu.vn/stu-audits/saigontourist_nghean/screenshots/reels_grid_02.jpg" alt="Lưới Reels thực tế kênh Saigontourist Nghệ An" loading="lazy">
+      <figcaption><strong>Lưới Reels chi nhánh Nghệ An (80 bài):</strong> Các bài ngồi sau nắp laptop hoặc đứng sát tường trắng dừng ở <code>41–214</code> view; khi có cảnh điểm đến thật tăng lên <code>456–627</code> view.</figcaption>
+    </figure>
+    <figure class="shot-box">
+      <img src="https://media.fedu.vn/stu-audits/saigontourist_nghean/screenshots/reel_1100803552423083_16shots.jpg" alt="16 khung hình bóc tách clip 70 view" loading="lazy">
+      <figcaption><strong>Clip 70 view (<a href="https://www.facebook.com/reel/1100803552423083/" target="_blank" rel="noopener">#1100803552423083 ↗</a>):</strong> Có 3 nhân sự đứng thật ở Sri Lanka, Ấn Độ, Singapore nhưng chôn chân áp điện thoại che mặt, không nhặt Bộ 5 cảnh trám.</figcaption>
+    </figure>
+    <figure class="shot-box">
+      <img src="https://media.fedu.vn/stu-audits/saigontourist_nghean/videos/vid_2616146178864006/strip.jpg" alt="Clip tư vấn nước Úc 72 view" loading="lazy">
+      <figcaption><strong>Clip nước Úc 72 view (<a href="https://www.facebook.com/reel/2616146178864006/" target="_blank" rel="noopener">#2616146178864006 ↗</a>):</strong> Ngồi ngược sáng rèm trắng, laptop chắn ngực suốt 73 giây vì thiếu kho cảnh trám từ hướng dẫn viên gửi về đắp lên.</figcaption>
+    </figure>
+    <figure class="shot-box">
+      <img src="https://media.fedu.vn/stu-audits/saigontourist_nghean/videos/vid_1760328479033750/strip.jpg" alt="Clip Pháp Thụy Sĩ Ý 214 view" loading="lazy">
+      <figcaption><strong>Clip Châu Âu 214 view (<a href="https://www.facebook.com/reel/1760328479033750/" target="_blank" rel="noopener">#1760328479033750 ↗</a>):</strong> Đứng cách tường trắng 20cm đọc liền 14 địa danh như tờ chương trình tour, thiếu chi tiết thực tế để người xem bấm Lưu.</figcaption>
+    </figure>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Phân nhóm đối chứng</th>
+          <th>Link video thật trên hệ thống Saigontourist</th>
+          <th>Số đo thực tế</th>
+          <th>Ý nghĩa khi anh Việt dùng làm dẫn chứng</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Điểm sáng cảnh thật điểm đến</strong><br><em>(Dùng khen trực tiếp trên lớp)</em></td>
+          <td><a href="https://www.facebook.com/reel/1874280997331927/" target="_blank" rel="noopener">Thuyền hoa súng Ninh Bình ↗</a> · <a href="https://www.facebook.com/reel/1646401170240204/" target="_blank" rel="noopener">Đêm Trùng Khánh ↗</a> · <a href="https://www.facebook.com/reel/984613697873453/" target="_blank" rel="noopener">Đoàn chơi biển ↗</a></td>
+          <td><code>456 – 627</code> view<br><em>(Gấp 5–9 lần trung vị 96)</em></td>
+          <td>Khẳng định cảnh thật do người đi tuyến quay bằng điện thoại luôn kéo mắt người xem mạnh hơn mọi tấm poster chữ vàng (<a href="https://www.facebook.com/reel/1696196038597180/" target="_blank" rel="noopener">Phú Quốc 61 view ↗</a>).</td>
+        </tr>
+        <tr>
+          <td><strong>Điểm sáng chia sẻ thông tin thật</strong></td>
+          <td><a href="https://www.facebook.com/saigontourist.sts" target="_blank" rel="noopener">Kênh tổng Lữ hành 167K theo dõi ↗</a> <em>(bài bạn Nhật Ánh)</em> · <a href="https://www.facebook.com/reel/1867264304625123/" target="_blank" rel="noopener">Trung Quốc 3 thế hệ ↗</a></td>
+          <td><code>6.200</code> view &amp; <code>302</code> view</td>
+          <td>Cùng người nói, khi mở đầu bằng băn khoăn thật của gia đình 3 thế hệ thay vì đọc tờ rơi, lượt xem tăng gấp <code>4,2</code> đến <code>30</code> lần.</td>
+        </tr>
+        <tr>
+          <td><strong>Cảnh đẹp rỗng / Ghép ảnh tĩnh</strong><br><em>(Tư liệu đối chứng nội bộ)</em></td>
+          <td><a href="https://www.facebook.com/reel/1184079140818310/" target="_blank" rel="noopener">Hồ Tràm dùng TVC resort ↗</a> · <a href="https://www.facebook.com/reel/2449931602513613/" target="_blank" rel="noopener">Bhutan 5 ngày ↗</a> · <a href="https://www.facebook.com/reel/1697290351980285/" target="_blank" rel="noopener">Bánh xèo ghép phim ↗</a></td>
+          <td><code>202 – 1.100</code> view, <code>0</code> bình luận</td>
+          <td>Chứng minh mệnh đề mở màn của anh Việt: chỉ có vỏ hình đẹp của đối tác mà không có thông tin chuyến đi thật thì người xem lướt qua ngay.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<h2 id="chang-2-don-vi-co-so-mot-canh-le-dat-chuan-ong-kinh-goc-vuong-90-do-cao-co-the-chieu-sau-3-lop">Chặng 2: Đơn vị cơ sở (Một cảnh lẻ đạt chuẩn) — Ống kính, góc vuông <code>90°</code>, độ cao cơ thể &amp; chiều sâu 3 lớp</h2>
+<h3 id="cau-hoi-3-tai-sao-buoc-vao-phong-hay-dung-truoc-diem-den-lai-hay-bat-05x-lia-may-mot-vong-va-chon-ong-kinh-1x-2x-the-nao-cho-dung">Câu hỏi 3: Tại sao bước vào phòng hay đứng trước điểm đến lại hay bật <code>0,5x</code> lia máy một vòng — và chọn ống kính <code>1x / 2x</code> thế nào cho đúng?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Khi bước qua cửa phòng khách sạn mà chưa giao việc cụ thể cho mắt, đầu óc chạy ở chế độ <em>&quot;khách đi xem phòng&quot;</em> — mắt đảo từ trái sang phải để nắm tổng thể nên cổ tay cầm điện thoại lia ngang bắt chước đúng cái liếc mắt đó, cộng tâm lý sợ thiếu góc nên bật góc siêu rộng <code>0,5x</code>. Hậu quả là mép tường cong vẹo, cửa sổ cháy trắng xóa, hai bên rìa vướng thùng rác hoặc dây điện, và vì máy trôi liên tục nên lúc cắt ghép không lấy ra nổi một đoạn đứng yên <code>3</code> giây nào.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Không dùng <strong>1 cú lia máy</strong> để tả cả không gian, mà dùng <strong>nhiều khung hình đứng yên ghép lại</strong>. Dừng ngay trước cửa <code>3</code> giây để đổi suy nghĩ sang <em>&quot;nhặt từng món rời nhau&quot;</em>, sau đó chọn tiêu cự theo đúng điều kiện ánh sáng:</p><ul><li><em>Khi đứng ngoài trời đủ sáng — Dùng phép trừ ống <code>2x</code>:</em> Ở ống <code>0,5x</code> hay <code>1x</code> đứng xa, hai mép khung luôn dính biển quảng cáo và mái tôn lộn xộn. Chỉ cần bấm <code>2x</code> và dời chân sang ngang hai bước, toàn bộ vật thừa ở rìa văng sạch ra ngoài, chủ thể lập tức nổi rõ chiếm trọn mắt nhìn (như loạt 4 bài thực nghiệm từ <code>0,5x</code> sang <code>2x</code> ngoài phố của anh Việt).</li><li><em>Khi vào trong phòng, bảo tàng, nhà hàng tối hoặc trời mù sương — Khóa cứng ống <code>1x</code>:</em> Cảm biến ống <code>1x</code> mở khẩu lớn nhất nên thu sáng tốt nhất; tuyệt đối không bấm zoom kỹ thuật số <code>2x/3x</code> trong chỗ thiếu sáng vì ảnh sẽ bệt hạt. Muốn lấy cận bằng ống <code>1x</code>, hãy tự bước chân tiến sát cách vật thể <code>35–40cm</code> (ở khoảng cách này nền phía sau tự động mờ đi tự nhiên); sau đó chạm giữ màn hình <code>2</code> giây vào vùng sáng và kéo mặt trời xuống nhẹ một nấc (<code>-0,5 EV</code>) để giữ chi tiết không bị lóa trắng.</li></ul></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Lia máy <code>0,5x</code> giống cầm đèn pin quơ loang loáng khắp kho chứa đồ nên người nhìn hoa mắt chẳng nhớ món nào; ngược lại, đặt khung tĩnh <code>1x/2x</code> giống treo từng tấm ảnh lớn đã cắt gọn viền sạch lên tường, nhìn tấm nào rõ ngay tấm đó.</p></div>
+<h3 id="cau-hoi-4-dat-may-cao-bao-nhieu-dung-thang-vuong-goc-mat-dat-hay-chuc-xuong-thi-ra-khung-hinh-dep-tren-ong-1x">Câu hỏi 4: Đặt máy cao bao nhiêu, dựng thẳng vuông góc mặt đất hay chúc xuống thì ra khung hình đẹp trên ống <code>1x</code>?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Đứng thẳng người giơ điện thoại ngang tầm mắt (<code>1,6m</code>), thấy nửa trên màn hình dính toàn trần nhà trắng trơn và chiếc điều hòa nên theo phản xạ <strong>bẻ gập cổ tay chúc máy xuống <code>20°–30°</code></strong> để lấy cái giường hoặc cái bàn. Vì ống <code>1x</code> (<code>24mm</code>) là ống góc rộng nên hễ mặt lưng máy nghiêng chúc xuống là hai cạnh tường dọc lập tức chụm nhọn xuống đáy thành hình thang ngược, dẫn đến chân giường ngắn tủn, căn phòng trông chật hẹp và lạnh lẽo như ảnh chụp kiểm tra dọn phòng.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Trong điện ảnh và quay kiến trúc nội thất, mặt lưng máy gần như luôn <strong>dựng thẳng đứng <code>90°</code> vuông góc với mặt đất</strong> để mọi mép tường, thân cột chạy song song tuyệt đối với mép dọc màn hình. <strong>Muốn lấy vật ở thấp hay cao thì hạ hoặc nâng độ cao cơ thể chứ không bẻ cổ tay chúc máy</strong>, đồng thời canh trên <strong>Lưới 9 ô</strong> sao cho chủ thể chính luôn chiếm đủ <strong><code>2/3</code> màn hình (6 ô lưới)</strong> theo 3 mốc độ cao tay:</p><ol><li><em>Hạ khuỷu tay ngang thắt lưng (<code>90–100cm</code>) + Lưng máy thẳng <code>90°</code> (Chuẩn cho Phòng nghỉ &amp; Bàn ăn):</em> Máy chỉ cao hơn mặt giường khoảng <code>35cm</code> nên mảng trần nhà tự động biến mất khỏi khung, <strong>chiếc giường và khoảng sàn lối đi chiếm gọn <code>2/3</code> dưới màn hình</strong>, mép tường thẳng băng làm phòng cao thoáng và ấm cúng.</li><li><em>Hạ sát ngang mặt nệm hoặc mặt bàn (<code>55–60cm</code>) + Nhìn lướt ngang về phía đèn bàn (Chuẩn lấy Cận khi phòng tối không nắng):</em> Khi nhận phòng lúc tối trời hoặc ngày mưa âm u không có nắng cửa sổ, đặt cạnh dưới máy ngang mặt gối nhìn lướt về quầng sáng vàng của đèn ngủ đầu giường là thấy rõ độ phồng êm của gối. <em>(Ngoại lệ duy nhất được phép chúc máy: chỉ khi dí sát <code>35–40cm</code> vào đĩa thức ăn hoặc mặt bậc đá nơi trong khung không dính bất kỳ cạnh tường dọc nào).</em></li><li><em>Nâng cao ngang trán (<code>1,65m</code>) + Lưng máy thẳng <code>90°</code> (Chuẩn ngoài sân đông người):</em> Đẩy toàn bộ lưng áo và đầu của đám đông đang tụ tập chụp ảnh trước cổng tụt xuống sát mép đáy, dành trọn <code>2/3</code> khung hình trên cho công trình kiến trúc.</li></ol></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Cắt bánh sinh nhật mà giữ lưỡi dao thẳng đứng <code>90°</code> thì lát cắt phẳng lì, trên dưới đều nhau; nghiêng lưỡi dao <code>20°</code> thì miếng trên mỏng dính miếng dưới vát chéo. Điện thoại <code>1x</code> y hệt: lưng máy phải dựng thẳng như lưỡi dao, muốn cắt thấp ngang mặt giường thì <strong>hạ thấp tay cầm dao xuống ngang eo</strong> chứ không bẻ nghiêng cổ tay.</p></div>
+<h3 id="cau-hoi-5-lam-sao-mot-khung-hinh-dien-thoai-dung-yen-5-giay-van-co-chieu-sau-hut-mat-thay-vi-phang-det-nhu-camera-an-ninh">Câu hỏi 5: Làm sao một khung hình điện thoại đứng yên <code>5</code> giây vẫn có chiều sâu hút mắt thay vì phẳng dẹt như camera an ninh?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Đứng trực diện đối mặt với một bức tường phẳng ngang trước ngực, hoặc vừa bấm nút đỏ vừa bước đi huơ máy làm cả người xem lẫn hậu cảnh rung lắc không bám mắt vào đâu được.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Một viên gạch cảnh lẻ đẹp được khóa bởi <strong>6 chữ nối tiếp nhau theo thứ tự thao tác (<code>GIỜ – SÁNG – ĐƯỜNG – TĨNH – ĐỘNG – VÀO</code>)</strong>, trong đó chiều sâu 3D trên màn hình phẳng được tạo ra ngay ở chữ <strong>ĐƯỜNG</strong> và chữ <strong>TĨNH</strong>:</p><ul><li><em>GIỜ (Chọn khe vắng trước đoàn <code>3</code> phút):</em> Tận dụng lợi thế riêng của người dẫn đoàn — vào phòng mình trước khi chia thẻ, xuống phòng ăn trước <code>3</code> phút khi nhà hàng vừa bày xong mâm nóng, và dùng <code>10</code> phút khách làm thủ tục lễ tân để quay sảnh sạch bóng lưng người.</li><li><em>SÁNG (Đứng lệch nguồn sáng <code>45°</code> &amp; kéo trầm <code>-0,5 EV</code>):</em> Lấy ánh sáng cửa sổ hoặc đèn vàng tạt xiên ngang tạo mảng sáng tối trên vật thể thay vì đứng xuôi sáng bệt phẳng hay ngược sáng đen mặt.</li><li><em>ĐƯỜNG (Đứng chéo lấy Đường dẫn thị giác + Nấp cạnh máy tạo 3 lớp Trước – Giữa – Sau):</em> Với cổng tam quan hay đầu giường đối xứng thì đứng chính giữa trục; với hành lang, vỉa hè, hàng cây, cạnh bàn ăn thì đứng chéo <code>30°–45°</code> biến chúng thành <strong>đường dẫn hút mắt vào trong</strong>. Đồng thời đưa mép trái hoặc phải của điện thoại nấp nhẹ sau một vật cách máy <code>35–50cm</code> che khoảng <code>1/5</code> rìa khung (mép khung cửa gỗ, tán lá cây, ấm trà, hoặc dòng xe lướt qua) làm <strong>Tiền cảnh mờ nhẹ</strong>, đẩy chủ thể ở lớp <strong>Giữa</strong> tách hẳn khỏi <strong>Hậu cảnh</strong> phía sau.</li><li><em>TĨNH – ĐỘNG – VÀO (Tì cứng đếm <code>1 đến 5</code> &amp; dư nhịp đầu cuối):</em> Tì hai khuỷu tay sát eo (hoặc tì lưng máy vào cột nhà, thành ghế) đứng hóa đá đếm nhẩm chậm từ <code>1</code> tới <code>5</code>, đón đúng chuyển động cần thiết bên trong khung rồi mới tắt máy (bấm sớm 1 giây, tắt muộn 1 giây để lúc dựng cắt gọn khúc giữa).</li></ul></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Nhìn bức tường trống ngoài bãi đất thì thấy phẳng lì; nhưng lùi lại một bước nhìn xuyên qua khung cửa sổ gỗ mở hé thấy hàng cây dẫn tới ngôi nhà phía xa thì mắt cảm nhận ngay khoảng cách gần – xa ba tầng rõ rệt.</p></div>
+<div class="media-panel">  <div class="media-panel-head"><span class="mp-badge">4 VIDEO THỰC NGHIỆM 0,5x → 1x/2x NGOÀI PHỐ CỦA ANH VIỆT</span><span class="mp-sub">Bấm vào từng thẻ để phát video ngay trên trang — minh chứng trực tiếp cho phép trừ 2x, thẳng trục dọc, mượn lớp trước và máy tĩnh đón 1 chuyển động</span></div>  <div class="vv-grid"><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/yuA5L_aymrw?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Cổng chùa Vũ Thạch: Bỏ rác hai bên ở 0,5x, khóa khung 2x chờ xe chạy ra" aria-label="Phát Cổng chùa Vũ Thạch: Bỏ rác hai bên ở 0,5x, khóa khung 2x chờ xe chạy ra">    <img src="https://media.fedu.vn/mau/baihoc-05x2x-baotang-2811/20261129014041.jpg" alt="Cổng chùa Vũ Thạch: Bỏ rác hai bên ở 0,5x, khóa khung 2x chờ xe chạy ra" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · BÀI HỌC 0.5x → 2x</div>    <div class="vv-title">Cổng chùa Vũ Thạch: Bỏ rác hai bên ở 0,5x, khóa khung 2x chờ xe chạy ra</div>    <p class="vv-desc">Minh chứng trực tiếp cho 4 chữ SÁNG – ĐƯỜNG – TĨNH – ĐỘNG: ở 0,5x vướng biển hiệu hai bên; bấm 2x mượn vòm cổng làm lớp trước và giữ máy tĩnh đón đúng 1 chiếc xe đi qua.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#baihoc-05x2x-baotang-2811" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="mp4" data-psrc="https://media.fedu.vn/mau/bai11-phodothi-1x2x-muondongxetiencanh-huongdan/20261130033342.mp4" data-vtitle="Phố đô thị 1x sang 2x: Bỏ lòng đường trống, mượn dòng xe làm lớp trước" aria-label="Phát Phố đô thị 1x sang 2x: Bỏ lòng đường trống, mượn dòng xe làm lớp trước">    <img src="https://media.fedu.vn/mau/bai11-phodothi-1x2x-muondongxetiencanh-huongdan/20261130033342.jpg" alt="Phố đô thị 1x sang 2x: Bỏ lòng đường trống, mượn dòng xe làm lớp trước" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · BÀI 11 PHỐ ĐÔ THỊ</div>    <div class="vv-title">Phố đô thị 1x sang 2x: Bỏ lòng đường trống, mượn dòng xe làm lớp trước</div>    <p class="vv-desc">Áp thẳng vào điểm tham quan đông đúc ngoài phố: khóa trục dọc vào hàng cọ, biến dòng xe chạy ngang phía trước thành lớp mờ tạo chiều sâu 3 lớp.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#bai11-phodothi-1x2x-muondongxetiencanh-huongdan" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="mp4" data-psrc="https://media.fedu.vn/mau/bai12-ngocayxanh-05x2x-hangcaydanmat-huongdan/20261130033346.mp4" data-vtitle="Ngõ cây xanh 0,5x sang 2x: Hàng cây tạo đường dẫn gom mắt vào chủ thể" aria-label="Phát Ngõ cây xanh 0,5x sang 2x: Hàng cây tạo đường dẫn gom mắt vào chủ thể">    <img src="https://media.fedu.vn/mau/bai12-ngocayxanh-05x2x-hangcaydanmat-huongdan/20261130033346.jpg" alt="Ngõ cây xanh 0,5x sang 2x: Hàng cây tạo đường dẫn gom mắt vào chủ thể" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · BÀI 12 ĐƯỜNG DẪN MẮT</div>    <div class="vv-title">Ngõ cây xanh 0,5x sang 2x: Hàng cây tạo đường dẫn gom mắt vào chủ thể</div>    <p class="vv-desc">Cho thấy sự khác biệt tức thì khi đứng chéo lấy hai hàng cây làm đường hội tụ thay vì bật góc siêu rộng làm loãng khung hình.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#bai12-ngocayxanh-05x2x-hangcaydanmat-huongdan" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="mp4" data-psrc="https://media.fedu.vn/mau/baihoc-05x2x-t11/20261129221352.mp4" data-vtitle="Công viên Võ Thị Sáu: Gạt mái sắt thừa, nấp tán cây đón 1 chuyển động" aria-label="Phát Công viên Võ Thị Sáu: Gạt mái sắt thừa, nấp tán cây đón 1 chuyển động">    <img src="https://media.fedu.vn/mau/baihoc-05x2x-t11/20261129221352.jpg" alt="Công viên Võ Thị Sáu: Gạt mái sắt thừa, nấp tán cây đón 1 chuyển động" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · BÀI 09/10 CÔNG VIÊN</div>    <div class="vv-title">Công viên Võ Thị Sáu: Gạt mái sắt thừa, nấp tán cây đón 1 chuyển động</div>    <p class="vv-desc">Mẫu chuẩn cho ngưỡng 3 phút vội ngoài tour: thẳng trục, bấm 2x sạch rìa, nấp nhẹ sau tán lá và giữ yên máy đón người đi xe đạp vào khung.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#baihoc-05x2x-t11" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div></div></div><div class="yt-panel"><div class="yt-head">📚 3 mẫu chọn lọc hiệu quả nhất cho Chặng 2 trên Kho Ý Tưởng</div><div class="yt-feat-grid"><a class="yt-card" href="https://ytuong.fedu.vn/reports/IG_%40jade.got.curious_DepzH7jxO0z_Nothing_in_these_shots_was_special._A_shadow" target="_blank" rel="noopener"><img src="https://media.fedu.vn/images/IG_@jade.got.curious_DepzH7jxO0z_Nothing_in_these_shots_was_special._A_shadow/shot_01_mid.webp" alt="Phép trừ 2x so với góc rộng lộn xộn (@jade.got.curious)" loading="lazy"><span>Phép trừ 2x gạt sạch rác hai bên rìa (@jade.got.curious) ↗</span></a><a class="yt-card" href="https://ytuong.fedu.vn/reports/IG_%40fotober_media_DUEJTZWCWj5_Every_space_deserves_a_premium_cinematic_edit" target="_blank" rel="noopener"><img src="https://media.fedu.vn/images/IG_@iman.lizi_Df117cvIze3_the_light_this_time_of_year_3/shot_01_mid.webp" alt="Đặt máy thẳng 90 độ ngang eo giữ cột tường đứng song song" loading="lazy"><span>Đặt máy thẳng 90° ngang eo giữ cột tường song song (@fotober_media) ↗</span></a></div><ul class="yt-link-list"><li><a href="https://ytuong.fedu.vn/reports/IG_%40jxframes_Df7Y2mOlh3F_Carousel_Analysis" target="_blank" rel="noopener">Bảy cách mượn khung cửa gỗ, tán cây cách 40cm làm Tiền cảnh 3 lớp (@jxframes) ↗</a></li></ul></div>
+<h2 id="chang-3-chuoi-nhieu-canh-ban-chat-that-cua-canh-rong-trung-can-goc-lech-30-quy-luat-tinh-dong">Chặng 3: Chuỗi nhiều cảnh — Bản chất thật của Cảnh Rộng · Trung · Cận, góc lệch <code>30°</code> &amp; quy luật Tĩnh – Động</h2>
+<h3 id="cau-hoi-6-canh-rong-canh-trung-canh-can-ben-ngoai-dang-hieu-nham-la-gi-va-logic-thuc-su-de-suy-luan-ra-tung-co-canh-la-gi">Câu hỏi 6: Cảnh Rộng – Cảnh Trung – Cảnh Cận bên ngoài đang hiểu nhầm là gì, và logic thực sự để suy luận ra từng cỡ cảnh là gì?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Hiểu Rộng – Trung – Cận một cách máy móc là đứng lì một chỗ phóng to cùng một món đồ (<em>đứng xa chụp cả cái giường → bấm zoom chụp nửa cái giường → dí sát chụp cái gối</em>), hoặc khi đổi cảnh chỉ nhích nhẹ sang trái/phải một chút. Kết quả là cả 3 cảnh lặp lại y hệt một thông tin <em>&quot;có cái giường&quot;</em> nên người xem vẫn chán, còn mảng tường phía sau dịch chuyển quá ít làm người trong hình tự nảy khựng một nhịp rất khó chịu (<code>jump-cut</code>).</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Đặt ngay đầu phần ghép chuỗi trên lớp, toàn bộ nguyên lý thu gọn vào <strong>đúng 3 câu trong <code>30</code> giây</strong>:</p><ol><li><em>Vì sao phải tách thành nhiều cảnh (<code>3</code> giây/cảnh):</em> Mắt người nhìn một khung hình đứng yên quá <strong>3 giây</strong> là đọc xong thông tin và bắt đầu vuốt bỏ, nên một ý <code>12–15</code> giây bắt buộc phải ghép từ <strong>3 đến 5 cảnh ngắn</strong>.</li><li><em>Vì sao phải chia Rộng – Trung – Cận (Mỗi cự ly mở khóa một &quot;điểm mù thông tin&quot; của hai cự ly kia):</em></li><li><strong>Cảnh Rộng (<code>1x</code> lùi sát góc):</strong> Trả lời <strong>tương quan vị trí và độ thoáng mặt bằng</strong> (<em>Giường cách cửa sổ bao xa? Sàn trống đặt vừa mấy chiếc vali?</em> — Trung và Cận bị mù thông tin này).</li><li><strong>Cảnh Trung (<code>1x</code> bước vào hoặc <code>2x</code> lệch góc):</strong> Trả lời <strong>công năng và định lượng của một cụm sử dụng trực tiếp</strong> (<em>Góc đầu giường – đèn ngủ – bàn trà bố trí sao? Một mâm cơm đoàn có đủ 8 đĩa không?</em> — Rộng quá xa nên bé lí nhí không đếm nổi, Cận quá sát nên mất liên kết cả cụm).</li><li><strong>Cảnh Cận (<code>1x</code> cách <code>35cm</code> hoặc <code>2x/3x</code> lấp đầy <code>70%</code> khung):</strong> Trả lời <strong>cảm giác xúc giác, nhiệt độ và bằng chứng kiểm chứng nhỏ</strong> (<em>Mặt vải ga có phẳng sạch không? Tường tắm có thanh tay vịn chống trượt không? Tô canh có đang bốc khói không?</em> — Rộng và Trung đứng xa 3–4 mét bị mù hoàn toàn trước chất liệu thật này).</li><li><em>Vì sao phải bước lệch từ <code>30°</code> trở lên:</em> Mỗi lần đổi cảnh, hai chân phải bước ngang <strong>tối thiểu 2 bước dài (lệch góc <code>≥ 30°</code> nhưng giữ cùng một bên trục <code>180°</code> như đi trên mặt đồng hồ từ múi <code>7h</code> sang <code>9h</code> lên <code>11h</code>)</strong> kết hợp đổi độ cao máy để mảng nền phía sau thay đổi hẳn, vết cắt mới êm mượt (chứng minh trong <a href="https://kho.fedu.vn/hoi-dap/logic54/02-tai-sao-doi-goc-30-do-phai-di-kem-doi-co-canh-toan-trung-can" target="_blank" rel="noopener">Logic 54 trên Kho Kiến Thức ↗</a>).</li></ol></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Đứng đầu ngõ nhìn cả khu (<em>Rộng</em>) thì biết yên tĩnh hay ồn nhưng không biết bếp thế nào; bước vào bếp đếm ngăn tủ (<em>Trung</em>) thì biết công năng nhưng không biết nước mạnh hay yếu; mở vòi nước sờ tận tay (<em>Cận</em>) thì biết chất lượng thật nhưng không thấy ngõ rộng cỡ nào. <strong>Rộng – Trung – Cận không phải phóng gần phóng xa cùng một vật, mà là 3 câu hỏi khác nhau cho cùng một nơi.</strong></p></div>
+<ul><li><strong>🎯 Bài tập làm nóng <code>10</code> phút khóa tay ngay trên ghế hội trường (trước khi ra sân Bảo tàng):</strong> Để học viên không thấy gượng vì lệch nghề khi tập trong phòng họp, chiếu mồi đoạn <strong>Demo 17 giây</strong> đố cả lớp đếm số lần cắt máy, rồi giao kịch bản đúng việc thật hàng ngày: <strong>&quot;Hướng dẫn viên vào sảnh ngồi ghế kiểm tra tin nhắn giờ xe đón đoàn rồi ngẩng nhìn ra cửa&quot;</strong> (ghép cặp 2 người bấm 4 cảnh bằng 1 điện thoại: <em>1. Rộng <code>1x</code> chéo <code>45°</code> bước vào vừa hạ hông ngồi một nửa → 2. Trung <code>1x/2x</code> bước lệch <code>45°</code> ngồi hẳn xuống rút điện thoại đưa lên ngực → 3. Cận qua vai <code>2x</code> lệch <code>60°</code> xem lịch đoàn rồi tay hạ máy xuống bàn → 4. Trung cận <code>2x</code> ngang mắt phía trước hạ máy chạm bàn, ngẩng đầu nhìn thẳng ra cửa đón khách</em> — thay chữ <em>&quot;ngồi suy nghĩ&quot;</em> mơ hồ bằng hành động vật lý <em>hạ máy ngẩng nhìn cửa</em> để ai làm cũng tự nhiên và rõ điểm cắt).</li></ul>
+<h3 id="cau-hoi-7-khi-nao-giu-khung-hinh-tinh-100-khi-nao-bat-buoc-phai-co-chuyen-dong">Câu hỏi 7: Khi nào giữ khung hình Tĩnh 100%, khi nào bắt buộc phải có Chuyển động?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Nghe quy tắc <em>&quot;máy tĩnh đón chuyển động&quot;</em> ở ngoài đường phố liền bê nguyên xi áp máy móc vào mọi nơi — vào phòng khách sạn sạch tinh cũng thò bàn tay quơ trước ống kính, quay nhà tắm cũng vẫy tay vào vòi sen, làm cả chuỗi 5 cảnh nhấp nhô rối mắt và mất sạch vẻ sang trọng yên bình.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Trong <code>2,5–3</code> giây ngắn ngủi của một cảnh, mắt người xem chỉ có một lượng chú ý cố định; <strong>hễ có một vật nhúc nhích trong khung, mắt tự động dồn <code>90%</code> sự chú ý bám theo vật chuyển động đó và ngừng đọc không gian xung quanh</strong>. Vì vậy, Tĩnh và Động phân vai cực kỳ rạch ròi:</p><ul><li><em>Khi nào BẮT BUỘC TĨNH 100% (<code>0</code> chuyển động):</em> Khi mục tiêu của cảnh là cho mắt khách đo diện tích căn phòng, cảm nhận sự ngăn nắp phẳng phiu chưa ai chạm vào (phòng ngủ mới nhận, ga gối căng trắng, thanh tay vịn và sàn nhà tắm khô ráo, mâm cơm đoàn 8 đĩa vừa xếp ngay ngắn, hoa văn chạm gỗ cổ).</li><li><em>Khi nào BẮT BUỘC CÓ CHUYỂN ĐỘNG:</em> Chỉ ở 2 trường hợp — <strong>(1) Khi giá trị thực tế nằm ở trạng thái vật lý đang vận động</strong> (nồi lẩu phải bốc khói hoặc nước sôi mới chứng minh được đồ ăn nóng; ngọn cây phải lay mới biết thời tiết có gió; dòng người nhỏ bé đi lại dưới chân cổng chùa mới làm vật đối chiếu đo quy mô to lớn của công trình); <strong>(2) Một nhịp con người tương tác ở giữa hoặc cuối chuỗi</strong> (kéo rèm, đôi đũa gắp miếng đầu tiên) để chuỗi 4–5 cảnh có nhịp xen kẽ <em>Tĩnh – Tĩnh – Động</em>, không bị khô cứng như ghép ảnh chụp tĩnh.</li></ul></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Bạn đang đứng đọc từng dòng chữ trên bảng thực đơn đứng yên; đúng lúc đó có người đi ngang qua trước mặt, mắt bạn lập tức bỏ dở bảng chữ để liếc theo người đó dù không cố ý. Muốn khách đọc kỹ không gian và độ sạch thì giữ Tĩnh; muốn khách cảm nhận độ nóng sốt và nhịp sống thì cài đúng 1 chuyển động.</p></div>
+<h3 id="cau-hoi-8-khi-chi-co-60-giay-voi-vang-trong-dieu-kien-thieu-nang-hoac-dong-nguoi-buoc-chan-va-diem-dat-may-thuc-te-dien-ra-the-nao">Câu hỏi 8: Khi chỉ có <code>60</code> giây vội vàng trong điều kiện thiếu nắng hoặc đông người, bước chân và điểm đặt máy thực tế diễn ra thế nào?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Chờ phòng khách sạn phải có nắng ban mai xiên qua cửa sổ nhìn ra biển, hoặc điểm tham quan phải vắng tanh không một bóng người mới quay được; ra thực tế gặp phòng tối đèn vàng hay sân chùa kẹt cứng đoàn khác đứng chụp ảnh là luống cuống bấm đại rồi bỏ cuộc.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Áp dụng trực tiếp <strong>Khẩu quyết 4 chữ gắn vào cơ thể (<code>CHÂN chữ L 3 điểm dừng – TAY dựng lưng máy vuông 90° – MẮT canh chủ thể chiếm 2/3 lưới – MIỆNG đếm nhẩm 1 đến 5</code>)</strong> cho 3 bài toán xuất hiện mỗi ngày trên tour:</p></div>
+<ul><li><strong>Bài toán thực tế 1 — Phòng khách sạn 3–4 sao bình thường lúc tối trời/âm u bằng ống <code>1x</code> (Trọn bộ <code>60</code> giây):</strong><ul><li><em>Giây <code>0–10</code> ở cửa:</em> Đặt balo khuất sau cánh cửa, <strong>tắt đèn tuýp trắng trên trần</strong>, chỉ giữ đèn vàng đầu giường và đèn hắt, mở rèm, bật Lưới 9 ô.</li><li><em>Điểm dừng 1 — Góc Rộng (<code>1x</code> · Ép lưng sát góc cửa ra vào nhìn chéo phòng):</em> Tay kẹp ngang <strong>eo (<code>90cm</code>)</strong>, lưng máy <strong>vuông <code>90°</code> sàn</strong>. Giường + khoảng sàn trống đặt vừa 2 vali chiếm <strong><code>2/3</code> dưới màn hình</strong> (né cửa toilet) → đếm <code>1 đến 5</code> (<code>0</code> chuyển động) → tắt.</li><li><em>Điểm dừng 2 — Góc Trung (<code>1x</code> · Bước 5 bước tới sát góc cửa sổ, xoay ngược <code>45°</code> nhìn về đầu giường):</em> Lưng tựa phía cửa sổ nên <strong>thuận sáng hoàn toàn</strong> và lệch góc <code>&gt; 30°</code> cùng bên giường. Máy ngang <strong>eo (<code>90cm</code>) vuông <code>90°</code></strong>; đầu giường + 2 gối + đèn ngủ vàng chiếm <strong><code>2/3</code> dưới</strong> → đếm <code>1 đến 5</code> (<code>0</code> chuyển động) → tắt.</li><li><em>Điểm dừng 3 — Góc Cận (<code>1x</code> · Bước vào cách gối <code>40cm</code> cạnh đèn ngủ):</em> Hạ máy <strong>ngang mặt nệm (<code>60cm</code>)</strong>, nghiêng nhẹ <code>10°</code> nhìn lướt qua mặt gối trắng về phía bóng đèn ngủ vàng đang sáng (không cần nắng trời vẫn nổi khối vải êm; cự ly <code>40cm</code> làm mờ tường sau). Muốn tĩnh đếm <code>1 đến 5</code>; muốn 1 nhịp động thì tay kia đặt tấm thẻ phòng xuống mặt tủ rồi đếm <code>3</code> → tắt.</li><li><em>Điểm dừng 4 — Góc Nhà tắm (<code>1x</code> · Đứng sát ngoài ngưỡng cửa toilet, không bước vào trong để khỏi dính người trong gương):</em> Ngang ngực (<code>110cm</code>) <strong>vuông <code>90°</code></strong> theo mép vách kính. <code>1/3</code> trái là cạnh bàn lavabo khô sạch; <strong><code>2/3</code> phải</strong> thấy rõ buồng tắm kính, thanh tay vịn inox và thảm chân khô → đếm <code>1 đến 5</code> (<code>0</code> chuyển động) → xong dưới <code>1</code> phút.</li></ul></li></ul>
+<ul><li><strong>Bài toán thực tế 2 — Điểm tham quan kẹt đám đông trước cổng &amp; trời mù xám bằng ống <code>1x</code> (Trọn bộ <code>60</code> giây):</strong><ul><li><em>Điểm dừng 1 — Góc Rộng né đám đông &amp; che trời trắng (<code>1x</code> · Đứng chéo <code>45°</code> cách cổng <code>12m</code>, lùi dưới 1 tán cây):</em> Nâng máy <strong>ngang trán (<code>1,65m</code>) vuông <code>90°</code> mặt đất</strong>. Cho cành lá che <strong><code>1/3</code> ô trên cùng</strong> (cắt mảng trời xám chói), công trình chiếm <strong><code>2/3</code> giữa và dưới</strong>, chỉ hở dải đầu người đi lại sát đáy khung để đo quy mô lớn của kiến trúc → khóa sáng vào mái ngói, đếm <code>1 đến 5</code> → tắt.</li><li><em>Điểm dừng 2 — Góc Trung dẫn lối (<code>1x</code> · Bước tới đứng ép sát 1 bên thành bậc thềm hoặc khung cửa gỗ):</em> Ngang ngực (<code>120cm</code>) <strong>vuông <code>90°</code></strong>. Thân cột/cánh cửa che <strong><code>1/3</code> mép trái</strong> (chặn khách lạ cắt ngang mặt ống kính); <strong><code>2/3</code> phải</strong> đón 2–3 khách đoàn mình bước lên bậc từ sau chéo vai → đếm <code>1 đến 5</code> → tắt.</li><li><em>Điểm dừng 3 — Góc Cận dấu hiệu riêng (<code>1x</code> · Đứng nguyên tại cửa đó, bước sát <code>35cm</code> vào biển tên gỗ / đèn lồng / hoa văn cửa ngay bên cạnh):</em> Vì đứng sát ở cự ly <code>35cm</code> nên vật đặc trưng chiếm <strong><code>2/3</code> khung</strong> nét căng, do đó đám đông lộn xộn phía sau tự nhòe mờ đi mà không cần bật chế độ xóa phông → giữ tĩnh đếm <code>1 đến 5</code> (<code>0</code> chuyển động) → tắt máy cất túi đi theo đoàn.</li></ul></li></ul>
+<ul><li><strong>Bài toán thực tế 3 — Bàn ăn đoàn nóng sốt trong <code>90</code> giây trước khi khách ngồi (Bộ 5 cảnh phân vai Tĩnh – Động):</strong> <em>(1) Rộng <code>1x</code></em> đầu dãy bàn chéo <code>30°</code> ngang eo <code>95cm</code> vuông <code>90°</code> thấy phòng ăn thoáng sạch (<strong>Tĩnh</strong>); <em>(2) Trung <code>1x/2x</code></em> lệch sang múi <code>9h</code> ôm trọn 1 mâm 8 đĩa cân đối và bát đũa thẳng hàng để khách đếm độ đầy đặn (<strong>Tĩnh</strong>); <em>(3) Cận bắt khói <code>2x</code></em> hạ thấp ngang mép bàn <code>15°</code> hơi ngược sáng cửa sổ/đèn trên nền tối bắt rõ <strong>làn khói trắng bốc lên</strong> từ nồi lẩu/canh (<strong>Bắt buộc Động nhiệt độ</strong>); <em>(4) Cận sát <code>2x</code></em> chúc <code>45°</code> vào đĩa món chính bóng sốt chưa ai đụng đũa (<strong>Tĩnh</strong>); <em>(5) Con người <code>2x</code></em> lúc khách vừa ngồi xuống lấy từ cổ tay trở xuống đôi đũa gắp miếng đầu tiên (<strong>Động tương tác</strong>, giữ lịch sự không quay mặt khách lúc đang nhai).</li></ul>
+<div class="media-panel">  <div class="media-panel-head"><span class="mp-badge">5 VIDEO CỦA ANH VIỆT: TIỀN TRẠM BẢO TÀNG PHỤ NỮ (36 LÝ THƯỜNG KIỆT) & CẢNH TRÁM 3.0</span><span class="mp-sub">3 bản đầu quay ngay tại địa điểm đứng lớp sáng 03/12; 2 bản sau giải thích trọn quy tắc đổi cỡ cảnh, lệch 30° và đổi độ cao máy</span></div>  <div class="vv-grid"><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/scx4FbGs3PU?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Bảo tàng Phụ nữ V1: 3 nhịp bước cầu thang nối cận mắt sang vòm nón lá" aria-label="Phát Bảo tàng Phụ nữ V1: 3 nhịp bước cầu thang nối cận mắt sang vòm nón lá">    <img src="https://media.fedu.vn/mau/baotang-pn-v1-di-san/20261128140122.jpg" alt="Bảo tàng Phụ nữ V1: 3 nhịp bước cầu thang nối cận mắt sang vòm nón lá" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">TIỀN TRẠM 36 LÝ THƯỜNG KIỆT · ĐỔI ĐỘ CAO MÁY</div>    <div class="vv-title">Bảo tàng Phụ nữ V1: 3 nhịp bước cầu thang nối cận mắt sang vòm nón lá</div>    <p class="vv-desc">Chứng minh quy tắc đổi cỡ cảnh (Trung bước chân → Cận gương mặt → Toàn ngước mái vòm nón đa sắc) giúp không gian bảo tàng trở nên sống động.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#baotang-pn-v1-di-san" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/ezXz-QqQNEA?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Bảo tàng Phụ nữ V3-A: Mở cánh cửa Đại sảnh dẫn trục 10 cảnh" aria-label="Phát Bảo tàng Phụ nữ V3-A: Mở cánh cửa Đại sảnh dẫn trục 10 cảnh">    <img src="https://media.fedu.vn/mau/baotang-pn-v3a-dai-sanh/20261128224544.jpg" alt="Bảo tàng Phụ nữ V3-A: Mở cánh cửa Đại sảnh dẫn trục 10 cảnh" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">TIỀN TRẠM 36 LÝ THƯỜNG KIỆT · TRỤC ĐẠI SẢNH</div>    <div class="vv-title">Bảo tàng Phụ nữ V3-A: Mở cánh cửa Đại sảnh dẫn trục 10 cảnh</div>    <p class="vv-desc">Áp dụng thẳng cho bài toán quay sảnh khách sạn lúc chờ nhận phòng: mở cửa dẫn mắt từ ngoài vào trong, giữ thẳng tuyệt đối các cột dọc.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#baotang-pn-v3a-dai-sanh" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/_zmWplzvSsg?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Bảo tàng Phụ nữ V3-B: Khóa tĩnh đối xứng &amp; đón nắng ven phòng trưng bày" aria-label="Phát Bảo tàng Phụ nữ V3-B: Khóa tĩnh đối xứng &amp; đón nắng ven phòng trưng bày">    <img src="https://media.fedu.vn/mau/baotang-pn-v3b-ngu-cung/20261128184830.jpg" alt="Bảo tàng Phụ nữ V3-B: Khóa tĩnh đối xứng &amp; đón nắng ven phòng trưng bày" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">TIỀN TRẠM 36 LÝ THƯỜNG KIỆT · THIẾU SÁNG</div>    <div class="vv-title">Bảo tàng Phụ nữ V3-B: Khóa tĩnh đối xứng & đón nắng ven phòng trưng bày</div>    <p class="vv-desc">Lời giải thực tế khi dẫn khách vào khu trưng bày trong nhà thiếu sáng: giữ ống 1x, khóa sáng vào vùng đèn chiếu hiện vật và tì tĩnh máy.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#baotang-pn-v3b-ngu-cung" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/p-Sfi5BZsaw?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Hướng dẫn Cảnh trám 3.0: Từ 3 cỡ lệch 30° lên đổi độ cao &amp; mạch 4 nhịp" aria-label="Phát Hướng dẫn Cảnh trám 3.0: Từ 3 cỡ lệch 30° lên đổi độ cao &amp; mạch 4 nhịp">    <img src="https://media.fedu.vn/mau/huong-dan-canh-tram-3-0/20261118175518.jpg" alt="Hướng dẫn Cảnh trám 3.0: Từ 3 cỡ lệch 30° lên đổi độ cao &amp; mạch 4 nhịp" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">HỆ THỐNG GỐC ANH VIỆT · CẢNH TRÁM 3.0</div>    <div class="vv-title">Hướng dẫn Cảnh trám 3.0: Từ 3 cỡ lệch 30° lên đổi độ cao & mạch 4 nhịp</div>    <p class="vv-desc">Bài giảng nền tảng tách bạch Cấp độ 1 (Toàn – Trung – Cận lệch 30°) và Cấp độ 2 (chúc – ngang – hất, nấp sau cành lá, câu chuyện từ vào việc đến xong việc).</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#huong-dan-canh-tram-3-0" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/L38MnbFC9rg?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Thực hành quay 6 cảnh trám (Khung PiP hậu trường bước chân dời góc)" aria-label="Phát Thực hành quay 6 cảnh trám (Khung PiP hậu trường bước chân dời góc)">    <img src="https://media.fedu.vn/mau/thuc-hanh-quay-6-canh-pip/20261118185259.jpg" alt="Thực hành quay 6 cảnh trám (Khung PiP hậu trường bước chân dời góc)" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">HỆ THỐNG GỐC ANH VIỆT · GÓC NHÌN ĐÔI CHÂN</div>    <div class="vv-title">Thực hành quay 6 cảnh trám (Khung PiP hậu trường bước chân dời góc)</div>    <p class="vv-desc">Cho người học nhìn thấy cùng lúc động tác dời chân 30° quanh bàn bên ngoài và khung hình thu được bên trong điện thoại.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#thuc-hanh-quay-6-canh-pip" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div></div></div><div class="yt-panel"><div class="yt-head">📚 4 mẫu chọn lọc hiệu quả nhất cho Chặng 3 (Phòng nghỉ, Khu lưu trú, Ẩm thực & Đám đông)</div><div class="yt-feat-grid"><a class="yt-card" href="https://ytuong.fedu.vn/reports/IG_%40mario.prawira_DdXdf-aBCMu_How_to_film_your_solo_travels_in_a_hotel_room" target="_blank" rel="noopener"><img src="https://media.fedu.vn/images/IG_@mario.prawira_DdXdf-aBCMu_How_to_film_your_solo_travels_in_a_hotel_room/shot_01_mid.jpg" alt="Tự quay phòng khách sạn theo điểm dừng cố định" loading="lazy"><span>Tự quay phòng khách sạn trong 1–2 phút theo điểm dừng (@mario.prawira) ↗</span></a></div><ul class="yt-link-list"><li><a href="https://ytuong.fedu.vn/reports/IG_%40yongandmike_DdolqWHEsws_Carousel_Analysis" target="_blank" rel="noopener">Mười góc máy tĩnh xen kẽ Tĩnh – Động cho khu nghỉ dưỡng (@yongandmike) ↗</a></li><li><a href="https://ytuong.fedu.vn/reports/IG_%40genya_jp_Dc3PgRbBp-m" target="_blank" rel="noopener">Đặt máy thấp bắt làn khói bốc & nhịp gắp cận cảnh (@genya_jp) ↗</a></li><li><a href="https://ytuong.fedu.vn/reports/IG_%40wowshoebwow_Db_EEZtjJBI_Moving_Postcards_London_Trafalgar" target="_blank" rel="noopener">Giữ khung hình trật tự sạch rìa giữa sân đông du khách (@wowshoebwow) ↗</a></li></ul></div>
+<h2 id="chang-4-quay-co-hon-cho-khach-ky-thuat-noi-muot-giao-viec-that-6-nhip-pause-mang-xa-hoi-moi-noi">Chặng 4: Quay &quot;có hồn&quot; cho khách &amp; Kỹ thuật nối mượt — Giao việc thật, 6 nhịp <code>Pause</code> mạng xã hội &amp; Mồi – Nối</h2>
+<h3 id="cau-hoi-9-khi-khach-dua-may-nho-em-oi-quay-ho-chi-mot-doan-lam-sao-de-khach-song-that-co-hon-o-pho-quan-an-di-tich-su-kien-ma-khong-phai-dien">Câu hỏi 9: Khi khách đưa máy nhờ <em>&quot;Em ơi quay hộ chị một đoạn!&quot;</em>, làm sao để khách &quot;sống thật có hồn&quot; ở Phố, Quán ăn, Di tích, Sự kiện mà không phải diễn?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Hoặc đứng một chỗ bảo khách nhìn thẳng ống kính giơ hai ngón tay chữ V / thả tim (khách tách rời khỏi cảnh để <em>&quot;báo cáo với chiếc điện thoại&quot;</em>), hoặc nhắc các động tác tạo dáng không có mục đích như <em>&quot;chị đặt nhẹ tay lên lan can đứng yên nhé, nhìn xa xăm nhé&quot;</em>. Hễ làm một động tác không có việc thật, đầu óc khách lập tức quay vào trong tự soi cơ thể mình (<em>tay để đâu, bụng có lộ không, cười có méo không</em>) làm vai khớp cứng và nét mặt thiếu tự nhiên.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'><strong>&quot;Sống với bối cảnh&quot;</strong> nghĩa là <strong>giao cho khách một việc thật đúng công năng của chính nơi đang đứng</strong> (đọc dòng chữ trên bia cổ, vắt lát chanh vào bát chấm, chỉ cho bạn cái ban công bên đường, vỗ tay theo tiết mục sân khấu) để đầu óc khách bận làm việc thật nên quên hẳn sự có mặt của máy quay; đồng thời người cầm máy khóa cứng <strong>Đường dẫn chéo <code>30°–45°</code> + 3 lớp Tiền – Giữa – Hậu + Lưng máy vuông <code>90°</code></strong>.</p></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Bảo đứa trẻ 5 tuổi <em>&quot;con đứng nghiêm cười đi&quot;</em> là mặt bé nhăn lại chưa tự nhiên; nhưng lăn cho bé quả bóng trên sân, tay chân bé bận chạy theo quả bóng thì nụ cười bật ra thật 100%. Khách đi tour cũng vậy: tay có việc thật để làm thì mặt tự khắc thả lỏng.</p></div>
+<div class="table-wrap"><table><thead><tr><th>Hiện trường thực tế</th><th>3 việc thật gợi cho khách làm ngay (0% diễn)</th><th>Cách khóa Đường dẫn · 3 lớp · Chuyển động &amp; Thông tin thu được</th></tr></thead><tbody><tr><td><strong>1. Trong phố</strong> <em>(Phố cổ, con dốc, vỉa hè)</em></td><td><em>(1)</em> Vừa đi chậm vừa chỉ cho bạn đi cạnh xem chiếc ban công gỗ / đèn lồng tầng 2 bên kia đường; <em>(2)</em> Nhận ly cà phê ấm hoặc gói quà vặt từ tay người bán ven phố; <em>(3)</em> Đứng mép vỉa hè nhìn sang trái canh xe trước khi qua đường.</td><td><strong>Đường dẫn:</strong> Vỉa hè và mái hiên chạy chéo <code>30°</code>. <strong>Tiền cảnh:</strong> Thân cây hoặc biển hiệu cách máy <code>40cm</code> che <code>1/5</code> rìa; dòng người mờ lướt qua. <strong>Thông tin:</strong> Phố sạch thoáng cỡ nào, thời tiết thật mặc mấy lớp áo, hàng quán có gì vui.</td></tr><tr><td><strong>2. Trong quán ăn</strong> <em>(Nhà hàng đoàn, quán bản địa)</em></td><td><em>(1)</em> Vắt miếng chanh tươi và khuấy nhẹ bát nước chấm trước bữa; <em>(2)</em> Cầm muôi múc canh/lẩu bốc khói chia ra bát con đưa người bên cạnh; <em>(3)</em> Rót trà nóng hoặc nâng ly cụng nhẹ cùng bàn <em>(tránh quay lúc đang nhai)</em>.</td><td><strong>Đường dẫn:</strong> Cạnh bàn ăn dẫn mắt tới khách ở điểm <code>1/3</code>. <strong>Tiền cảnh:</strong> Vai người ngồi đầu bàn hoặc bình trà cách máy <code>40cm</code>. <strong>Chuyển động:</strong> Tay vắt chanh + làn khói trắng ngược sáng nhẹ. <strong>Thông tin:</strong> Quán sạch, mâm đầy đặn, đồ ăn nóng mới nấu.</td></tr><tr><td><strong>3. Trong di tích</strong> <em>(Bảo tàng Phụ nữ, Chùa cổ, Đền đài)</em></td><td><em>(1)</em> Bước khoan thai qua bậu cửa gỗ cao vào gian chính; <em>(2)</em> Ghé gần cúi đọc dòng chữ khắc niên đại hoặc bảng chú thích hiện vật; <em>(3)</em> Ngước nhìn chi tiết chạm khắc trên mái vòm theo tay chỉ của người dẫn đoàn.</td><td><strong>Đường dẫn:</strong> Hàng cột cổ và bậc thềm đá hút sâu. <strong>Tiền cảnh:</strong> Mép khung cửa gỗ cách máy <code>35cm</code> đóng khung. <strong>Chuyển động:</strong> Nhịp bước chậm từ sáng vào râm + ánh mắt ngước nhìn có tiêu điểm. <strong>Thông tin:</strong> Quy mô di sản &amp; chiều sâu văn hóa.</td></tr><tr><td><strong>4. Trong sự kiện</strong> <em>(Show diễn tối, Lễ hội, Đêm Gala)</em></td><td><em>(1)</em> Vỗ tay theo nhịp nhạc ở khúc cao trào; <em>(2)</em> Cầm chính điện thoại trên tay giơ lên quay pháo sáng/sân khấu; <em>(3)</em> Nghiêng đầu trò chuyện hào hứng hoặc đứng dậy cụng ly cùng bàn tiệc <em>(cấm bắt quay lưng lại sân khấu làm đen mặt)</em>.</td><td><strong>Ống kính <code>1x</code> cố định thu sáng:</strong> Nhịp Rộng đứng sau 2 hàng ghế lấy đầu khán giả làm <strong>Tiền cảnh</strong>, dải đèn dẫn lên sân khấu <code>2/3</code> trên; Nhịp Trung bước chéo lên trước <code>45°</code> mượn chính <strong>ánh đèn sân khấu hắt sáng mặt khách</strong>.</td></tr></tbody></table></div>
+<h3 id="cau-hoi-10-khi-bam-nut-pause-quay-noi-1-file-tren-may-khach-bao-nhieu-nhip-la-bat-mat-nhat-tren-mang-xa-hoi-va-thu-tu-tung-nhip-ra-sao">Câu hỏi 10: Khi bấm nút <code>Pause</code> quay nối 1 file trên máy khách, bao nhiêu nhịp là bắt mắt nhất trên mạng xã hội — và thứ tự từng nhịp ra sao?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Mở đầu video bằng một Cảnh Rộng toàn sân làm con người bé bằng đầu ngón tay nên người lướt điện thoại vuốt bỏ ngay sau <code>1,5</code> giây; hoặc chỉ bấm 3 nhịp (<code>8</code> giây) quá cụt chưa kịp hết câu nhạc; hoặc đổi qua lại Rộng – Trung trực tiếp liền nhau làm tư thế khách bị nhảy giật giữa hai lần bấm <code>Pause</code>.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Điểm rơi hiệu quả nhất khi quay nối bằng nút <code>Pause</code> (có sẵn trên mọi máy Android và iPhone từ iOS 18) là <strong><code>6</code> nhịp (mỗi nhịp <code>2,5–3</code> giây → ra ngay 1 file <code>16–18</code> giây khớp trọn một đoạn điệp khúc nhạc, thao tác dưới <code>2</code> phút, chưa vượt ngưỡng <code>8–10</code> nhịp dễ bấm hỏng phải quay lại từ đầu)</strong>. Thứ tự bắt buộc đảo <strong>Trung-Cận lên Nhịp 1 làm mồi giữ mắt</strong>, đi theo khẩu quyết 6 chữ <strong><code>MỒI – TOÀN – BƯỚC – CHẠM – MẶT – KẾT</code></strong> <em>(nếu đứng ở góc hẹp dưới <code>45</code> giây thì rút còn 4 nhịp: <code>MỒI – TOÀN – CHẠM – MẶT</code>, vẫn giữ <code>MỒI</code> ở đầu)</em>:</p></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Mở toang cả căn phòng ngay giây đầu trên màn hình nhỏ thì mắt người xem nói <em>&quot;à, cái sảnh&quot;</em> rồi lướt đi; nhưng cho nhìn qua khe cửa thấy cận gương mặt một người vừa bước vào ngước mắt trầm trồ nhìn lên trần cao trước (<code>Nhịp 1: MỒI</code>), người xem lập tức tự hỏi <em>&quot;trên đó có cái gì?&quot;</em> và dừng lại chờ <code>Nhịp 2: TOÀN</code> mở bung không gian giải đáp.</p></div>
+<ul><li><strong>Giải phẫu thực tế 6 nhịp <code>Pause</code> cho 1 người ngay tại Bảo tàng Phụ nữ Việt Nam (<code>36 Lý Thường Kiệt</code> · <code>90</code> giây thao tác):</strong><ul><li><em>Nhịp 1 (<code>0 – 2,5s</code>) — <code>MỒI</code> (Trung-Cận mở cửa &amp; ngước mắt giữ chân người lướt):</em> Đứng bên trong cửa Đại sảnh chéo <code>45°</code> cách khách <code>1,2m</code>, ống <code>1x</code>, máy ngang ngực <code>120cm</code> <strong>vuông <code>90°</code></strong>. Khung cửa sẫm che <code>1/5</code> rìa trái (<strong>Tiền cảnh</strong>); nhắc khách đẩy cửa bước vào 2 bước rồi ngước nhìn chùm nón lá trên trần; gương mặt sáng ánh nắng tạt ngang chiếm <strong><code>2/3</code> khung</strong> → đếm <code>1 - 2 - 3</code> → <code>Pause</code>.</li><li><em>Nhịp 2 (<code>2,5 – 5,5s</code>) — <code>TOÀN</code> (Cảnh Rộng giải đáp bối cảnh):</em> Lùi về góc sảnh cách <code>6–7m</code>, ống <code>1x</code>, máy ngang eo <code>100cm</code> <strong>vuông <code>90°</code></strong>. Hai hàng cột và sàn đá tạo <strong>Đường dẫn</strong>; mái vòm nón lá chiếm <strong><code>2/3</code> trên</strong>, khách bước thong thả về phía chân cầu thang ở <code>1/3</code> dưới → đếm <code>1 - 2 - 3</code> → <code>Pause</code>.</li><li><em>Nhịp 3 (<code>5,5 – 8s</code>) — <code>BƯỚC</code> (Trung thấp cầu thang đổi độ cao máy):</em> Đứng sát chân cầu thang, ống <code>1x</code>, <strong>hạ máy ngang hông <code>80cm</code> vuông <code>90°</code></strong>. Trụ gỗ đầu thang làm <strong>Tiền cảnh</strong> rìa phải; bậc thang chéo <code>45°</code> làm <strong>Đường dẫn</strong>; lấy từ gấu áo và bước chân khách bước lên 3 bậc → đếm <code>1 - 2 - 3</code> → <code>Pause</code>.</li><li><em>Nhịp 4 (<code>8 – 10,5s</code>) — <code>CHẠM</code> (Cận sát hiện vật xóa vết cắt tư thế):</em> Vào phòng trưng bày thiếu sáng giữ cứng ống <code>1x</code> cách tủ hiện vật <code>35cm</code>, chạm khóa sáng vào vùng đèn vàng kéo trầm <code>-0,5 EV</code>. Nhắc khách cúi đọc bảng niên đại và chỉ nhẹ vào hoa văn cổ; hiện vật nét căng chiếm <strong><code>2/3</code> khung</strong> <em>(cảnh cận không lấy mặt này xóa sạch mọi vết lệch tư thế trước khi sang cảnh chân dung)</em> → đếm <code>1 - 2 - 3</code> → <code>Pause</code>.</li><li><em>Nhịp 5 (<code>10,5 – 13,5s</code>) — <code>MẶT</code> (Trung chân dung đón sáng hành lang):</em> Ra hành lang có sáng tự nhiên chiếu xiên <code>45°</code>, ống <code>2x</code> (hoặc <code>1x</code> cách <code>1,2m</code>), ngang tầm mắt <code>145cm</code> <strong>vuông <code>90°</code></strong>, mượn mép cửa làm <strong>Tiền cảnh</strong>. Khách chiếm <strong><code>2/3</code> khung từ thắt lưng lên</strong>, đang ngắm khoảng sân xanh nghe gọi tên thì xoay nhẹ sang mỉm cười tự nhiên → đếm <code>1 - 2 - 3</code> → <code>Pause</code>.</li><li><em>Nhịp 6 (<code>13,5 – 16,5s</code>) — <code>KẾT</code> (Trung-Rộng đường dẫn khép dư âm):</em> Đứng giữa trục hành lang đối xứng (<code>1x</code>, ngang eo <code>95cm</code> vuông <code>90°</code>), hai hàng cửa sổ dẫn hút về khoảng sáng cuối hành lang; khách quay lưng bước chậm xa dần <em>(khép trọn vòng tròn từ lúc mở cửa bước vào đến lúc đi sâu vào không gian di sản)</em> → đếm <code>1 - 2 - 3</code> → <code>Stop</code>. <em>(Lưu ý thao tác <code>Pause</code>: không khóa chết sáng <code>AE/AF</code> xuyên cảnh; mỗi lần đổi góc chạm nhẹ đo sáng lại, giữ cứng tay <code>0,5</code> giây trước khi bấm Tiếp tục — xem thêm bản mổ xẻ chuyên sâu từng nhịp tại <a href="quay-cho-khach-thi-quay-the-nao.html" target="_blank" rel="noopener">Chuyên đề riêng: Quay cho khách thì quay thế nào? ↗</a>).</em></li></ul></li></ul>
+<h3 id="cau-hoi-11-khi-tu-dung-video-tuyen-cho-cong-ty-hoac-kenh-rieng-noi-cac-canh-va-long-loi-dan-diem-den-the-nao-de-che-sach-vet-cat">Câu hỏi 11: Khi tự dựng video tuyến cho công ty hoặc kênh riêng, nối các cảnh và lồng lời dẫn điểm đến thế nào để che sạch vết cắt?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Đắp dày đặc các hiệu ứng chuyển trang xoáy tròn, chớp trắng có sẵn trên phần mềm cắt ghép, hoặc cố tập các động tác xoay lật điện thoại phức tạp ngoài trời làm người xem chóng mặt mà mạch lời nói vẫn rời rạc.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Đi theo thứ tự ưu tiên <strong>&quot;Mồi trước, múa sau&quot;</strong> gồm hai nhóm kỹ thuật:</p><ul><li><em>Nhóm 1 — Nền tảng chiếm <code>80%</code> chỗ cắt (Mồi cảnh &amp; Nối cảnh <code>30/70</code> + Dẫn điểm đến <code>15</code> giây):</em> Cuối cảnh trước, bàn tay hoặc bước chân vừa phát lực đi được <code>30%</code> quãng đường (<em>Mồi cảnh</em>) thì cắt dứt khoát; sang đầu cảnh sau ở góc lệch <code>≥ 30°</code>, chính bàn tay/bước chân đó đi nốt <code>70%</code> đà còn lại (<em>Nối cảnh</em>), kết hợp cho âm thanh cảnh sau vang lên sớm hơn hình <code>0,5</code> giây (<code>J-Cut</code>). Đặc biệt, tại mỗi điểm dừng, hướng dẫn viên cầm gậy ngắn ở ống <code>1x</code> (cách mặt <code>1–1,5m</code>) thực hiện <strong>&quot;Vừa đi vừa nói 2 câu + Đưa mic cài áo thứ hai hỏi nhanh khách 1 câu cảm nhận thật (<code>15</code> giây)&quot;</strong> — giữ nguyên luồng tiếng nói này làm phần sườn bên dưới rồi lấy chuỗi cảnh trám vừa nhặt <strong>chèn đè lên <code>70–80%</code> thời lượng hình</strong>, mọi chỗ ngắt hơi hay đổi vị trí đứng đều được che kín tự nhiên.</li><li><em>Nhóm 2 — Gia vị nâng cao tối đa <code>1–2</code> lần mỗi bài (Chuyển cảnh ngay trên tay máy):</em> Dùng để nối hai địa điểm cách xa nhau (như từ sân bay sang phố cổ) bằng cách cho ống kính đi khuất tối hẳn sau một thân cột gỗ/vòm cửa ở cuối điểm A rồi mở ra từ sau một thân cột cùng chiều ở đầu điểm B (<code>Natural Mask</code>), hoặc vẩy cổ tay nhanh cùng chiều (<code>Whip Pan</code>).</li></ul></div>
+<div class="media-panel">  <div class="media-panel-head"><span class="mp-badge">4 VIDEO CỦA ANH VIỆT: MỒI CẢNH & NỐI CẢNH + DẪN ĐIỂM ĐẾN NGOÀI TRỜI</span><span class="mp-sub">Bao gồm bài giải thích nguyên lý Mồi–Nối bằng 1 máy, đoạn Demo 17 giây để đố học viên đếm vết cắt, và mẫu vừa đi vừa dẫn đổi góc</span></div>  <div class="vv-grid"><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/jVbPKb0v7iw?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Hướng dẫn tổng hợp Mồi cảnh &amp; Nối cảnh bằng 1 máy duy nhất" aria-label="Phát Hướng dẫn tổng hợp Mồi cảnh &amp; Nối cảnh bằng 1 máy duy nhất">    <img src="https://media.fedu.vn/mau/quay-canh-tram-3-huong-dan-tong-hop-pro/20261125125421.jpg" alt="Hướng dẫn tổng hợp Mồi cảnh &amp; Nối cảnh bằng 1 máy duy nhất" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · MỒI CẢNH & NỐI CẢNH</div>    <div class="vv-title">Hướng dẫn tổng hợp Mồi cảnh & Nối cảnh bằng 1 máy duy nhất</div>    <p class="vv-desc">Mổ xẻ trực tiếp nguyên lý tay vừa chớm động ở cuối cảnh trước thì cắt, sang đầu cảnh sau lệch 30° làm nốt động tác để mắt người xem không thấy vết cắt.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#quay-canh-tram-3-huong-dan-tong-hop-pro" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/2fd6kcHl5qg?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Demo 4 điểm Mồi &amp; Nối liền một hơi (Rút máy → Hạ bàn → Uống nước → Nhìn cửa)" aria-label="Phát Demo 4 điểm Mồi &amp; Nối liền một hơi (Rút máy → Hạ bàn → Uống nước → Nhìn cửa)">    <img src="https://media.fedu.vn/mau/cine-broll/20261126032126.jpg" alt="Demo 4 điểm Mồi &amp; Nối liền một hơi (Rút máy → Hạ bàn → Uống nước → Nhìn cửa)" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · BẢN DEMO 17 GIÂY</div>    <div class="vv-title">Demo 4 điểm Mồi & Nối liền một hơi (Rút máy → Hạ bàn → Uống nước → Nhìn cửa)</div>    <p class="vv-desc">Đoạn mẫu 17 giây dùng để chiếu đố 40 hướng dẫn viên trên lớp đếm xem có bao nhiêu lần cắt máy, giúp thấm ngay sức mạnh của cắt theo đà 30/70.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#cine-broll" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/hcEcFr0v1Vw?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Hồ Gươm cuối tháng 11: 37 cú cắt nhịp nhanh &amp; Match-Cut mở đầu" aria-label="Phát Hồ Gươm cuối tháng 11: 37 cú cắt nhịp nhanh &amp; Match-Cut mở đầu">    <img src="https://media.fedu.vn/mau/hanoi-cinematic-qfroost-2811/20261128235058.jpg" alt="Hồ Gươm cuối tháng 11: 37 cú cắt nhịp nhanh &amp; Match-Cut mở đầu" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · MATCH-CUT HỒ GƯƠM</div>    <div class="vv-title">Hồ Gươm cuối tháng 11: 37 cú cắt nhịp nhanh & Match-Cut mở đầu</div>    <p class="vv-desc">Minh họa bậc nâng cao khi kết hợp khớp trục dáng đứng ở 2 bối cảnh khác nhau ngay trên phố đi bộ Hà Nội.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#hanoi-cinematic-qfroost-2811" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="mp4" data-psrc="https://media.fedu.vn/k4-styles/demo4_walk_and_talk_times_city_c0562.mp4" data-vtitle="Dẫn thực tế vừa đi vừa nói đổi góc ngoài trời (Times City)" aria-label="Phát Dẫn thực tế vừa đi vừa nói đổi góc ngoài trời (Times City)">    <img src="https://media.fedu.vn/mau/demo4-walk-and-talk-times-city-c0562/20261118175518.jpg" alt="Dẫn thực tế vừa đi vừa nói đổi góc ngoài trời (Times City)" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">MẪU DẪN ĐIỂM ĐẾN · VỪA ĐI VỪA NÓI</div>    <div class="vv-title">Dẫn thực tế vừa đi vừa nói đổi góc ngoài trời (Times City)</div>    <p class="vv-desc">Minh họa cách chia từng câu ngắn 5–8 giây trên trục bước chân, lệch góc máy sau mỗi câu nói để không bị đơn điệu.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#demo4-walk-and-talk-times-city-c0562" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div></div></div><div class="yt-panel"><div class="yt-head">📚 4 mẫu chọn lọc hiệu quả nhất cho Chặng 4 (Giao việc thật, Chuỗi dẫn điểm đến & Mồi–Nối)</div><div class="yt-feat-grid"><a class="yt-card" href="https://ytuong.fedu.vn/reports/IG_%40omgadrian_DcqzVfno5Al_Travel_Sequence_Formula" target="_blank" rel="noopener"><img src="https://media.fedu.vn/images/IG_@omgadrian_DcqzVfno5Al_Travel_Sequence_Formula/shot_01_mid.webp" alt="Chuỗi cảnh dẫn người đi xuyên qua điểm đến" loading="lazy"><span>Chuỗi cảnh dẫn người đi xuyên qua điểm đến có hồn (@omgadrian) ↗</span></a><a class="yt-card" href="https://ytuong.fedu.vn/reports/Hoi%20An%20Natural%20Mask%20Transitions%20-%20%40hey.lirules" target="_blank" rel="noopener"><img src="https://media.fedu.vn/images/IG_%40hey.lirules_DdBDvZph1od_Hoi_An_Natural_Mask_Transitions/shot_01_start.webp" alt="Hội An mượn cột phố cổ che ống kính" loading="lazy"><span>Hội An: mượn cột phố cổ & người qua lại che ống kính (@hey.lirules) ↗</span></a></div><ul class="yt-link-list"><li><a href="https://ytuong.fedu.vn/reports/IG_%40jeromememe_DQuEXMbj8fT_People_of_Porto" target="_blank" rel="noopener">Bắt việc thật của con người giữa phố phường & sự kiện (@jeromememe — Porto) ↗</a></li><li><a href="https://ytuong.fedu.vn/reports/IG_%40nouince_DduU6THJQ8y_O_que_traz_mais_autoridade_%F0%9F%91%80" target="_blank" rel="noopener">Vừa đi vừa mở lời 2 câu rồi đưa mic hỏi nhanh khách (@nouince) ↗</a></li></ul></div>
+<h2 id="chang-5-dong-goi-thuyet-phuc-khach-dat-tour-aida-bien-ly-thuyet-thanh-phan-xa-tay">Chặng 5: Đóng gói thuyết phục khách đặt tour (AIDA) &amp; Biến lý thuyết thành phản xạ tay</h2>
+<h3 id="cau-hoi-12-da-co-day-may-canh-quay-dep-roi-xep-thu-tu-the-nao-de-khach-xem-xong-muon-bam-luu-va-nhan-tin-hoi-dat-tour">Câu hỏi 12: Đã có đầy máy cảnh quay đẹp rồi, xếp thứ tự thế nào để khách xem xong muốn bấm Lưu và nhắn tin hỏi đặt tour?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Xếp các cảnh theo thứ tự thời gian như đọc tờ lịch trình (<em>Sáng ngày 1 đi chùa A, trưa ăn quán B, chiều ngày 2 sang tháp C</em> — điển hình là <a href="https://www.facebook.com/reel/1760328479033750/" target="_blank" rel="noopener">bài đọc một mạch 14 địa danh Châu Âu trong 76 giây chỉ đạt <code>214</code> lượt xem ↗</a>), hoặc mất <code>7</code> giây đầu đứng trước rèm văn phòng chào hỏi giới thiệu tên chuyên mục (<code>72</code> lượt xem). Khách mua chuyến đi chục triệu không xem video để học thuộc lịch trình đã in sẵn trên web; họ xem để tìm bằng chứng yên tâm giao tiền.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Dùng công thức <strong>AIDA như 4 chiếc giỏ phân loại cảnh</strong> ngay từ lúc bấm máy trên tuyến để ghép thành một đoạn <code>35–45</code> giây không khuyết mắt xích thuyết phục nào:</p><ol><li><em>Giỏ A — Attention (<code>0–3</code> giây đầu · Cảnh cận bắt mắt + Câu hỏi trúng điều khách đang cân nhắc):</em> Thả ngay vào <code>3</code> giây đầu <strong>1 cảnh cận hoặc trung-cận có chuyển động ấn tượng nhất chuyến đi</strong> (nồi lẩu bốc khói giữa sương lạnh, cánh cửa sảnh mở bung ra vòm nón lá, mũi thuyền rẽ đầm hoa súng), đi kèm 1 câu mở lời gọi đúng việc khách đang lo (như bài Trung Quốc mở bằng câu hỏi chọn tuyến đi cho <em>ông bà ngắm cảnh – bố mẹ chụp ảnh – con nhỏ trượt tuyết</em> tăng vọt gấp <code>4,2</code> lần lượt xem).</li><li><em>Giỏ I — Interest (<code>3–20</code> giây · Chuỗi kiểm chứng dịch vụ Ăn – Ở – Đi lại thật):</em> Đưa các cảnh kiểm chứng trước giờ khách vào lên đây — xe 45 chỗ đón sát thềm sảnh, phòng nghỉ rộng đặt vừa 2 vali, nhà tắm có tay vịn chống trượt, mâm cơm đoàn 8 món nóng sốt.</li><li><em>Giỏ D — Desire (<code>20–35</code> giây · Bối cảnh người dùng tour đồng trang lứa &amp; Cảm nhận thật):</em> Khách chỉ thực sự muốn đi khi thấy những người giống mình đang tận hưởng chuyến đi đó an toàn, vui vẻ. Đặt vào đây các cảnh cô chú lớn tuổi bước thong thả, gia đình chụp ảnh gọn đội hình bằng ống <code>2x</code>, xen đúng <strong>1 câu trả lời mộc mạc <code>5</code> giây của khách tại điểm đến</strong>.</li><li><em>Giỏ A — Action (<code>35–45</code> giây · Cảnh cảm xúc cuối chuyến &amp; Lời nhắc 2 nấc):</em> Khép lại bằng khoảnh khắc lắng đọng cuối tour (cả đoàn vẫy tay tạm biệt sân bay, bữa tối tổng kết ấm cúng) kèm lời nhắn thuận theo thói quen bàn bạc mua tour gia đình: <em>&quot;Bấm Lưu video để gửi người nhà xem cùng qua Zalo, và nhắn tin để nhận lịch trình chi tiết từng ngày.&quot;</em></li></ol></div>
+<div class="qa-metaphor"><div class="qa-pill">💡 Ẩn dụ ghi nhớ trong 3 giây</div><p style='margin-bottom:0.45rem;'>Không ai bê nguyên tờ giấy ghi quy trình sản xuất ra đọc cho người đi chợ nghe; người bán cắt một miếng chả nóng thơm phức mời nếm trước (<em>Attention</em>), chỉ cho xem tủ kính sạch và nguyên liệu tươi (<em>Interest</em>), để họ thấy khách bên cạnh đang mua khen ngon (<em>Desire</em>), rồi mới báo quy cách đóng gói mang về (<em>Action</em>).</p></div>
+<div class="yt-panel"><div class="yt-head">📚 2 mẫu đóng gói AIDA chọn lọc trên Kho Ý Tưởng</div><ul class="yt-link-list"><li><a href="https://ytuong.fedu.vn/reports/IG_%40firewood_klcc_DZFzj9YAAmG_Artisanal_Woodfire_Dining" target="_blank" rel="noopener">Mở bằng lửa bếp cận cảnh dẫn vào trải nghiệm nhà hàng (@firewood_klcc) ↗</a></li><li><a href="https://ytuong.fedu.vn/reports/IG_%40simeonkraeft_DgA8UTpgjJ0_Carousel_Analysis" target="_blank" rel="noopener">Đóng gói trọn khu nghỉ dưỡng từ sáng tới tối theo cảm xúc (@simeonkraeft) ↗</a></li></ul></div>
+<h3 id="cau-hoi-13-ly-thuyet-gom-nhieu-tang-nhu-vay-lam-sao-bien-thanh-phan-xa-tay-tu-nhien-va-khi-nao-biet-minh-da-chin">Câu hỏi 13: Lý thuyết gồm nhiều tầng như vậy, làm sao biến thành phản xạ tay tự nhiên — và khi nào biết mình đã &quot;chín&quot;?</h3>
+<div class="qa-card-outside"><div class="qa-pill">🔴 Bên ngoài đang nghĩ &amp; làm gì</div><p style='margin-bottom:0.45rem;'>Đi học chỉ thích hỏi vài mẹo lạ (<em>xoay ngược điện thoại, hất nước trước ống kính</em>); học mẹo lẻ thì làm theo được đúng một góc đó, sang điểm du lịch khác địa hình đổi đi là lúng túng không biết đứng đâu, hoặc coi việc tập quay là gánh nặng phải bỏ ngày nghỉ đi quay nháp nên làm đôi bữa rồi bỏ hẳn.</p></div>
+<div class="qa-card-truth"><div class="qa-pill">🟢 Bản chất thật &amp; Cách làm đúng</div><p style='margin-bottom:0.45rem;'>Bốn chặng lý thuyết phía trên đóng vai trò là <strong>cái nền móng phẳng để người làm không bị đi chệch hướng</strong> — có nền đúng thì càng làm lâu càng xây lên cao thay vì đập đi làm lại. Dấu hiệu của <strong>độ chín</strong> là khi bạn bước vào phòng khách sạn <code>1</code> phút tay tự hạ xuống ngang eo <code>90cm</code> nhặt đủ 4 góc, hoặc chỉ đi dạo qua phố Hà Nội một chiều mưa không kịch bản vẫn nhặt gọn <strong>15 khung tĩnh nối thành câu chuyện có hồn</strong> (như hai video thực tế của anh Việt bên dưới) nhờ 3 vòng rèn luyện gắn với <a href="https://kho.fedu.vn/kien-thuc/logic43/01-chuong-1-ban-do-5-mach-duc-cu-may-cat-canh-tram-va-bien-ky" target="_blank" rel="noopener">Logic 43 trên Kho Kiến Thức ↗</a>:</p><ol><li><em>Quay đủ nhiều ngay trên dòng việc đang chảy (&quot;Đặt cối nước vào dòng suối&quot;):</em> Người vùng cao không xách từng xô nước đổ vào cối để tập giã gạo, họ đặt bánh xe gỗ chạm thẳng vào dòng suối chảy sẵn trước nhà. Nghề dẫn đoàn vốn chảy đều mỗi tuần: chuyến nào cũng vào phòng trước khách <code>2</code> phút, vào nhà hàng trước <code>3</code> phút, đứng sảnh chờ <code>10</code> phút. Chỉ cần cài cố định thói quen bấm <code>60</code> giây vào đúng khe giờ sẵn có đó qua <code>5–7</code> đoàn liên tiếp, tay và mắt tự vào khuôn mà tốn <code>0</code> phút ngoài giờ.</li><li><em>Tự cắt ghép thử để mắt tự sửa lỗi lúc bấm máy (&quot;Luống hành sát thềm bếp&quot;):</em> Khi tự tay ghép một đoạn <code>30</code> giây gửi công ty hoặc đăng Zalo, hễ thiếu cảnh cận khói món ăn hay thiếu cảnh kết hành lang là bạn nhận ra ngay lập tức; sang chuyến kế tiếp bước vào nhà hàng, không cần ai nhắc tay sẽ tự nhặt cảnh cận làn khói đầu tiên.</li><li><em>Xem mẫu có phân tích để nạp chuẩn cho mắt:</em> Dành vài phút lúc ngồi xe mở xem kỹ các video thực nghiệm của anh Việt và các bài phân tích từng cú máy trên Kho Ý Tưởng; khi mắt đã quen với cột thẳng <code>90°</code>, chủ thể <code>2/3</code> lưới và việc thật không diễn, hễ giơ máy lên thấy lệch là tay tự chỉnh trước khi bấm nút.</li></ol></div>
+<ul><li><strong>📋 Kịch bản thực hành nối liền hội trường ra sân Bảo tàng Phụ nữ trong buổi sáng <code>03/12</code>:</strong><ul><li><em>Bước 1 — Khóa tay <code>10</code> phút ngay trên ghế hội trường:</em> Chiếu đoạn <strong>Demo 17 giây</strong> đố đếm vết cắt → Ghép cặp 2 người ngồi cạnh nhau bấm <strong>4 cảnh bằng 1 máy</strong> theo bài tập <em>&quot;Hướng dẫn viên ngồi sảnh kiểm tra tin nhắn xe đón đoàn rồi hạ máy chạm bàn ngẩng nhìn ra cửa&quot;</em>.</li><li><em>Bước 2 — Chạy &quot;Tour Mini 8 nhóm&quot; qua 3 trạm ngay tại <code>36 Lý Thường Kiệt</code> (<code>25</code> phút):</em> Chia 40 người thành <strong>8 nhóm (<code>5</code> người/nhóm, luân phiên người cầm máy)</strong> đi qua <em>Trạm 1: Cổng &amp; sân cây đông người → Trạm 2: Cửa Đại sảnh, cầu thang gỗ &amp; vòm nón lá → Trạm 3: Phòng trưng bày thiếu sáng</em>. Mỗi trạm thực hiện <strong>1 bộ kiểm chứng không gian <code>60</code> giây</strong> (Câu hỏi 8) + <strong>1 file quay nối <code>6</code> nhịp <code>Pause</code> cho bạn đóng vai khách</strong> theo khẩu quyết <code>MỒI – TOÀN – BƯỚC – CHẠM – MẶT – KẾT</code> (Câu hỏi 10).</li><li><em>Bước 3 — Gửi file gốc &amp; đối chiếu trực tiếp trên màn hình lớn:</em> Gửi qua Zalo bằng nút <strong>Đính kèm File/Tài liệu</strong> (đặt tên chuẩn <code>tinh_diem_canh.mp4</code> để giữ nguyên độ nét gốc gửi về công ty), bật chiếu đối chứng ngay với 4 video mẫu tại Bảo tàng Phụ nữ của anh Việt.</li></ul></li></ul>
+<div class="media-panel">  <div class="media-panel-head"><span class="mp-badge">2 VIDEO CỦA ANH VIỆT MINH CHỨNG CHO ĐỘ CHÍN CON MẮT NGHỀ</span><span class="mp-sub">Không cần kịch bản dựng sẵn, chỉ đi qua phố Hà Nội ngày mưa xám vẫn nhặt gọn 15 khung tĩnh nối thành câu chuyện trọn vẹn</span></div>  <div class="vv-grid"><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/-L6NWT5ejXE?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Chiều mưa qua phố Hà Nội: 15 khung tĩnh nhặt dọc đường không cần kịch bản" aria-label="Phát Chiều mưa qua phố Hà Nội: 15 khung tĩnh nhặt dọc đường không cần kịch bản">    <img src="https://media.fedu.vn/broll/2026-11-27_chieu-mua-qua-pho-hanoi/thumbs/thumb_hook_v2.jpg" alt="Chiều mưa qua phố Hà Nội: 15 khung tĩnh nhặt dọc đường không cần kịch bản" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · ĐỘ CHÍN KHUNG TĨNH</div>    <div class="vv-title">Chiều mưa qua phố Hà Nội: 15 khung tĩnh nhặt dọc đường không cần kịch bản</div>    <p class="vv-desc">Minh chứng sống cho Độ chín: khi mắt đã thuộc nền 6 chữ và Bộ 5, gặp cơn mưa xám bình thường trên phố quen cũng nhặt ra được 15 khung hình từ ngã tư mưa sang quán đèn vàng ấm.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#chieu-mua-qua-pho-hanoi-v2" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div><div class="vv-card">  <button type="button" class="vv-thumb-btn" data-ptype="yt" data-psrc="https://www.youtube-nocookie.com/embed/IYxKjeyC55I?autoplay=1&amp;playsinline=1&amp;rel=0" data-vtitle="Một ngày qua phố Hà Nội: Nối mạch sáng – trưa – chiều bằng cảnh trám đời thật" aria-label="Phát Một ngày qua phố Hà Nội: Nối mạch sáng – trưa – chiều bằng cảnh trám đời thật">    <img src="https://media.fedu.vn/mau/mot-ngay-qua-pho-hanoi/20261127232047.jpg" alt="Một ngày qua phố Hà Nội: Nối mạch sáng – trưa – chiều bằng cảnh trám đời thật" loading="lazy">    <span class="vv-play-pill">▶ Phát ngay</span>  </button>  <div class="vv-body">    <div class="vv-tag">VIDEO ANH VIỆT · MẠCH KỂ CHUYỆN 1 NGÀY</div>    <div class="vv-title">Một ngày qua phố Hà Nội: Nối mạch sáng – trưa – chiều bằng cảnh trám đời thật</div>    <p class="vv-desc">Gợi ý trực tiếp cho kênh cá nhân của hướng dẫn viên: không cần dựng tiểu phẩm, chỉ gom các lát cắt thật từ sáng ra cửa tới chiều kết thúc tour là thành một câu chuyện trọn vẹn.</p>    <div class="vv-links"><a href="https://mau.fedu.vn/#mot-ngay-qua-pho-hanoi" target="_blank" rel="noopener">Mở trên Kho Mẫu ↗</a></div>  </div></div></div></div>
+    </article>
+  </main>
+
+  <!-- SCROLLSPY SCRIPT (ZERO ANIMATION) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. ScrollSpy functionality
+      const headings = document.querySelectorAll('h2[id], h3[id]');
+      const tocLinks = document.querySelectorAll('.ink-toc-link');
+      
+      if(headings.length > 0 && "IntersectionObserver" in window) {
+        const observerOptions = {
+          root: null,
+          rootMargin: '0px 0px -80% 0px', // Trigger when heading is in top 20% of viewport
+          threshold: 0
+        };
+        
+        // Track the currently active section to avoid unnecessary DOM updates
+        let activeId = null;
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('id');
+              if (id !== activeId) {
+                // Remove active from all
+                tocLinks.forEach(link => link.classList.remove('is-active'));
+                
+                // Add active to current
+                const activeLink = document.querySelector(`.ink-toc-link[href="#${id}"]`);
+                if (activeLink) {
+                  activeLink.classList.add('is-active');
+                }
+                activeId = id;
+              }
+            }
+          });
+        }, observerOptions);
+
+        headings.forEach(heading => observer.observe(heading));
+      }
+
+      // 2. Mobile Menu auto-close on click
+      tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.ink-sidebar').classList.remove('is-open');
+          const overlay = document.querySelector('.ink-overlay');
+          if(overlay) overlay.classList.remove('is-open');
+        });
+      });
+    });
+  </script>
+
+  <div class="vmodal" id="vModal" role="dialog" aria-modal="true" aria-label="Xem video mẫu">
+    <div class="vmodal-box">
+      <div class="vmodal-top"><span id="vModalTitle">Video mẫu</span><button type="button" class="vmodal-close" id="vModalClose">Đóng ✕</button></div>
+      <div class="vmodal-stage" id="vModalStage"></div>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var modal = document.getElementById('vModal');
+      var stage = document.getElementById('vModalStage');
+      var titleEl = document.getElementById('vModalTitle');
+      var closeBtn = document.getElementById('vModalClose');
+      function closeModal(){ modal.classList.remove('is-open'); stage.innerHTML = ''; }
+      document.querySelectorAll('.vv-thumb-btn').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var pt = btn.getAttribute('data-ptype');
+          var src = btn.getAttribute('data-psrc');
+          titleEl.textContent = btn.getAttribute('data-vtitle') || 'Video thực chiến';
+          if(pt === 'yt'){
+            stage.innerHTML = '<iframe src="' + src + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+          } else {
+            stage.innerHTML = '<video src="' + src + '" controls autoplay playsinline></video>';
+          }
+          modal.classList.add('is-open');
+        });
+      });
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+      document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModal(); });
+    })();
+  </script>
+</body>
+</html>
