@@ -75,19 +75,20 @@ function alFrame(parent, opts = {}) {
   return f;
 }
 
-// Khởi tạo Khối Chữ Co Giãn Tự Động (FILL ngang + HUG cao: gõ thêm chữ tự đẩy xuống, kéo khung tự chảy chữ)
+// Khởi tạo Khối Chữ Co Giãn Tự Động (Khởi tạo sẵn width 600px trước khi bật HEIGHT để vĩnh viễn chống lỗi chữ dọc 0px!)
 function alText(parent, opts = {}) {
   const t = figma.createText();
   t.name = opts.name || "Text";
   t.fontName = opts.font || F_SANS_RG;
   t.fontSize = opts.size || 23;
   t.fills = solid(opts.color || C.ink, opts.opacity !== undefined ? opts.opacity : 1);
-  t.lineHeight = { unit: "PERCENT", value: opts.lh || 142 };
+  t.lineHeight = { unit: "PERCENT", value: opts.lh || 140 };
   if (opts.align) t.textAlignHorizontal = opts.align;
-  t.characters = String(opts.text || "");
+  t.resize(opts.initW || 600, 40);
+  t.characters = String(opts.text || " ");
   parent.appendChild(t);
 
-  if (opts.url) {
+  if (opts.url && t.characters.trim().length > 0) {
     t.setRangeHyperlink(0, t.characters.length, { type: "URL", value: opts.url });
   }
 
@@ -98,12 +99,33 @@ function alText(parent, opts = {}) {
       t.layoutSizingHorizontal = "HUG";
       t.layoutSizingVertical = "HUG";
     } else {
+      t.textAutoResize = "HEIGHT";
       t.layoutSizingHorizontal = "FILL";
       t.layoutSizingVertical = "HUG";
-      t.textAutoResize = "HEIGHT";
     }
   }
   return t;
+}
+
+// Dải Đúc Kết Đáy Trang (Takeaway Strip · HUG) — Giữ tỷ lệ vàng cho các thẻ phía trên không bị kéo dài ngoằng rỗng ruột
+function alTakeawayStrip(parent, label, text, dark = false) {
+  const bar = alFrame(parent, {
+    name: "#takeaway · Bottom Action Bar (HUG)",
+    dir: "HORIZONTAL",
+    bg: dark ? "#1E2129" : C.surfaceWarm,
+    stroke: dark ? "#F59E0B" : C.accent,
+    strokeWeight: 1.5,
+    radius: 16,
+    px: 26,
+    py: 16,
+    gap: 18,
+    crossAlign: "CENTER",
+    wMode: "FILL",
+    hMode: "HUG"
+  });
+  alPill(bar, label, dark ? "#F59E0B" : "#16181C", dark ? "#13151A" : "#FBBF24");
+  alText(bar, { text, font: F_SANS_BD, size: 21, color: dark ? "#FFFFFF" : C.ink, lh: 136, wMode: "FILL" });
+  return bar;
 }
 
 function alDivider(parent, colorHex = C.border) {
@@ -266,9 +288,11 @@ function createAutoSlideStage(slideNode, meta) {
   if (meta.ratioSpec) alPill(rightBadges, meta.ratioSpec, isDark ? "#27272A" : C.surfaceWarm, isDark ? "#FBBF24" : C.accent, isDark ? "#F59E0B" : C.accent);
   alPill(rightBadges, code, isDark ? "#1E2129" : C.surface, inkHex, borderHex);
 
-  alText(header, { name: "#heading", text: meta.heading || "", font: F_DISP_BD, size: meta.headingSize || 45, color: inkHex, lh: 116, wMode: "FILL" });
+  if (meta.heading) {
+    alText(header, { name: "#heading", text: meta.heading, font: F_DISP_BD, size: meta.headingSize || 46, color: inkHex, lh: 115, wMode: "FILL" });
+  }
   if (meta.subtitle) {
-    alText(header, { name: "#subtitle", text: meta.subtitle, font: F_SANS_RG, size: 22, color: mutedHex, lh: 140, wMode: "FILL" });
+    alText(header, { name: "#subtitle", text: meta.subtitle, font: F_SANS_RG, size: 22, color: mutedHex, lh: 138, wMode: "FILL" });
   }
 
   // Tầng 2: Body Area (FILL ngang × FILL cao — tự động co giãn chiếm trọn khoảng trống còn lại!)

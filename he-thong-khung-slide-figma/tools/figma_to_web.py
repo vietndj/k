@@ -78,7 +78,7 @@ def extract_from_figma(sample_only: bool = False) -> dict:
         }}
       }}
 
-      const jpgBytes = await sl.exportAsync({{ format: "JPG", constraint: {{ type: "SCALE", value: 0.62 }} }});
+      const jpgBytes = await sl.exportAsync({{ format: "JPG", constraint: {{ type: "SCALE", value: 0.45 }} }});
       outSlides.push({{
         index: i + 1,
         frameId: fid || "CUSTOM",

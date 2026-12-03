@@ -55,7 +55,7 @@ def main():
     const ROW_SPEC = [
       { rowTitle: "D1 · Điều hướng & Phân cấp (6 khung · S01–S06)", items: [
         ["S01", s => build_S01(s)], ["S02", s => build_S02(s)], ["S03", s => build_S03(s)],
-        ["S04", s => build_S04(s)], ["S05", s => build_S05(s)], ["S06", s => build_S06(s)]
+        ["S04", s => build_S04(s)], ["S05", s => build_S05(s)], ["S06", s => build_S06(s, imgs)]
       ]},
       { rowTitle: "D2 · Tuyên bố & Nhịp thở (5 khung · S07–S11)", items: [
         ["S07", s => build_S07(s)], ["S08", s => build_S08(s)], ["S09", s => build_S09(s)],
@@ -73,7 +73,7 @@ def main():
         ["S24", s => build_S24(s)], ["S25", s => build_S25(s)], ["S26", s => build_S26(s)]
       ]},
       { rowTitle: "D6 · Bằng chứng & Số liệu (4 khung · S27–S30)", items: [
-        ["S27", s => build_S27(s)], ["S28", s => build_S28(s)], ["S29", s => build_S29(s)], ["S30", s => build_S30(s)]
+        ["S27", s => build_S27(s)], ["S28", s => build_S28(s)], ["S29", s => build_S29(s)], ["S30", s => build_S30(s, imgs)]
       ]},
       { rowTitle: "D7 · Media: Ảnh, Video & Minh họa (12 khung · S31–S34, S38–S45)", items: [
         ["S31", s => buildSlide05_FourVerticalGallery(s, imgs)],
@@ -131,42 +131,46 @@ def main():
 
     let autoFrames = 0, fillTexts = 0;
     const overflows = [];
+    const crushedTexts = [];
     for (const sl of allNewSlides) {
+      const fid = sl.getPluginData("fedu_frame_id") || sl.name;
       for (const f of sl.findAll(n => n.type === "FRAME")) {
         if (f.layoutMode !== "NONE") autoFrames++;
       }
       for (const t of sl.findAll(n => n.type === "TEXT")) {
         if (t.layoutSizingHorizontal === "FILL" && t.textAutoResize === "HEIGHT") fillTexts++;
+        const ch = (t.characters || "").trim();
+        if (ch.length >= 6 && (t.width < 50 || t.height > (Number(t.fontSize) || 24) * 7)) {
+          crushedTexts.push({ fid, name: t.name, w: Math.round(t.width), h: Math.round(t.height), sample: ch.slice(0, 20) });
+        }
       }
       const st = sl.children[0];
       if (st && (st.height > 1083 || st.width > 1923)) {
-        overflows.push({ slide: sl.name, w: Math.round(st.width), h: Math.round(st.height) });
+        overflows.push({ slide: fid, w: Math.round(st.width), h: Math.round(st.height) });
       }
     }
 
-    // Xuất ảnh mẫu đại diện kiểm chứng thị giác (S04, S17, S27, S36)
+    // Xuất ảnh mẫu cận cảnh kiểm chứng thị giác (S06, S08, S03, S09, S25, S45)
     const sampleMap = {};
-    for (const code of ["S04", "S17", "S27", "S36"]) {
+    for (const code of ["S06", "S08", "S03", "S09", "S25", "S45"]) {
       const target = allNewSlides.find(s => s.getPluginData("fedu_frame_id") === code);
       if (target) {
-        const bytes = await target.exportAsync({ format: "JPG", constraint: { type: "SCALE", value: 0.42 } });
+        const bytes = await target.exportAsync({ format: "JPG", constraint: { type: "SCALE", value: 0.5 } });
         sampleMap[code] = figma.base64Encode(bytes);
       }
     }
 
-    figma.viewport.scrollAndZoomIntoView(allNewSlides.slice(0, 12));
+    const focusSlide = allNewSlides.find(s => s.getPluginData("fedu_frame_id") === "S08") || allNewSlides[0];
+    figma.currentPage.selection = [focusSlide];
+    figma.viewport.scrollAndZoomIntoView([focusSlide]);
     return {
       status: "ok",
       docName: figma.root.name,
       rowCount: figma.getSlideGrid().length,
       totalSlides: allNewSlides.length,
-      rowsSummary: figma.getSlideGrid().map((r, i) => ({
-        row: ROW_SPEC[i].rowTitle,
-        count: r.length,
-        ids: r.map(s => s.getPluginData("fedu_frame_id"))
-      })),
       autoFrames,
       fillTexts,
+      crushedTexts,
       overflows,
       sampleMap
     };
