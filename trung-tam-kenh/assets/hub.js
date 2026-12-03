@@ -450,4 +450,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lb) {
         lb.addEventListener('click', () => { lb.style.display = 'none'; lbImg.src = ''; });
     }
+
+    // Tự cuộn mượt tới #anchor (ví dụ #gio, #sang, #duong, #tinh, #dong, #vao, #khung-sach) sau khi mở shell .main
+    function scrollToActiveHash() {
+        const rawHash = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+        if (!rawHash) return;
+        const targetEl = document.getElementById(rawHash);
+        if (!targetEl) return;
+        requestAnimationFrame(() => {
+            const topbar = document.querySelector('.topbar');
+            const offset = (topbar ? topbar.offsetHeight : 64) + 18;
+            const y = targetEl.getBoundingClientRect().top + window.pageYOffset - offset;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+            targetEl.style.transition = 'background-color 0.4s ease, box-shadow 0.4s ease';
+            targetEl.style.backgroundColor = 'rgba(245, 158, 11, 0.14)';
+            targetEl.style.borderRadius = '8px';
+            setTimeout(() => { targetEl.style.backgroundColor = ''; }, 1800);
+        });
+    }
+    scrollToActiveHash();
+    window.addEventListener('hashchange', scrollToActiveHash);
 });
