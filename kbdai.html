@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bộ kịch bản dài hơi nội dung — Bản đọc bấm máy quay | FEDU</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
+  <style>
+    :root { --bg:#ffffff; --sidebar:#f8fafc; --ink:#0f172a; --muted:#64748b; --border:#e2e8f0; --accent:#6d28d9; --teal:#0f766e; --prompter-size:24px; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.65; display:flex; min-height:100vh; overflow-x:hidden; }
+    .sidebar { width:292px; background:var(--sidebar); border-right:1px solid var(--border); padding:1.4rem 1.1rem; position:sticky; top:0; height:100vh; overflow-y:auto; flex-shrink:0; }
+    .brand { font-weight:700; font-size:0.95rem; margin-bottom:1rem; color:var(--ink); }
+    .toc-label { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--accent); margin-bottom:0.5rem; }
+    .toc-list { list-style:none; display:flex; flex-direction:column; gap:0.32rem; margin-bottom:1.1rem; }
+    .toc-link { display:block; text-decoration:none; color:var(--ink); font-size:0.84rem; padding:0.46rem 0.62rem; border-radius:8px; transition:background 0.15s; line-height:1.38; }
+    .toc-link:hover { background:#e2e8f0; }
+    .toc-link.primary { background:var(--accent); color:#fff; font-weight:600; }
+    .archive-link { display:block; font-size:0.81rem; color:var(--muted); text-decoration:none; border-top:1px solid var(--border); padding-top:0.75rem; margin-top:0.5rem; line-height:1.45; }
+    .archive-link:hover { color:var(--ink); }
+    .main { flex:1; max-width:880px; padding:2rem 2.2rem 4rem; margin:0 auto; min-width:0; }
+    .mobile-bar { display:none; position:sticky; top:0; z-index:40; background:rgba(255,255,255,0.96); border-bottom:1px solid var(--border); padding:0.55rem 0.85rem; justify-content:space-between; align-items:center; gap:0.4rem; flex-wrap:wrap; backdrop-filter:blur(8px); }
+    .kicker { font-size:0.76rem; font-weight:700; color:var(--accent); letter-spacing:0.03em; margin-bottom:0.4rem; }
+    h1 { font-size:1.65rem; line-height:1.28; margin-bottom:0.6rem; letter-spacing:-0.01em; }
+    .lead { color:#334155; font-size:0.95rem; margin-bottom:1.15rem; }
+    .topic-tabs { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1.2rem; }
+    .topic-tab { background:#f8fafc; border:1.5px solid var(--border); color:var(--ink); padding:0.46rem 0.85rem; border-radius:8px; font-size:0.83rem; font-weight:600; cursor:pointer; }
+    .topic-tab.active { background:var(--ink); border-color:var(--ink); color:#fff; }
+    .jump-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:0.7rem; margin-bottom:1.25rem; }
+    .jump-card { text-decoration:none; color:var(--ink); border:1.5px solid var(--border); border-radius:10px; padding:0.75rem 0.9rem; background:#f8fafc; display:block; }
+    .jump-card:hover { border-color:var(--accent); background:#faf5ff; }
+    .jump-code { display:inline-block; font-size:0.7rem; font-weight:700; color:#fff; padding:0.15rem 0.48rem; border-radius:4px; margin-bottom:0.35rem; }
+    .jump-title { display:block; font-size:0.85rem; font-weight:600; line-height:1.36; }
+    .prompter-bar { position:sticky; top:0; z-index:30; background:rgba(248,250,252,0.96); border:1px solid var(--border); border-radius:10px; padding:0.6rem 0.85rem; margin-bottom:1.35rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; backdrop-filter:blur(8px); }
+    .btn-group { display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; }
+    button { cursor:pointer; font-family:inherit; }
+    .btn-ghost { background:#fff; border:1px solid #cbd5e1; color:var(--ink); padding:0.38rem 0.7rem; border-radius:7px; font-size:0.8rem; font-weight:600; }
+    .btn-primary { background:var(--ink); border:1px solid var(--ink); color:#fff; padding:0.42rem 0.8rem; border-radius:7px; font-size:0.8rem; font-weight:600; }
+    .progress-pill { font-size:0.78rem; font-weight:700; color:var(--accent); background:#ede9fe; padding:0.3rem 0.68rem; border-radius:999px; }
+    .script-card { border:2px solid var(--ink); border-radius:14px; padding:1.25rem; margin-bottom:1.6rem; background:#fff; scroll-margin-top:76px; }
+    .script-card.hidden-by-filter { display:none; }
+    .card-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; padding-bottom:0.9rem; border-bottom:1px solid var(--border); margin-bottom:0.9rem; }
+    .badge { display:inline-block; color:#fff; font-size:0.7rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:5px; letter-spacing:0.02em; }
+    .script-card h2 { font-size:1.16rem; line-height:1.35; margin:0.4rem 0 0.25rem; }
+    .card-meta { font-size:0.8rem; color:var(--muted); }
+    .card-actions { display:flex; flex-wrap:wrap; gap:0.42rem; flex-shrink:0; }
+    .meta-box { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1rem; font-size:0.86rem; display:flex; flex-direction:column; gap:0.45rem; }
+    .hookb-box { margin-top:0.2rem; padding-top:0.45rem; border-top:1px dashed #cbd5e1; color:#5b21b6; }
+    body.hide-notes .meta-box { display:none; }
+    .clean-line { display:flex; align-items:flex-start; gap:0.85rem; padding:0.78rem 0.85rem; border-bottom:1px solid #f1f5f9; font-size:var(--prompter-size); font-weight:600; line-height:1.5; cursor:pointer; border-radius:8px; transition:background 0.12s; }
+    .clean-line:hover { background:#f8fafc; }
+    .clean-line.is-done { opacity:0.42; text-decoration:line-through; background:#f1f5f9; }
+    .clean-num { font-size:0.78rem; font-weight:700; color:var(--muted); background:#f1f5f9; padding:0.2rem 0.45rem; border-radius:5px; margin-top:0.3rem; flex-shrink:0; font-family:ui-monospace,monospace; }
+    .slash-sep { color:#94a3b8; font-weight:400; }
+    .sec-tag { font-size:0.58em; color:var(--muted); font-weight:500; font-family:ui-monospace,monospace; }
+    .is-collapsed .lines-wrap, .is-collapsed .meta-box { display:none; }
+    @media (max-width:860px) {
+      body { flex-direction:column; } .sidebar { display:none; } .mobile-bar { display:flex; }
+      .main { padding:1.15rem 0.95rem 3rem; width:100%; } h1 { font-size:1.32rem; }
+      .prompter-bar { top:54px; padding:0.5rem 0.65rem; } .script-card { padding:0.95rem; scroll-margin-top:128px; }
+      :root { --prompter-size:20px; } .clean-line { padding:0.65rem 0.5rem; gap:0.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-bar">
+    <strong style="font-size:0.84rem;">📖 Kịch bản dài hơi</strong>
+    <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+      <a href="#ai-pb2" class="btn-ghost" style="text-decoration:none;padding:0.26rem 0.5rem;font-size:0.75rem;" onclick="openAndJump('ai-pb2')">4 cấp AI (PB2)</a>
+      <a href="#ai-pb1" class="btn-ghost" style="text-decoration:none;padding:0.26rem 0.5rem;font-size:0.75rem;" onclick="openAndJump('ai-pb1')">4 cấp AI (PB1)</a>
+      <a href="#nghe-01" class="btn-ghost" style="text-decoration:none;padding:0.26rem 0.5rem;font-size:0.75rem;" onclick="openAndJump('nghe-01')">Giọng người làm nghề</a>
+      <a href="kbk5.html" class="btn-ghost" style="text-decoration:none;padding:0.26rem 0.5rem;font-size:0.75rem;color:#0f766e;">Sang K5 →</a>
+    </div>
+  </div>
+  <aside class="sidebar">
+    <div class="brand">📖 Kịch bản dài hơi • Anh Việt</div>
+    <div class="toc-label">Chủ đề 01 • Bốn cấp độ dùng AI</div>
+    <ul class="toc-list">
+      <li><a href="#ai-pb2" class="toc-link primary" onclick="openAndJump('ai-pb2')">1. Phiên bản 2 (Ưu tiên): Đi cùng lúc còn dang dở (46 câu)</a></li>
+      <li><a href="#ai-pb1" class="toc-link" onclick="openAndJump('ai-pb1')">2. Phiên bản 1: Giữ đối chiếu FB &amp; video ngắn (46 câu)</a></li>
+    </ul>
+    <div class="toc-label" style="color:#0f766e;">Chủ đề 02 • Chuyện làm nghề</div>
+    <ul class="toc-list">
+      <li><a href="#nghe-01" class="toc-link" onclick="openAndJump('nghe-01')">3. Độ chắc giọng nói người làm nghề — Bà bán cá (35 câu)</a></li>
+    </ul>
+    <a href="kbk5.html" class="archive-link">🎙️ Mở bộ 7 kịch bản quảng cáo ngắn K5 (kbk5.html) →</a>
+  </aside>
+  <main class="main">
+    <div class="kicker">📖 KHO RIÊNG • KỊCH BẢN DÀI HƠI XÂY KÊNH NỘI DUNG (2,5 – 4 PHÚT)</div>
+    <h1>Bộ kịch bản nói dài hơi nội dung (Bản đọc bấm máy)</h1>
+    <p class="lead">Tách riêng khỏi kịch bản quảng cáo ngắn: mỗi bài đứng độc lập trọn vẹn từ trải nghiệm làm nghề thật, không xin theo dõi, không hứa trước chủ đề clip sau để không tự trói lịch quay.</p>
+    <div class="topic-tabs">
+      <button type="button" class="topic-tab active" data-filter="all" onclick="filterTopic('all', this)">Tất cả bài dài hơi (3 bản)</button>
+      <button type="button" class="topic-tab" data-filter="ai" onclick="filterTopic('ai', this)">Chủ đề 01: Bốn cấp độ dùng AI (2 bản)</button>
+      <button type="button" class="topic-tab" data-filter="nghe" onclick="filterTopic('nghe', this)">Chủ đề 02: Giọng nói người làm nghề (1 bản)</button>
+    </div>
+    <div class="jump-grid">
+      <a href="#ai-pb2" class="jump-card" onclick="openAndJump('ai-pb2')">
+        <span class="jump-code" style="background:#6d28d9;">BÀI 01 • BẢN ƯU TIÊN • 46 CÂU</span>
+        <span class="jump-title">Bốn cấp độ dùng AI: đã bỏ câu hẹn bật màn hình clip sau &amp; gọt rõ câu 44</span>
+      </a>
+      <a href="#ai-pb1" class="jump-card" onclick="openAndJump('ai-pb1')">
+        <span class="jump-code" style="background:#0369a1;">BÀI 01 • BẢN VÒNG 5 • 46 CÂU</span>
+        <span class="jump-title">Bốn cấp độ dùng AI: giữ đối chiếu Facebook/video ngắn, bỏ câu hứa clip sau</span>
+      </a>
+      <a href="#nghe-01" class="jump-card" onclick="openAndJump('nghe-01')">
+        <span class="jump-code" style="background:#0f766e;">BÀI 02 • CHỜ DUYỆT • 35 CÂU</span>
+        <span class="jump-title">Độ chắc trong giọng nói của người làm nghề — Bà bán cá chợ quê &amp; bàn tiếp khách</span>
+      </a>
+    </div>
+    <div class="prompter-bar">
+      <div class="btn-group">
+        <button type="button" class="btn-ghost" onclick="changeSize(-2)">A-</button>
+        <button type="button" class="btn-ghost" onclick="changeSize(2)">A+</button>
+        <button type="button" class="btn-ghost" onclick="document.body.classList.toggle('hide-notes')">Ẩn/hiện gợi ý quay</button>
+        <button type="button" class="btn-ghost" onclick="resetProgress()">Làm mới toàn bộ dấu</button>
+      </div>
+      <span class="progress-pill" id="shot-progress">Đã quay: 0 / 127 câu</span>
+    </div>
+
+      <section id="ai-pb2" data-topic="ai" class="script-card" style="border-color:#6d28d9;">
+        <div class="card-head">
+          <div>
+            <span class="badge" style="background:#6d28d9;">BÀI 01 • PHIÊN BẢN 2 (ƯU TIÊN) • ĐÃ BỎ HỨA HẸN CLIP SAU</span>
+            <h2>Bốn cấp độ dùng AI — Đi cùng nó lúc còn dang dở (46 câu)</h2>
+            <div class="card-meta">46 câu • 1177 chữ (~4 phút 41 giây) • Đã gỡ câu trói clip sau & sửa câu 44 dễ hiểu • <strong data-card-progress="ai-pb2">Đã quay: 0/46 câu</strong></div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn-primary" onclick="copyScript('ai-pb2', this)">Sao chép 46 câu</button>
+            <button type="button" class="btn-ghost" onclick="resetCard('ai-pb2')">Xóa dấu bài này</button>
+            <button type="button" class="btn-ghost" onclick="toggleCard('ai-pb2', this)">Thu gọn ▲</button>
+          </div>
+        </div>
+        <div class="meta-box">
+          <p><strong>💡 Trục tâm lý &amp; thay đổi mới nhất:</strong> Bỏ hẳn câu hứa <em>“từ video sau bật màn hình Antigravity lên làm thật”</em> để không tự trói vào các clip tiếp theo, đồng thời thay câu 44 khó hiểu bằng hình ảnh lóng ngóng lúc đầu khớp ngược về câu 6 mở bài (<em>“chen giữa những người đã quen tay”</em>).</p>
+          <p><strong>🎥 Cảnh trám thực tế:</strong> Câu 26: màn hình Antigravity mở tệp trong máy • Câu 30–31: ảnh banner quảng cáo thật đã chạy • Câu 32: màn hình Google Flow • Câu 34: quy trình máy đọc đoạn nói và dựng phụ đề.</p>
+          <div class="hookb-box"><strong>⚡ Phương án câu 44 tách đôi (nếu lúc đọc muốn chia ngắn hơi hơn):</strong> “Chẳng ai bỏ qua được lúc dùng thừa đó. Tốn mấy buổi sáng ngồi thử bây giờ vẫn rẻ hơn đợi lúc xung quanh đã quen tay hết mới bắt đầu mò.”</div>
+        </div>
+        <div class="lines-wrap">
+          <div class="clean-line" data-line="AI-PB2-01" data-raw="Với mỗi công nghệ mới, người vào sớm luôn trả giá rẻ nhất... còn người đợi mọi thứ hoàn hảo thì trả gấp mười lần." onclick="toggleLine('AI-PB2-01')"><span class="clean-num">01</span><span>Với mỗi công nghệ mới, <span class='slash-sep'>/</span> người vào sớm luôn trả giá rẻ nhất... <span class='slash-sep'>/</span> còn người đợi mọi thứ hoàn hảo thì trả gấp mười lần. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-02" data-raw="Hồi mới dùng Facebook, bạn đăng một tấm ảnh chụp vội là khách nhắn hỏi liên tục, không mất đồng nào." onclick="toggleLine('AI-PB2-02')"><span class="clean-num">02</span><span>Hồi mới dùng Facebook, <span class='slash-sep'>/</span> bạn đăng một tấm ảnh chụp vội là khách nhắn hỏi liên tục, <span class='slash-sep'>/</span> không mất đồng nào. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-03" data-raw="Bây giờ không chạy quảng cáo thì bài đăng gần như chẳng ai thấy." onclick="toggleLine('AI-PB2-03')"><span class="clean-num">03</span><span>Bây giờ không chạy quảng cáo thì bài đăng gần như chẳng ai thấy. <code class="sec-tag">(3,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-04" data-raw="Video ngắn cũng vậy... mấy năm trước, nhiều người làm nghề còn ngại vì nghĩ quay video là việc của người trẻ." onclick="toggleLine('AI-PB2-04')"><span class="clean-num">04</span><span>Video ngắn cũng vậy... <span class='slash-sep'>/</span> mấy năm trước, <span class='slash-sep'>/</span> nhiều người làm nghề còn ngại vì nghĩ quay video là việc của người trẻ. <code class="sec-tag">(5,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-05" data-raw="Ai dám đứng trước máy nói về nghề mình từ hồi đó, bây giờ khách tự tìm đến." onclick="toggleLine('AI-PB2-05')"><span class="clean-num">05</span><span>Ai dám đứng trước máy nói về nghề mình từ hồi đó, <span class='slash-sep'>/</span> bây giờ khách tự tìm đến. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-06" data-raw="Còn ai bây giờ mới bắt đầu, thì phải chen giữa cả rừng video cùng nghề." onclick="toggleLine('AI-PB2-06')"><span class="clean-num">06</span><span>Còn ai bây giờ mới bắt đầu, <span class='slash-sep'>/</span> thì phải chen giữa cả rừng video cùng nghề. <code class="sec-tag">(3,8s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-07" data-raw="AI bây giờ đang ở đúng giai đoạn đầu đó." onclick="toggleLine('AI-PB2-07')"><span class="clean-num">07</span><span>AI bây giờ đang ở đúng giai đoạn đầu đó. <code class="sec-tag">(2,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-08" data-raw="Nhưng có sẵn AI trong máy chưa đồng nghĩa với việc bạn đang đi trước." onclick="toggleLine('AI-PB2-08')"><span class="clean-num">08</span><span>Nhưng có sẵn AI trong máy chưa đồng nghĩa với việc bạn đang đi trước. <code class="sec-tag">(3,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-09" data-raw="Phần lớn mới dùng AI để hỏi vài câu lẻ hoặc sửa dăm dòng chữ vụn... còn những việc ngốn thời gian nhất mỗi ngày vẫn ngồi làm tay như cũ." onclick="toggleLine('AI-PB2-09')"><span class="clean-num">09</span><span>Phần lớn mới dùng AI để hỏi vài câu lẻ hoặc sửa dăm dòng chữ vụn... <span class='slash-sep'>/</span> còn những việc ngốn thời gian nhất mỗi ngày vẫn ngồi làm tay như cũ. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-10" data-raw="Để đi từ chỗ dùng cho biết sang chỗ AI gánh được việc thật, ai làm nghề cũng bước qua bốn cấp rất rõ — nhìn ra bốn cấp này giúp bạn biết mình đang đứng ở đâu." onclick="toggleLine('AI-PB2-10')"><span class="clean-num">10</span><span>Để đi từ chỗ dùng cho biết sang chỗ AI gánh được việc thật, <span class='slash-sep'>/</span> ai làm nghề cũng bước qua bốn cấp rất rõ — <span class='slash-sep'>/</span> nhìn ra bốn cấp này giúp bạn biết mình đang đứng ở đâu. <code class="sec-tag">(9,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-11" data-raw="Ở cấp một, người mới thường mang nguyên thói quen tra Google suốt mười mấy năm qua sang AI: gõ một yêu cầu ngắn gọn rồi chờ máy viết hộ từ đầu đến cuối." onclick="toggleLine('AI-PB2-11')"><span class="clean-num">11</span><span>Ở cấp một, <span class='slash-sep'>/</span> người mới thường mang nguyên thói quen tra Google suốt mười mấy năm qua sang AI: <span class='slash-sep'>/</span> gõ một yêu cầu ngắn gọn rồi chờ máy viết hộ từ đầu đến cuối. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-12" data-raw="Không có bối cảnh công việc và góc nhìn riêng của bạn, máy buộc phải lấy trung bình cộng từ hàng triệu bài viết sẵn có trên mạng." onclick="toggleLine('AI-PB2-12')"><span class="clean-num">12</span><span>Không có bối cảnh công việc và góc nhìn riêng của bạn, <span class='slash-sep'>/</span> máy buộc phải lấy trung bình cộng từ hàng triệu bài viết sẵn có trên mạng. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-13" data-raw="Câu chữ trả về rất trơn tru nhưng chung chung... ngồi sửa lại còn mất thời gian hơn tự viết." onclick="toggleLine('AI-PB2-13')"><span class="clean-num">13</span><span>Câu chữ trả về rất trơn tru nhưng chung chung... <span class='slash-sep'>/</span> ngồi sửa lại còn mất thời gian hơn tự viết. <code class="sec-tag">(4,8s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-14" data-raw="Sang cấp hai, khi mua bản trả phí, giống hồi nhà mới lắp mạng trọn gói không đếm dung lượng, gặp chuyện gì trong ngày bạn cũng mở máy ra trao đổi." onclick="toggleLine('AI-PB2-14')"><span class="clean-num">14</span><span>Sang cấp hai, <span class='slash-sep'>/</span> khi mua bản trả phí, <span class='slash-sep'>/</span> giống hồi nhà mới lắp mạng trọn gói không đếm dung lượng, <span class='slash-sep'>/</span> gặp chuyện gì trong ngày bạn cũng mở máy ra trao đổi. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-15" data-raw="Lúc nào bên cạnh cũng có một bộ óc am hiểu mọi lĩnh vực, không phán xét, hỏi đến đâu giải thích tận gốc đến đó." onclick="toggleLine('AI-PB2-15')"><span class="clean-num">15</span><span>Lúc nào bên cạnh cũng có một bộ óc am hiểu mọi lĩnh vực, <span class='slash-sep'>/</span> không phán xét, <span class='slash-sep'>/</span> hỏi đến đâu giải thích tận gốc đến đó. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-16" data-raw="Từ chuyện riêng tư sao mình dễ xúc động, hay khóc... tới chuyện ngồi phơi nắng mười lăm phút lại làm việc tập trung hẳn, có nghiên cứu nào chứng minh không." onclick="toggleLine('AI-PB2-16')"><span class="clean-num">16</span><span>Từ chuyện riêng tư sao mình dễ xúc động, <span class='slash-sep'>/</span> hay khóc... <span class='slash-sep'>/</span> tới chuyện ngồi phơi nắng mười lăm phút lại làm việc tập trung hẳn, <span class='slash-sep'>/</span> có nghiên cứu nào chứng minh không. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-17" data-raw="Ngày nào cũng hiểu thấu thêm một điều mới, đầu óc thông thoáng hẳn ra." onclick="toggleLine('AI-PB2-17')"><span class="clean-num">17</span><span>Ngày nào cũng hiểu thấu thêm một điều mới, <span class='slash-sep'>/</span> đầu óc thông thoáng hẳn ra. <code class="sec-tag">(3,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-18" data-raw="Cảm giác mở mang đó rất thật... nên phần lớn dừng ở cấp này lâu nhất, vì dễ nhầm giữa việc biết thêm nhiều thứ với việc công việc đang tiến lên." onclick="toggleLine('AI-PB2-18')"><span class="clean-num">18</span><span>Cảm giác mở mang đó rất thật... <span class='slash-sep'>/</span> nên phần lớn dừng ở cấp này lâu nhất, <span class='slash-sep'>/</span> vì dễ nhầm giữa việc biết thêm nhiều thứ với việc công việc đang tiến lên. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-19" data-raw="Sáng ngủ dậy, khung giờ đầu óc tỉnh táo nhất để giải quyết việc khó lại trôi mất hàng tiếng ngồi bàn đủ chuyện với máy." onclick="toggleLine('AI-PB2-19')"><span class="clean-num">19</span><span>Sáng ngủ dậy, <span class='slash-sep'>/</span> khung giờ đầu óc tỉnh táo nhất để giải quyết việc khó lại trôi mất hàng tiếng ngồi bàn đủ chuyện với máy. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-20" data-raw="Quen nhịp máy đáp tức thì, ra ngoài nói chuyện tự thấy mình kém kiên nhẫn đi — dù người đối diện vẫn nói bình thường như mọi khi." onclick="toggleLine('AI-PB2-20')"><span class="clean-num">20</span><span>Quen nhịp máy đáp tức thì, <span class='slash-sep'>/</span> ra ngoài nói chuyện tự thấy mình kém kiên nhẫn đi — <span class='slash-sep'>/</span> dù người đối diện vẫn nói bình thường như mọi khi. <code class="sec-tag">(6,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-21" data-raw="Mỗi ngày hiểu thêm bao nhiêu điều mới, nhưng đầu việc quan trọng nhất cần làm xong hôm đó thì đến trưa vẫn đứng yên." onclick="toggleLine('AI-PB2-21')"><span class="clean-num">21</span><span>Mỗi ngày hiểu thêm bao nhiêu điều mới, <span class='slash-sep'>/</span> nhưng đầu việc quan trọng nhất cần làm xong hôm đó thì đến trưa vẫn đứng yên. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-22" data-raw="Cấp ba bắt đầu khi bạn dừng hỏi những chuyện xa xôi, đem thẳng công việc đang làm dở trên bàn vào làm cùng máy." onclick="toggleLine('AI-PB2-22')"><span class="clean-num">22</span><span>Cấp ba bắt đầu khi bạn dừng hỏi những chuyện xa xôi, <span class='slash-sep'>/</span> đem thẳng công việc đang làm dở trên bàn vào làm cùng máy. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-23" data-raw="Đoạn tin nhắn vừa tư vấn khách, bảng số bán hàng, hay mấy ý ghi vội sau cuộc họp... bạn đưa sẵn cho máy xử lý." onclick="toggleLine('AI-PB2-23')"><span class="clean-num">23</span><span>Đoạn tin nhắn vừa tư vấn khách, <span class='slash-sep'>/</span> bảng số bán hàng, <span class='slash-sep'>/</span> hay mấy ý ghi vội sau cuộc họp... <span class='slash-sep'>/</span> bạn đưa sẵn cho máy xử lý. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-24" data-raw="Chạy trên thông tin có thật nên từ bản báo giá, kế hoạch tuần đến bài đăng hay kịch bản video đều sát việc ngay, sửa vài chỗ là dùng được." onclick="toggleLine('AI-PB2-24')"><span class="clean-num">24</span><span>Chạy trên thông tin có thật nên từ bản báo giá, <span class='slash-sep'>/</span> kế hoạch tuần đến bài đăng hay kịch bản video đều sát việc ngay, <span class='slash-sep'>/</span> sửa vài chỗ là dùng được. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-25" data-raw="Dán vào khung chat thường cũng làm được bước này, nhưng hôm sau mở cửa sổ mới máy lại quên sạch, phải dán và dặn lại từ đầu." onclick="toggleLine('AI-PB2-25')"><span class="clean-num">25</span><span>Dán vào khung chat thường cũng làm được bước này, <span class='slash-sep'>/</span> nhưng hôm sau mở cửa sổ mới máy lại quên sạch, <span class='slash-sep'>/</span> phải dán và dặn lại từ đầu. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-26" data-raw="Nên ở cấp ba, bạn có thể chuyển sang một công cụ tự mở được tệp ngay trong máy tính của mình như Antigravity — bản miễn phí đã đủ để bắt đầu." onclick="toggleLine('AI-PB2-26')"><span class="clean-num">26</span><span>Nên ở cấp ba, <span class='slash-sep'>/</span> bạn có thể chuyển sang một công cụ tự mở được tệp ngay trong máy tính của mình như Antigravity — <span class='slash-sep'>/</span> bản miễn phí đã đủ để bắt đầu. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-27" data-raw="Trên mạng có rất nhiều bài chia sẻ câu lệnh với tên thật kêu, kiểu &quot;điên thật rồi, chỉ một câu lệnh là xong hết&quot; hay &quot;xóa sổ Excel chỉ bằng một dòng lệnh&quot;." onclick="toggleLine('AI-PB2-27')"><span class="clean-num">27</span><span>Trên mạng có rất nhiều bài chia sẻ câu lệnh với tên thật kêu, <span class='slash-sep'>/</span> kiểu "điên thật rồi, <span class='slash-sep'>/</span> chỉ một câu lệnh là xong hết" hay "xóa sổ Excel chỉ bằng một dòng lệnh". <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-28" data-raw="Những câu lệnh đó là kinh nghiệm của người viết ra nó, hợp với việc của họ... Có một thời gian dài, mình từng nghĩ câu lệnh mạnh nhất của AI là mô phỏng." onclick="toggleLine('AI-PB2-28')"><span class="clean-num">28</span><span>Những câu lệnh đó là kinh nghiệm của người viết ra nó, <span class='slash-sep'>/</span> hợp với việc của họ... <span class='slash-sep'>/</span> Có một thời gian dài, <span class='slash-sep'>/</span> mình từng nghĩ câu lệnh mạnh nhất của AI là mô phỏng. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-29" data-raw="Tức là cho máy tự làm thử, tắc ở đâu thì tự thử lại ở đó — cấp bốn bắt đầu từ đây." onclick="toggleLine('AI-PB2-29')"><span class="clean-num">29</span><span>Tức là cho máy tự làm thử, <span class='slash-sep'>/</span> tắc ở đâu thì tự thử lại ở đó — <span class='slash-sep'>/</span> cấp bốn bắt đầu từ đây. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-30" data-raw="Lúc đầu nhờ máy làm ảnh banner quảng cáo có mặt mình, mấy tấm đầu nhìn khác hẳn, chưa dùng được." onclick="toggleLine('AI-PB2-30')"><span class="clean-num">30</span><span>Lúc đầu nhờ máy làm ảnh banner quảng cáo có mặt mình, <span class='slash-sep'>/</span> mấy tấm đầu nhìn khác hẳn, <span class='slash-sep'>/</span> chưa dùng được. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-31" data-raw="Khi đưa vài tấm ảnh thật làm mẫu, cho máy tự tạo rồi tự so lại nhiều lượt, ảnh xuất ra mới giống mình để đem chạy quảng cáo thực tế." onclick="toggleLine('AI-PB2-31')"><span class="clean-num">31</span><span>Khi đưa vài tấm ảnh thật làm mẫu, <span class='slash-sep'>/</span> cho máy tự tạo rồi tự so lại nhiều lượt, <span class='slash-sep'>/</span> ảnh xuất ra mới giống mình để đem chạy quảng cáo thực tế. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-32" data-raw="Cho máy tự bấm trên trang làm video Google Flow cũng vậy: ban đầu chậm và tắc nhiều chỗ, nhưng chạy lặp đi lặp lại thì dần dần nó có kinh nghiệm riêng." onclick="toggleLine('AI-PB2-32')"><span class="clean-num">32</span><span>Cho máy tự bấm trên trang làm video Google Flow cũng vậy: <span class='slash-sep'>/</span> ban đầu chậm và tắc nhiều chỗ, <span class='slash-sep'>/</span> nhưng chạy lặp đi lặp lại thì dần dần nó có kinh nghiệm riêng. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-33" data-raw="Mình vốn tham, lúc nào cũng muốn làm nhiều hơn, thấy cái mới lại tìm hiểu... cách nào thử thấy hiệu quả thì đóng gói thành từng kỹ năng cất sẵn trong máy." onclick="toggleLine('AI-PB2-33')"><span class="clean-num">33</span><span>Mình vốn tham, <span class='slash-sep'>/</span> lúc nào cũng muốn làm nhiều hơn, <span class='slash-sep'>/</span> thấy cái mới lại tìm hiểu... <span class='slash-sep'>/</span> cách nào thử thấy hiệu quả thì đóng gói thành từng kỹ năng cất sẵn trong máy. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-34" data-raw="Bây giờ quay xong một đoạn nói, đưa tệp vào là máy tự đọc hiểu nội dung, lên kế hoạch dựng, biết chỗ chèn cảnh trám và làm luôn phụ đề." onclick="toggleLine('AI-PB2-34')"><span class="clean-num">34</span><span>Bây giờ quay xong một đoạn nói, <span class='slash-sep'>/</span> đưa tệp vào là máy tự đọc hiểu nội dung, <span class='slash-sep'>/</span> lên kế hoạch dựng, <span class='slash-sep'>/</span> biết chỗ chèn cảnh trám và làm luôn phụ đề. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-35" data-raw="Chỉ có điều, kinh nghiệm máy học được qua mô phỏng vẫn là kinh nghiệm ở trên máy." onclick="toggleLine('AI-PB2-35')"><span class="clean-num">35</span><span>Chỉ có điều, <span class='slash-sep'>/</span> kinh nghiệm máy học được qua mô phỏng vẫn là kinh nghiệm ở trên máy. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-36" data-raw="Làm ảnh thì máy còn có tấm hình gốc để so." onclick="toggleLine('AI-PB2-36')"><span class="clean-num">36</span><span>Làm ảnh thì máy còn có tấm hình gốc để so. <code class="sec-tag">(2,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-37" data-raw="Còn trước một buổi nói chuyện, máy đóng vai người nghe giống người trong gương: chẳng bao giờ mất tập trung, chẳng bao giờ nhìn đồng hồ." onclick="toggleLine('AI-PB2-37')"><span class="clean-num">37</span><span>Còn trước một buổi nói chuyện, <span class='slash-sep'>/</span> máy đóng vai người nghe giống người trong gương: <span class='slash-sep'>/</span> chẳng bao giờ mất tập trung, <span class='slash-sep'>/</span> chẳng bao giờ nhìn đồng hồ. <code class="sec-tag">(6,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-38" data-raw="Đến khi đứng trước người thật, những câu chuẩn bị rất tròn ở nhà bỗng nghe như giọng của ai khác." onclick="toggleLine('AI-PB2-38')"><span class="clean-num">38</span><span>Đến khi đứng trước người thật, <span class='slash-sep'>/</span> những câu chuẩn bị rất tròn ở nhà bỗng nghe như giọng của ai khác. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-39" data-raw="Mải đi theo mạch chữ đã soạn, người bên dưới trôi đi lúc nào mình không thấy, mà cảm nhận giữa mình với họ cũng đứt luôn." onclick="toggleLine('AI-PB2-39')"><span class="clean-num">39</span><span>Mải đi theo mạch chữ đã soạn, <span class='slash-sep'>/</span> người bên dưới trôi đi lúc nào mình không thấy, <span class='slash-sep'>/</span> mà cảm nhận giữa mình với họ cũng đứt luôn. <code class="sec-tag">(6,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-40" data-raw="Có lẽ trong đầu mình cũng có một cái máy như thế, lặng lẽ xếp đời cho vừa với điều mình muốn thấy, từ trước khi có AI." onclick="toggleLine('AI-PB2-40')"><span class="clean-num">40</span><span>Có lẽ trong đầu mình cũng có một cái máy như thế, <span class='slash-sep'>/</span> lặng lẽ xếp đời cho vừa với điều mình muốn thấy, <span class='slash-sep'>/</span> từ trước khi có AI. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-41" data-raw="Người làm robot vẫn nói: cho máy giải toán khó thì dễ, còn dạy nó đi qua căn phòng bừa bộn rồi cầm một món đồ lên không rơi mới là việc khó nhất." onclick="toggleLine('AI-PB2-41')"><span class="clean-num">41</span><span>Người làm robot vẫn nói: <span class='slash-sep'>/</span> cho máy giải toán khó thì dễ, <span class='slash-sep'>/</span> còn dạy nó đi qua căn phòng bừa bộn rồi cầm một món đồ lên không rơi mới là việc khó nhất. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-42" data-raw="Mình cũng vậy: tính trên máy ở nhà thì nhanh, còn bước vào căn phòng có người thật thì đến giờ vẫn phải tập." onclick="toggleLine('AI-PB2-42')"><span class="clean-num">42</span><span>Mình cũng vậy: <span class='slash-sep'>/</span> tính trên máy ở nhà thì nhanh, <span class='slash-sep'>/</span> còn bước vào căn phòng có người thật thì đến giờ vẫn phải tập. <code class="sec-tag">(5,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-43" data-raw="Quen tay với AI cũng phải qua một quãng dùng quá đà, hỏi cả những thứ chẳng cần hỏi, rồi mới biết giữ lại thứ dùng hằng ngày." onclick="toggleLine('AI-PB2-43')"><span class="clean-num">43</span><span>Quen tay với AI cũng phải qua một quãng dùng quá đà, <span class='slash-sep'>/</span> hỏi cả những thứ chẳng cần hỏi, <span class='slash-sep'>/</span> rồi mới biết giữ lại thứ dùng hằng ngày. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-44" data-raw="Lóng ngóng bây giờ thì chẳng ai để ý; để sau này mới bắt đầu thì vừa lóng ngóng, vừa phải chen giữa những người đã quen tay." onclick="toggleLine('AI-PB2-44')"><span class="clean-num">44</span><span>Lóng ngóng bây giờ thì chẳng ai để ý; <span class='slash-sep'>/</span> để sau này mới bắt đầu thì vừa lóng ngóng, <span class='slash-sep'>/</span> vừa phải chen giữa những người đã quen tay. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-45" data-raw="Bốn cấp này mình rút ra từ chính việc hằng ngày của mình, nên vài tháng nữa xem lại có khi đã cũ." onclick="toggleLine('AI-PB2-45')"><span class="clean-num">45</span><span>Bốn cấp này mình rút ra từ chính việc hằng ngày của mình, <span class='slash-sep'>/</span> nên vài tháng nữa xem lại có khi đã cũ. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB2-46" data-raw="Mình thà đi cùng nó lúc còn dang dở, hơn là đứng ngoài chờ nó xong." onclick="toggleLine('AI-PB2-46')"><span class="clean-num">46</span><span>Mình thà đi cùng nó lúc còn dang dở, <span class='slash-sep'>/</span> hơn là đứng ngoài chờ nó xong. <code class="sec-tag">(3,8s)</code></span></div>
+        </div>
+      </section>
+
+      <section id="ai-pb1" data-topic="ai" class="script-card is-collapsed" style="border-color:#0369a1;">
+        <div class="card-head">
+          <div>
+            <span class="badge" style="background:#0369a1;">BÀI 01 • PHIÊN BẢN 1 • GIỮ ĐỐI CHIẾU FACEBOOK / VIDEO NGẮN</span>
+            <h2>Bốn cấp độ dùng AI — Đứng ngoài hôm nay thì năm sau vẫn đứng ngoài (46 câu)</h2>
+            <div class="card-meta">46 câu • 1196 chữ (~4 phút 45 giây) • Giữ câu 1–45 Vòng 5, đã bỏ câu hứa hẹn clip sau • <strong data-card-progress="ai-pb1">Đã quay: 0/46 câu</strong></div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn-primary" onclick="copyScript('ai-pb1', this)">Sao chép 46 câu</button>
+            <button type="button" class="btn-ghost" onclick="resetCard('ai-pb1')">Xóa dấu bài này</button>
+            <button type="button" class="btn-ghost" onclick="toggleCard('ai-pb1', this)">Mở rộng ▼</button>
+          </div>
+        </div>
+        <div class="meta-box">
+          <p><strong>💡 Điểm khác với Phiên bản 2:</strong> Giữ cặp câu 44–45 gọi lại người đăng ảnh Facebook thời đầu và quay video ngắn từ lúc còn ngại, bỏ sạch câu hẹn bật màn hình ở video sau, khép lại trực diện ở câu 46.</p>
+        </div>
+        <div class="lines-wrap">
+          <div class="clean-line" data-line="AI-PB1-01" data-raw="Với mỗi công nghệ mới, người vào sớm luôn trả giá rẻ nhất... còn người đợi mọi thứ hoàn hảo thì trả gấp mười lần." onclick="toggleLine('AI-PB1-01')"><span class="clean-num">01</span><span>Với mỗi công nghệ mới, <span class='slash-sep'>/</span> người vào sớm luôn trả giá rẻ nhất... <span class='slash-sep'>/</span> còn người đợi mọi thứ hoàn hảo thì trả gấp mười lần. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-02" data-raw="Hồi mới dùng Facebook, bạn đăng một tấm ảnh chụp vội là khách nhắn hỏi liên tục, không mất đồng nào." onclick="toggleLine('AI-PB1-02')"><span class="clean-num">02</span><span>Hồi mới dùng Facebook, <span class='slash-sep'>/</span> bạn đăng một tấm ảnh chụp vội là khách nhắn hỏi liên tục, <span class='slash-sep'>/</span> không mất đồng nào. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-03" data-raw="Bây giờ không chạy quảng cáo thì bài đăng gần như chẳng ai thấy." onclick="toggleLine('AI-PB1-03')"><span class="clean-num">03</span><span>Bây giờ không chạy quảng cáo thì bài đăng gần như chẳng ai thấy. <code class="sec-tag">(3,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-04" data-raw="Video ngắn cũng vậy... mấy năm trước, nhiều người làm nghề còn ngại vì nghĩ quay video là việc của người trẻ." onclick="toggleLine('AI-PB1-04')"><span class="clean-num">04</span><span>Video ngắn cũng vậy... <span class='slash-sep'>/</span> mấy năm trước, <span class='slash-sep'>/</span> nhiều người làm nghề còn ngại vì nghĩ quay video là việc của người trẻ. <code class="sec-tag">(5,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-05" data-raw="Ai dám đứng trước máy nói về nghề mình từ hồi đó, bây giờ khách tự tìm đến." onclick="toggleLine('AI-PB1-05')"><span class="clean-num">05</span><span>Ai dám đứng trước máy nói về nghề mình từ hồi đó, <span class='slash-sep'>/</span> bây giờ khách tự tìm đến. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-06" data-raw="Còn ai bây giờ mới bắt đầu, thì phải chen giữa cả rừng video cùng nghề." onclick="toggleLine('AI-PB1-06')"><span class="clean-num">06</span><span>Còn ai bây giờ mới bắt đầu, <span class='slash-sep'>/</span> thì phải chen giữa cả rừng video cùng nghề. <code class="sec-tag">(3,8s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-07" data-raw="AI bây giờ đang ở đúng giai đoạn đầu đó." onclick="toggleLine('AI-PB1-07')"><span class="clean-num">07</span><span>AI bây giờ đang ở đúng giai đoạn đầu đó. <code class="sec-tag">(2,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-08" data-raw="Nhưng có sẵn AI trong máy chưa đồng nghĩa với việc bạn đang đi trước." onclick="toggleLine('AI-PB1-08')"><span class="clean-num">08</span><span>Nhưng có sẵn AI trong máy chưa đồng nghĩa với việc bạn đang đi trước. <code class="sec-tag">(3,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-09" data-raw="Phần lớn mới dùng AI để hỏi vài câu lẻ hoặc sửa dăm dòng chữ vụn... còn những việc ngốn thời gian nhất mỗi ngày vẫn ngồi làm tay như cũ." onclick="toggleLine('AI-PB1-09')"><span class="clean-num">09</span><span>Phần lớn mới dùng AI để hỏi vài câu lẻ hoặc sửa dăm dòng chữ vụn... <span class='slash-sep'>/</span> còn những việc ngốn thời gian nhất mỗi ngày vẫn ngồi làm tay như cũ. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-10" data-raw="Để đi từ chỗ dùng cho biết sang chỗ AI gánh được việc thật, ai làm nghề cũng bước qua bốn cấp rất rõ — nhìn ra bốn cấp này giúp bạn biết mình đang đứng ở đâu." onclick="toggleLine('AI-PB1-10')"><span class="clean-num">10</span><span>Để đi từ chỗ dùng cho biết sang chỗ AI gánh được việc thật, <span class='slash-sep'>/</span> ai làm nghề cũng bước qua bốn cấp rất rõ — <span class='slash-sep'>/</span> nhìn ra bốn cấp này giúp bạn biết mình đang đứng ở đâu. <code class="sec-tag">(9,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-11" data-raw="Ở cấp một, người mới thường mang nguyên thói quen tra Google suốt mười mấy năm qua sang AI: gõ một yêu cầu ngắn gọn rồi chờ máy viết hộ từ đầu đến cuối." onclick="toggleLine('AI-PB1-11')"><span class="clean-num">11</span><span>Ở cấp một, <span class='slash-sep'>/</span> người mới thường mang nguyên thói quen tra Google suốt mười mấy năm qua sang AI: <span class='slash-sep'>/</span> gõ một yêu cầu ngắn gọn rồi chờ máy viết hộ từ đầu đến cuối. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-12" data-raw="Không có bối cảnh công việc và góc nhìn riêng của bạn, máy buộc phải lấy trung bình cộng từ hàng triệu bài viết sẵn có trên mạng." onclick="toggleLine('AI-PB1-12')"><span class="clean-num">12</span><span>Không có bối cảnh công việc và góc nhìn riêng của bạn, <span class='slash-sep'>/</span> máy buộc phải lấy trung bình cộng từ hàng triệu bài viết sẵn có trên mạng. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-13" data-raw="Câu chữ trả về rất trơn tru nhưng chung chung... ngồi sửa lại còn mất thời gian hơn tự viết." onclick="toggleLine('AI-PB1-13')"><span class="clean-num">13</span><span>Câu chữ trả về rất trơn tru nhưng chung chung... <span class='slash-sep'>/</span> ngồi sửa lại còn mất thời gian hơn tự viết. <code class="sec-tag">(4,8s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-14" data-raw="Sang cấp hai, khi mua bản trả phí, giống hồi nhà mới lắp mạng trọn gói không đếm dung lượng, gặp chuyện gì trong ngày bạn cũng mở máy ra trao đổi." onclick="toggleLine('AI-PB1-14')"><span class="clean-num">14</span><span>Sang cấp hai, <span class='slash-sep'>/</span> khi mua bản trả phí, <span class='slash-sep'>/</span> giống hồi nhà mới lắp mạng trọn gói không đếm dung lượng, <span class='slash-sep'>/</span> gặp chuyện gì trong ngày bạn cũng mở máy ra trao đổi. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-15" data-raw="Lúc nào bên cạnh cũng có một bộ óc am hiểu mọi lĩnh vực, không phán xét, hỏi đến đâu giải thích tận gốc đến đó." onclick="toggleLine('AI-PB1-15')"><span class="clean-num">15</span><span>Lúc nào bên cạnh cũng có một bộ óc am hiểu mọi lĩnh vực, <span class='slash-sep'>/</span> không phán xét, <span class='slash-sep'>/</span> hỏi đến đâu giải thích tận gốc đến đó. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-16" data-raw="Từ chuyện riêng tư sao mình dễ xúc động, hay khóc... tới chuyện ngồi phơi nắng mười lăm phút lại làm việc tập trung hẳn, có nghiên cứu nào chứng minh không." onclick="toggleLine('AI-PB1-16')"><span class="clean-num">16</span><span>Từ chuyện riêng tư sao mình dễ xúc động, <span class='slash-sep'>/</span> hay khóc... <span class='slash-sep'>/</span> tới chuyện ngồi phơi nắng mười lăm phút lại làm việc tập trung hẳn, <span class='slash-sep'>/</span> có nghiên cứu nào chứng minh không. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-17" data-raw="Ngày nào cũng hiểu thấu thêm một điều mới, đầu óc thông thoáng hẳn ra." onclick="toggleLine('AI-PB1-17')"><span class="clean-num">17</span><span>Ngày nào cũng hiểu thấu thêm một điều mới, <span class='slash-sep'>/</span> đầu óc thông thoáng hẳn ra. <code class="sec-tag">(3,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-18" data-raw="Cảm giác mở mang đó rất thật... nên phần lớn dừng ở cấp này lâu nhất, vì dễ nhầm giữa việc biết thêm nhiều thứ với việc công việc đang tiến lên." onclick="toggleLine('AI-PB1-18')"><span class="clean-num">18</span><span>Cảm giác mở mang đó rất thật... <span class='slash-sep'>/</span> nên phần lớn dừng ở cấp này lâu nhất, <span class='slash-sep'>/</span> vì dễ nhầm giữa việc biết thêm nhiều thứ với việc công việc đang tiến lên. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-19" data-raw="Sáng ngủ dậy, khung giờ đầu óc tỉnh táo nhất để giải quyết việc khó lại trôi mất hàng tiếng ngồi bàn đủ chuyện với máy." onclick="toggleLine('AI-PB1-19')"><span class="clean-num">19</span><span>Sáng ngủ dậy, <span class='slash-sep'>/</span> khung giờ đầu óc tỉnh táo nhất để giải quyết việc khó lại trôi mất hàng tiếng ngồi bàn đủ chuyện với máy. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-20" data-raw="Quen nhịp máy đáp tức thì, ra ngoài nói chuyện tự thấy mình kém kiên nhẫn đi — dù người đối diện vẫn nói bình thường như mọi khi." onclick="toggleLine('AI-PB1-20')"><span class="clean-num">20</span><span>Quen nhịp máy đáp tức thì, <span class='slash-sep'>/</span> ra ngoài nói chuyện tự thấy mình kém kiên nhẫn đi — <span class='slash-sep'>/</span> dù người đối diện vẫn nói bình thường như mọi khi. <code class="sec-tag">(6,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-21" data-raw="Mỗi ngày hiểu thêm bao nhiêu điều mới, nhưng đầu việc quan trọng nhất cần làm xong hôm đó thì đến trưa vẫn đứng yên." onclick="toggleLine('AI-PB1-21')"><span class="clean-num">21</span><span>Mỗi ngày hiểu thêm bao nhiêu điều mới, <span class='slash-sep'>/</span> nhưng đầu việc quan trọng nhất cần làm xong hôm đó thì đến trưa vẫn đứng yên. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-22" data-raw="Cấp ba bắt đầu khi bạn dừng hỏi những chuyện xa xôi, đem thẳng công việc đang làm dở trên bàn vào làm cùng máy." onclick="toggleLine('AI-PB1-22')"><span class="clean-num">22</span><span>Cấp ba bắt đầu khi bạn dừng hỏi những chuyện xa xôi, <span class='slash-sep'>/</span> đem thẳng công việc đang làm dở trên bàn vào làm cùng máy. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-23" data-raw="Đoạn tin nhắn vừa tư vấn khách, bảng số bán hàng, hay mấy ý ghi vội sau cuộc họp... bạn đưa sẵn cho máy xử lý." onclick="toggleLine('AI-PB1-23')"><span class="clean-num">23</span><span>Đoạn tin nhắn vừa tư vấn khách, <span class='slash-sep'>/</span> bảng số bán hàng, <span class='slash-sep'>/</span> hay mấy ý ghi vội sau cuộc họp... <span class='slash-sep'>/</span> bạn đưa sẵn cho máy xử lý. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-24" data-raw="Chạy trên thông tin có thật nên từ bản báo giá, kế hoạch tuần đến bài đăng hay kịch bản video đều sát việc ngay, sửa vài chỗ là dùng được." onclick="toggleLine('AI-PB1-24')"><span class="clean-num">24</span><span>Chạy trên thông tin có thật nên từ bản báo giá, <span class='slash-sep'>/</span> kế hoạch tuần đến bài đăng hay kịch bản video đều sát việc ngay, <span class='slash-sep'>/</span> sửa vài chỗ là dùng được. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-25" data-raw="Dán vào khung chat thường cũng làm được bước này, nhưng hôm sau mở cửa sổ mới máy lại quên sạch, phải dán và dặn lại từ đầu." onclick="toggleLine('AI-PB1-25')"><span class="clean-num">25</span><span>Dán vào khung chat thường cũng làm được bước này, <span class='slash-sep'>/</span> nhưng hôm sau mở cửa sổ mới máy lại quên sạch, <span class='slash-sep'>/</span> phải dán và dặn lại từ đầu. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-26" data-raw="Nên ở cấp ba, bạn có thể chuyển sang một công cụ tự mở được tệp ngay trong máy tính của mình như Antigravity — bản miễn phí đã đủ để bắt đầu." onclick="toggleLine('AI-PB1-26')"><span class="clean-num">26</span><span>Nên ở cấp ba, <span class='slash-sep'>/</span> bạn có thể chuyển sang một công cụ tự mở được tệp ngay trong máy tính của mình như Antigravity — <span class='slash-sep'>/</span> bản miễn phí đã đủ để bắt đầu. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-27" data-raw="Trên mạng có rất nhiều bài chia sẻ câu lệnh với tên thật kêu, kiểu &quot;điên thật rồi, chỉ một câu lệnh là xong hết&quot; hay &quot;xóa sổ Excel chỉ bằng một dòng lệnh&quot;." onclick="toggleLine('AI-PB1-27')"><span class="clean-num">27</span><span>Trên mạng có rất nhiều bài chia sẻ câu lệnh với tên thật kêu, <span class='slash-sep'>/</span> kiểu "điên thật rồi, <span class='slash-sep'>/</span> chỉ một câu lệnh là xong hết" hay "xóa sổ Excel chỉ bằng một dòng lệnh". <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-28" data-raw="Những câu lệnh đó là kinh nghiệm của người viết ra nó, hợp với việc của họ... Có một thời gian dài, mình từng nghĩ câu lệnh mạnh nhất của AI là mô phỏng." onclick="toggleLine('AI-PB1-28')"><span class="clean-num">28</span><span>Những câu lệnh đó là kinh nghiệm của người viết ra nó, <span class='slash-sep'>/</span> hợp với việc của họ... <span class='slash-sep'>/</span> Có một thời gian dài, <span class='slash-sep'>/</span> mình từng nghĩ câu lệnh mạnh nhất của AI là mô phỏng. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-29" data-raw="Tức là cho máy tự làm thử, tắc ở đâu thì tự thử lại ở đó — cấp bốn bắt đầu từ đây." onclick="toggleLine('AI-PB1-29')"><span class="clean-num">29</span><span>Tức là cho máy tự làm thử, <span class='slash-sep'>/</span> tắc ở đâu thì tự thử lại ở đó — <span class='slash-sep'>/</span> cấp bốn bắt đầu từ đây. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-30" data-raw="Lúc đầu nhờ máy làm ảnh banner quảng cáo có mặt mình, mấy tấm đầu nhìn khác hẳn, chưa dùng được." onclick="toggleLine('AI-PB1-30')"><span class="clean-num">30</span><span>Lúc đầu nhờ máy làm ảnh banner quảng cáo có mặt mình, <span class='slash-sep'>/</span> mấy tấm đầu nhìn khác hẳn, <span class='slash-sep'>/</span> chưa dùng được. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-31" data-raw="Khi đưa vài tấm ảnh thật làm mẫu, cho máy tự tạo rồi tự so lại nhiều lượt, ảnh xuất ra mới giống mình để đem chạy quảng cáo thực tế." onclick="toggleLine('AI-PB1-31')"><span class="clean-num">31</span><span>Khi đưa vài tấm ảnh thật làm mẫu, <span class='slash-sep'>/</span> cho máy tự tạo rồi tự so lại nhiều lượt, <span class='slash-sep'>/</span> ảnh xuất ra mới giống mình để đem chạy quảng cáo thực tế. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-32" data-raw="Cho máy tự bấm trên trang làm video Google Flow cũng vậy: ban đầu chậm và tắc nhiều chỗ, nhưng chạy lặp đi lặp lại thì dần dần nó có kinh nghiệm riêng." onclick="toggleLine('AI-PB1-32')"><span class="clean-num">32</span><span>Cho máy tự bấm trên trang làm video Google Flow cũng vậy: <span class='slash-sep'>/</span> ban đầu chậm và tắc nhiều chỗ, <span class='slash-sep'>/</span> nhưng chạy lặp đi lặp lại thì dần dần nó có kinh nghiệm riêng. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-33" data-raw="Mình vốn tham, lúc nào cũng muốn làm nhiều hơn, thấy cái mới lại tìm hiểu... cách nào thử thấy hiệu quả thì đóng gói thành từng kỹ năng cất sẵn trong máy." onclick="toggleLine('AI-PB1-33')"><span class="clean-num">33</span><span>Mình vốn tham, <span class='slash-sep'>/</span> lúc nào cũng muốn làm nhiều hơn, <span class='slash-sep'>/</span> thấy cái mới lại tìm hiểu... <span class='slash-sep'>/</span> cách nào thử thấy hiệu quả thì đóng gói thành từng kỹ năng cất sẵn trong máy. <code class="sec-tag">(7,9s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-34" data-raw="Bây giờ quay xong một đoạn nói, đưa tệp vào là máy tự đọc hiểu nội dung, lên kế hoạch dựng, biết chỗ chèn cảnh trám và làm luôn phụ đề." onclick="toggleLine('AI-PB1-34')"><span class="clean-num">34</span><span>Bây giờ quay xong một đoạn nói, <span class='slash-sep'>/</span> đưa tệp vào là máy tự đọc hiểu nội dung, <span class='slash-sep'>/</span> lên kế hoạch dựng, <span class='slash-sep'>/</span> biết chỗ chèn cảnh trám và làm luôn phụ đề. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-35" data-raw="Chỉ có điều, kinh nghiệm máy học được qua mô phỏng vẫn là kinh nghiệm ở trên máy." onclick="toggleLine('AI-PB1-35')"><span class="clean-num">35</span><span>Chỉ có điều, <span class='slash-sep'>/</span> kinh nghiệm máy học được qua mô phỏng vẫn là kinh nghiệm ở trên máy. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-36" data-raw="Làm ảnh thì máy còn có tấm hình gốc để so." onclick="toggleLine('AI-PB1-36')"><span class="clean-num">36</span><span>Làm ảnh thì máy còn có tấm hình gốc để so. <code class="sec-tag">(2,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-37" data-raw="Còn trước một buổi nói chuyện, máy đóng vai người nghe giống người trong gương: chẳng bao giờ mất tập trung, chẳng bao giờ nhìn đồng hồ." onclick="toggleLine('AI-PB1-37')"><span class="clean-num">37</span><span>Còn trước một buổi nói chuyện, <span class='slash-sep'>/</span> máy đóng vai người nghe giống người trong gương: <span class='slash-sep'>/</span> chẳng bao giờ mất tập trung, <span class='slash-sep'>/</span> chẳng bao giờ nhìn đồng hồ. <code class="sec-tag">(6,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-38" data-raw="Đến khi đứng trước người thật, những câu chuẩn bị rất tròn ở nhà bỗng nghe xa lạ như giọng của ai khác." onclick="toggleLine('AI-PB1-38')"><span class="clean-num">38</span><span>Đến khi đứng trước người thật, <span class='slash-sep'>/</span> những câu chuẩn bị rất tròn ở nhà bỗng nghe xa lạ như giọng của ai khác. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-39" data-raw="Mải đi theo mạch chữ đã soạn, người bên dưới trôi đi lúc nào mình không thấy, mà cảm nhận giữa mình với họ cũng đứt luôn." onclick="toggleLine('AI-PB1-39')"><span class="clean-num">39</span><span>Mải đi theo mạch chữ đã soạn, <span class='slash-sep'>/</span> người bên dưới trôi đi lúc nào mình không thấy, <span class='slash-sep'>/</span> mà cảm nhận giữa mình với họ cũng đứt luôn. <code class="sec-tag">(6,4s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-40" data-raw="Có lẽ trong đầu mình cũng có một cái máy như thế, lặng lẽ xếp đời cho vừa với điều mình muốn thấy, từ trước khi có AI." onclick="toggleLine('AI-PB1-40')"><span class="clean-num">40</span><span>Có lẽ trong đầu mình cũng có một cái máy như thế, <span class='slash-sep'>/</span> lặng lẽ xếp đời cho vừa với điều mình muốn thấy, <span class='slash-sep'>/</span> từ trước khi có AI. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-41" data-raw="Người làm robot vẫn nói: cho máy giải toán khó thì dễ, còn dạy nó đi qua căn phòng bừa bộn rồi cầm một món đồ lên không rơi mới là việc khó nhất." onclick="toggleLine('AI-PB1-41')"><span class="clean-num">41</span><span>Người làm robot vẫn nói: <span class='slash-sep'>/</span> cho máy giải toán khó thì dễ, <span class='slash-sep'>/</span> còn dạy nó đi qua căn phòng bừa bộn rồi cầm một món đồ lên không rơi mới là việc khó nhất. <code class="sec-tag">(8,1s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-42" data-raw="Đến giờ, mỗi lần rời màn hình ra gặp người thật, mình vẫn phải rất cố gắng để không bám vào kịch bản đã soạn." onclick="toggleLine('AI-PB1-42')"><span class="clean-num">42</span><span>Đến giờ, <span class='slash-sep'>/</span> mỗi lần rời màn hình ra gặp người thật, <span class='slash-sep'>/</span> mình vẫn phải rất cố gắng để không bám vào kịch bản đã soạn. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-43" data-raw="Trước người thật, chữ soạn sẵn rơi hết; thứ ở lại chỉ là những gì mình đã làm thật đủ nhiều." onclick="toggleLine('AI-PB1-43')"><span class="clean-num">43</span><span>Trước người thật, <span class='slash-sep'>/</span> chữ soạn sẵn rơi hết; <span class='slash-sep'>/</span> thứ ở lại chỉ là những gì mình đã làm thật đủ nhiều. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-44" data-raw="Ai đăng ảnh hàng lên Facebook từ hồi chưa cần quảng cáo, ai quay video ngắn từ lúc còn ngại: họ đi trước nhờ đem cái thô ra gặp người thật sớm." onclick="toggleLine('AI-PB1-44')"><span class="clean-num">44</span><span>Ai đăng ảnh hàng lên Facebook từ hồi chưa cần quảng cáo, <span class='slash-sep'>/</span> ai quay video ngắn từ lúc còn ngại: <span class='slash-sep'>/</span> họ đi trước nhờ đem cái thô ra gặp người thật sớm. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-45" data-raw="Với AI cũng vậy: đợi mọi thứ hoàn hảo trên màn hình sẽ trả giá đắt nhất, còn vào sớm là giao bớt việc máy móc để sớm bước ra gặp việc thật ngoài đời." onclick="toggleLine('AI-PB1-45')"><span class="clean-num">45</span><span>Với AI cũng vậy: <span class='slash-sep'>/</span> đợi mọi thứ hoàn hảo trên màn hình sẽ trả giá đắt nhất, <span class='slash-sep'>/</span> còn vào sớm là giao bớt việc máy móc để sớm bước ra gặp việc thật ngoài đời. <code class="sec-tag">(8,3s)</code></span></div>
+          <div class="clean-line" data-line="AI-PB1-46" data-raw="Mình cũng không biết năm sau AI thành ra thế nào; chỉ biết đứng ngoài hôm nay thì năm sau vẫn đứng ngoài." onclick="toggleLine('AI-PB1-46')"><span class="clean-num">46</span><span>Mình cũng không biết năm sau AI thành ra thế nào; <span class='slash-sep'>/</span> chỉ biết đứng ngoài hôm nay thì năm sau vẫn đứng ngoài. <code class="sec-tag">(5,5s)</code></span></div>
+        </div>
+      </section>
+
+      <section id="nghe-01" data-topic="nghe" class="script-card" style="border-color:#0f766e;">
+        <div class="card-head">
+          <div>
+            <span class="badge" style="background:#0f766e;">BÀI 02 • BẢN VÒNG 1 (CHỜ DUYỆT) • TỪ NHÁNH PHẢN BIỆN QUÂN 3</span>
+            <h2>Độ chắc trong giọng nói của người làm nghề — Bà bán cá chợ quê &amp; chiếc bàn tiếp khách (35 câu)</h2>
+            <div class="card-meta">35 câu • 888 chữ (~3 phút 32 giây) • 0 chữ 'khẩu khí' trên lời thoại • Câu dài nhất 31 từ • <strong data-card-progress="nghe-01">Đã quay: 0/35 câu</strong></div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn-primary" onclick="copyScript('nghe-01', this)">Sao chép 35 câu</button>
+            <button type="button" class="btn-ghost" onclick="resetCard('nghe-01')">Xóa dấu bài này</button>
+            <button type="button" class="btn-ghost" onclick="toggleCard('nghe-01', this)">Thu gọn ▲</button>
+          </div>
+        </div>
+        <div class="meta-box">
+          <p><strong>💡 Trục tâm lý:</strong> Mở từ độ chênh giữa lúc ngồi tư vấn khách ở cửa hàng với lúc bật điện thoại quay; dùng một hình ảnh xuyên suốt là bà bán cá chợ quê lật vệt mang đỏ (chữ thừa rụng hết qua hàng trăm người mua hỏi vặn), nối về việc tắt dàn ý trả lời thẳng câu hỏi trong tin nhắn và gặt lại ở phiên chợ cuối bài mà không cần đặt tên khái niệm.</p>
+          <p><strong>🎥 Cảnh trám gợi ý:</strong> Câu 02–03: hai đoạn video mộc của học viên chăm sóc da và xe điện • Câu 16–19: cảnh tư vấn khách thật tại bàn trà • Câu 30–33: mở tin nhắn câu hỏi thật của học viên trước khi bấm máy.</p>
+        </div>
+        <div class="lines-wrap">
+          <div class="clean-line" data-line="NGHE-01-01" data-raw="Cùng một người làm nghề, ngồi ở cửa hàng tư vấn khách thì câu nào chắc câu đó... nhưng vừa đặt điện thoại lên bấm quay, giọng bỗng thành người khác." onclick="toggleLine('NGHE-01-01')"><span class="clean-num">01</span><span>Cùng một người làm nghề, <span class='slash-sep'>/</span> ngồi ở cửa hàng tư vấn khách thì câu nào chắc câu đó... <span class='slash-sep'>/</span> nhưng vừa đặt điện thoại lên bấm quay, <span class='slash-sep'>/</span> giọng bỗng thành người khác. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-02" data-raw="Ngược lại, có những video mình xem đi xem lại của một bạn làm chăm sóc da và một bạn làm xe điện, dù góc máy và ánh sáng rất bình thường." onclick="toggleLine('NGHE-01-02')"><span class="clean-num">02</span><span>Ngược lại, <span class='slash-sep'>/</span> có những video mình xem đi xem lại của một bạn làm chăm sóc da và một bạn làm xe điện, <span class='slash-sep'>/</span> dù góc máy và ánh sáng rất bình thường. <code class="sec-tag">(7,6s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-03" data-raw="Hai bạn ấy không dùng kỹ xảo ăn nói gì cả, nhưng mình xem một mạch đến hết mà không tua." onclick="toggleLine('NGHE-01-03')"><span class="clean-num">03</span><span>Hai bạn ấy không dùng kỹ xảo ăn nói gì cả, <span class='slash-sep'>/</span> nhưng mình xem một mạch đến hết mà không tua. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-04" data-raw="Họ nói có độ chắc chắn và nhịp nhấn nhả rất thoải mái... lúc mới nhận ra, mình cứ loay hoay mãi không biết gọi tên cảm giác đó là gì." onclick="toggleLine('NGHE-01-04')"><span class="clean-num">04</span><span>Họ nói có độ chắc chắn và nhịp nhấn nhả rất thoải mái... <span class='slash-sep'>/</span> lúc mới nhận ra, <span class='slash-sep'>/</span> mình cứ loay hoay mãi không biết gọi tên cảm giác đó là gì. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-05" data-raw="Muốn chỉ lại cho người khác mà gom thành ba gạch đầu dòng cần nhớ, người làm theo khéo lại có thêm một bài văn mẫu mới để học thuộc." onclick="toggleLine('NGHE-01-05')"><span class="clean-num">05</span><span>Muốn chỉ lại cho người khác mà gom thành ba gạch đầu dòng cần nhớ, <span class='slash-sep'>/</span> người làm theo khéo lại có thêm một bài văn mẫu mới để học thuộc. <code class="sec-tag">(7,1s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-06" data-raw="Nghĩ một hồi, mình nhớ tới bà bán cá ở chợ quê." onclick="toggleLine('NGHE-01-06')"><span class="clean-num">06</span><span>Nghĩ một hồi, <span class='slash-sep'>/</span> mình nhớ tới bà bán cá ở chợ quê. <code class="sec-tag">(2,9s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-07" data-raw="Khách đứng trước rổ cá hỏi có tươi không, bà chẳng đứng rao cá nhà tôi chất lượng cao hay uy tín lâu năm." onclick="toggleLine('NGHE-01-07')"><span class="clean-num">07</span><span>Khách đứng trước rổ cá hỏi có tươi không, <span class='slash-sep'>/</span> bà chẳng đứng rao cá nhà tôi chất lượng cao hay uy tín lâu năm. <code class="sec-tag">(5,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-08" data-raw="Tay bà lật mang con cá lên cho khách nhìn vệt đỏ, rồi nói thong thả: cá sáng nay mới ở ao lên, mang còn đỏ đây này." onclick="toggleLine('NGHE-01-08')"><span class="clean-num">08</span><span>Tay bà lật mang con cá lên cho khách nhìn vệt đỏ, <span class='slash-sep'>/</span> rồi nói thong thả: <span class='slash-sep'>/</span> cá sáng nay mới ở ao lên, <span class='slash-sep'>/</span> mang còn đỏ đây này. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-09" data-raw="Bà không ngồi ở nhà nghĩ ra câu nói đó vào sáng hôm ấy." onclick="toggleLine('NGHE-01-09')"><span class="clean-num">09</span><span>Bà không ngồi ở nhà nghĩ ra câu nói đó vào sáng hôm ấy. <code class="sec-tag">(3,3s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-10" data-raw="Ngày nào ra chợ cũng chừng ấy người ghé hỏi đúng một câu — người hỏi vặn, người chê đắt, người tự tay lật cá ra xem." onclick="toggleLine('NGHE-01-10')"><span class="clean-num">10</span><span>Ngày nào ra chợ cũng chừng ấy người ghé hỏi đúng một câu — <span class='slash-sep'>/</span> người hỏi vặn, <span class='slash-sep'>/</span> người chê đắt, <span class='slash-sep'>/</span> người tự tay lật cá ra xem. <code class="sec-tag">(6,4s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-11" data-raw="Qua hàng trăm lượt người mua như thế, chữ nào thừa rơi đi hết... bà chỉ giữ lại cái mang cá đỏ trên tay và đúng một câu ngắn gọn." onclick="toggleLine('NGHE-01-11')"><span class="clean-num">11</span><span>Qua hàng trăm lượt người mua như thế, <span class='slash-sep'>/</span> chữ nào thừa rơi đi hết... <span class='slash-sep'>/</span> bà chỉ giữ lại cái mang cá đỏ trên tay và đúng một câu ngắn gọn. <code class="sec-tag">(7,1s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-12" data-raw="Nên lúc bà mở lời, hơi thở đều, mắt nhìn thẳng người mua mà không cần cố thuyết phục ai." onclick="toggleLine('NGHE-01-12')"><span class="clean-num">12</span><span>Nên lúc bà mở lời, <span class='slash-sep'>/</span> hơi thở đều, <span class='slash-sep'>/</span> mắt nhìn thẳng người mua mà không cần cố thuyết phục ai. <code class="sec-tag">(4,8s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-13" data-raw="Đến lượt ngồi trước máy quay ở bàn làm việc, mình lại hay bỏ quên câu vẫn nói hằng ngày để ngồi viết ra một kịch bản mới tinh." onclick="toggleLine('NGHE-01-13')"><span class="clean-num">13</span><span>Đến lượt ngồi trước máy quay ở bàn làm việc, <span class='slash-sep'>/</span> mình lại hay bỏ quên câu vẫn nói hằng ngày để ngồi viết ra một kịch bản mới tinh. <code class="sec-tag">(6,9s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-14" data-raw="Câu mới viết trên giấy nghe rất xuôi tai, đủ ý, nhưng chưa từng đi qua một người khách thật nào hỏi vặn." onclick="toggleLine('NGHE-01-14')"><span class="clean-num">14</span><span>Câu mới viết trên giấy nghe rất xuôi tai, <span class='slash-sep'>/</span> đủ ý, <span class='slash-sep'>/</span> nhưng chưa từng đi qua một người khách thật nào hỏi vặn. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-15" data-raw="Lúc nhìn vào ống kính, đầu óc dồn sức nhớ đúng thứ tự từng chữ vừa soạn, nên mặt căng lại mà lời nói phát ra vẫn nhẹ tênh." onclick="toggleLine('NGHE-01-15')"><span class="clean-num">15</span><span>Lúc nhìn vào ống kính, <span class='slash-sep'>/</span> đầu óc dồn sức nhớ đúng thứ tự từng chữ vừa soạn, <span class='slash-sep'>/</span> nên mặt căng lại mà lời nói phát ra vẫn nhẹ tênh. <code class="sec-tag">(6,9s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-16" data-raw="Trong khi ngoài đời, lúc trả lời tin nhắn báo giá hay ngồi uống nước với khách, bạn đâu có dùng mấy chữ tận tâm hay bền đẹp chung chung." onclick="toggleLine('NGHE-01-16')"><span class="clean-num">16</span><span>Trong khi ngoài đời, <span class='slash-sep'>/</span> lúc trả lời tin nhắn báo giá hay ngồi uống nước với khách, <span class='slash-sep'>/</span> bạn đâu có dùng mấy chữ tận tâm hay bền đẹp chung chung. <code class="sec-tag">(7,1s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-17" data-raw="Bạn chỉ thẳng vào món đồ trên bàn, nói rõ con số giới hạn và cả chỗ dễ hỏng mà chỉ người từng làm sai, từng sửa lại mới biết." onclick="toggleLine('NGHE-01-17')"><span class="clean-num">17</span><span>Bạn chỉ thẳng vào món đồ trên bàn, <span class='slash-sep'>/</span> nói rõ con số giới hạn và cả chỗ dễ hỏng mà chỉ người từng làm sai, <span class='slash-sep'>/</span> từng sửa lại mới biết. <code class="sec-tag">(7,1s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-18" data-raw="Giữa hai câu nói, bạn vẫn ngừng lại một nhịp như lúc dặn người nhà, chẳng sợ khoảng trống một hai giây làm người đối diện bỏ đi." onclick="toggleLine('NGHE-01-18')"><span class="clean-num">18</span><span>Giữa hai câu nói, <span class='slash-sep'>/</span> bạn vẫn ngừng lại một nhịp như lúc dặn người nhà, <span class='slash-sep'>/</span> chẳng sợ khoảng trống một hai giây làm người đối diện bỏ đi. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-19" data-raw="Thậm chí gặp khách giục làm gấp trong vài ngày mà biết làm thế sẽ hỏng đồ hoặc hại da của họ, bạn lắc đầu xin phép không nhận." onclick="toggleLine('NGHE-01-19')"><span class="clean-num">19</span><span>Thậm chí gặp khách giục làm gấp trong vài ngày mà biết làm thế sẽ hỏng đồ hoặc hại da của họ, <span class='slash-sep'>/</span> bạn lắc đầu xin phép không nhận. <code class="sec-tag">(6,9s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-20" data-raw="Lúc cửa hàng vắng khách ai chẳng tiếc đơn... chỉ người từng thấy tận mắt làm ẩu bị hỏng thế nào mới đủ bình tĩnh để từ chối." onclick="toggleLine('NGHE-01-20')"><span class="clean-num">20</span><span>Lúc cửa hàng vắng khách ai chẳng tiếc đơn... <span class='slash-sep'>/</span> chỉ người từng thấy tận mắt làm ẩu bị hỏng thế nào mới đủ bình tĩnh để từ chối. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-21" data-raw="Lúc dám nói chữ không vì sợ làm hỏng việc của khách, giọng nói tự khắc chắc lại mà chẳng cần cố lấy lòng ai." onclick="toggleLine('NGHE-01-21')"><span class="clean-num">21</span><span>Lúc dám nói chữ không vì sợ làm hỏng việc của khách, <span class='slash-sep'>/</span> giọng nói tự khắc chắc lại mà chẳng cần cố lấy lòng ai. <code class="sec-tag">(6,0s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-22" data-raw="Ai làm nghề vững tay mà còn ngại chưa bấm máy lần nào, thật ra không thiếu khiếu ăn nói đâu." onclick="toggleLine('NGHE-01-22')"><span class="clean-num">22</span><span>Ai làm nghề vững tay mà còn ngại chưa bấm máy lần nào, <span class='slash-sep'>/</span> thật ra không thiếu khiếu ăn nói đâu. <code class="sec-tag">(5,0s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-23" data-raw="Những câu chắc chắn nhất, bạn đã nói với khách ở cửa hàng suốt bao nhiêu buổi làm việc rồi." onclick="toggleLine('NGHE-01-23')"><span class="clean-num">23</span><span>Những câu chắc chắn nhất, <span class='slash-sep'>/</span> bạn đã nói với khách ở cửa hàng suốt bao nhiêu buổi làm việc rồi. <code class="sec-tag">(4,8s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-24" data-raw="Còn ai đang quay đều mà mở nghe lại vẫn thấy giọng mình xa lạ, thường là vì lên máy mình lại muốn sửa câu nói hằng ngày cho kêu hơn." onclick="toggleLine('NGHE-01-24')"><span class="clean-num">24</span><span>Còn ai đang quay đều mà mở nghe lại vẫn thấy giọng mình xa lạ, <span class='slash-sep'>/</span> thường là vì lên máy mình lại muốn sửa câu nói hằng ngày cho kêu hơn. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-25" data-raw="Mình thêm vào một chữ khen, cất bớt đi chỗ hay hỏng để bài nói nghe cho tròn." onclick="toggleLine('NGHE-01-25')"><span class="clean-num">25</span><span>Mình thêm vào một chữ khen, <span class='slash-sep'>/</span> cất bớt đi chỗ hay hỏng để bài nói nghe cho tròn. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-26" data-raw="Sửa xong thì câu chữ sạch trơn như văn viết mới, nhưng phần thật nhất giữ người nghe ở lại cũng mất luôn." onclick="toggleLine('NGHE-01-26')"><span class="clean-num">26</span><span>Sửa xong thì câu chữ sạch trơn như văn viết mới, <span class='slash-sep'>/</span> nhưng phần thật nhất giữ người nghe ở lại cũng mất luôn. <code class="sec-tag">(5,5s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-27" data-raw="Mình biết rõ điều đó, nhưng giữ nguyên cách nói hằng ngày khi bật máy quay lên thì đến giờ mình vẫn phải tập." onclick="toggleLine('NGHE-01-27')"><span class="clean-num">27</span><span>Mình biết rõ điều đó, <span class='slash-sep'>/</span> nhưng giữ nguyên cách nói hằng ngày khi bật máy quay lên thì đến giờ mình vẫn phải tập. <code class="sec-tag">(5,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-28" data-raw="Bây giờ nhờ AI viết hộ một kịch bản mượt từ đầu đến cuối chỉ mất vài giây." onclick="toggleLine('NGHE-01-28')"><span class="clean-num">28</span><span>Bây giờ nhờ AI viết hộ một kịch bản mượt từ đầu đến cuối chỉ mất vài giây. <code class="sec-tag">(4,3s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-29" data-raw="Nhưng hôm nào mình ham những câu tròn trịa vừa soạn sẵn trên màn hình, quay xong mở nghe lại vẫn thấy trôi tuột, chính mình còn muốn lướt qua." onclick="toggleLine('NGHE-01-29')"><span class="clean-num">29</span><span>Nhưng hôm nào mình ham những câu tròn trịa vừa soạn sẵn trên màn hình, <span class='slash-sep'>/</span> quay xong mở nghe lại vẫn thấy trôi tuột, <span class='slash-sep'>/</span> chính mình còn muốn lướt qua. <code class="sec-tag">(7,1s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-30" data-raw="Còn hôm nào tắt dàn ý đi, mình trả lời thẳng đúng câu học viên vừa nhắn hỏi buổi sáng, giữ nguyên cả chỗ ngừng lại tìm chữ." onclick="toggleLine('NGHE-01-30')"><span class="clean-num">30</span><span>Còn hôm nào tắt dàn ý đi, <span class='slash-sep'>/</span> mình trả lời thẳng đúng câu học viên vừa nhắn hỏi buổi sáng, <span class='slash-sep'>/</span> giữ nguyên cả chỗ ngừng lại tìm chữ. <code class="sec-tag">(6,7s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-31" data-raw="Mở bản thu đó lên nghe lại, mình nhận ra ngay giọng nói hằng ngày của mình ở trong đó." onclick="toggleLine('NGHE-01-31')"><span class="clean-num">31</span><span>Mở bản thu đó lên nghe lại, <span class='slash-sep'>/</span> mình nhận ra ngay giọng nói hằng ngày của mình ở trong đó. <code class="sec-tag">(4,8s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-32" data-raw="Nên mỗi lần chưa biết bắt đầu video mới từ đâu, mình không ngồi trước trang giấy trắng để nghĩ lời mở đầu cho hay nữa." onclick="toggleLine('NGHE-01-32')"><span class="clean-num">32</span><span>Nên mỗi lần chưa biết bắt đầu video mới từ đâu, <span class='slash-sep'>/</span> mình không ngồi trước trang giấy trắng để nghĩ lời mở đầu cho hay nữa. <code class="sec-tag">(6,2s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-33" data-raw="Mình mở tin nhắn ra, lấy đúng câu mọi người vẫn hỏi đi hỏi lại nhiều nhất trong tuần rồi trả lời trước máy y như lúc đang ngồi đối diện." onclick="toggleLine('NGHE-01-33')"><span class="clean-num">33</span><span>Mình mở tin nhắn ra, <span class='slash-sep'>/</span> lấy đúng câu mọi người vẫn hỏi đi hỏi lại nhiều nhất trong tuần rồi trả lời trước máy y như lúc đang ngồi đối diện. <code class="sec-tag">(7,4s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-34" data-raw="Ngoài chợ sáng nay, chẳng ai đứng gọi tên cách nói chuyện của bà bán cá cả." onclick="toggleLine('NGHE-01-34')"><span class="clean-num">34</span><span>Ngoài chợ sáng nay, <span class='slash-sep'>/</span> chẳng ai đứng gọi tên cách nói chuyện của bà bán cá cả. <code class="sec-tag">(4,0s)</code></span></div>
+          <div class="clean-line" data-line="NGHE-01-35" data-raw="Người mua nhìn vệt mang đỏ trên tay bà, xách con cá về nấu bữa trưa... rồi phiên chợ sau lại tự nhớ đường quay về đúng hàng quen đó." onclick="toggleLine('NGHE-01-35')"><span class="clean-num">35</span><span>Người mua nhìn vệt mang đỏ trên tay bà, <span class='slash-sep'>/</span> xách con cá về nấu bữa trưa... <span class='slash-sep'>/</span> rồi phiên chợ sau lại tự nhớ đường quay về đúng hàng quen đó. <code class="sec-tag">(7,1s)</code></span></div>
+        </div>
+      </section>
+  </main>
+  <script>
+    const KEY = 'kbdai_done_v1';
+    const SIZE_KEY = 'kbdai_size_v1';
+    let doneSet = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+    let defaultSize = window.innerWidth <= 860 ? 20 : 24;
+    let fontSize = parseInt(localStorage.getItem(SIZE_KEY) || String(defaultSize), 10);
+    document.documentElement.style.setProperty('--prompter-size', fontSize + 'px');
+
+    function renderState() {
+      const visibleCards = Array.from(document.querySelectorAll('.script-card:not(.hidden-by-filter)'));
+      let totalLines = 0;
+      let totalDone = 0;
+      document.querySelectorAll('.script-card').forEach(card => {
+        const lines = card.querySelectorAll('.clean-line[data-line]');
+        let cDone = 0;
+        lines.forEach(el => {
+          const id = el.getAttribute('data-line');
+          if (doneSet.has(id)) { el.classList.add('is-done'); cDone++; } else { el.classList.remove('is-done'); }
+        });
+        const badge = card.querySelector('[data-card-progress]');
+        if (badge) badge.textContent = 'Đã quay: ' + cDone + '/' + lines.length + ' câu';
+        if (!card.classList.contains('hidden-by-filter')) {
+          totalLines += lines.length;
+          totalDone += cDone;
+        }
+      });
+      const pill = document.getElementById('shot-progress');
+      if (pill) pill.textContent = 'Đã quay: ' + totalDone + ' / ' + totalLines + ' câu';
+    }
+
+    function toggleLine(id) {
+      if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+      localStorage.setItem(KEY, JSON.stringify(Array.from(doneSet)));
+      renderState();
+    }
+
+    function resetCard(secId) {
+      const sec = document.getElementById(secId);
+      if (!sec) return;
+      sec.querySelectorAll('.clean-line[data-line]').forEach(el => doneSet.delete(el.getAttribute('data-line')));
+      localStorage.setItem(KEY, JSON.stringify(Array.from(doneSet)));
+      renderState();
+    }
+
+    function resetProgress() {
+      doneSet.clear();
+      localStorage.removeItem(KEY);
+      renderState();
+    }
+
+    function changeSize(delta) {
+      fontSize = Math.max(16, Math.min(40, fontSize + delta));
+      localStorage.setItem(SIZE_KEY, String(fontSize));
+      document.documentElement.style.setProperty('--prompter-size', fontSize + 'px');
+    }
+
+    function toggleCard(id, btn) {
+      const sec = document.getElementById(id);
+      if (!sec) return;
+      const collapsed = sec.classList.toggle('is-collapsed');
+      if (btn) btn.textContent = collapsed ? 'Mở rộng ▼' : 'Thu gọn ▲';
+    }
+
+    function openAndJump(id) {
+      const sec = document.getElementById(id);
+      if (!sec) return;
+      if (sec.classList.contains('hidden-by-filter')) {
+        filterTopic('all', document.querySelector('.topic-tab[data-filter="all"]'));
+      }
+      if (sec.classList.contains('is-collapsed')) {
+        sec.classList.remove('is-collapsed');
+        const btn = sec.querySelector('.card-actions button:last-child');
+        if (btn) btn.textContent = 'Thu gọn ▲';
+      }
+    }
+
+    function filterTopic(topic, btn) {
+      document.querySelectorAll('.topic-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.script-card').forEach(card => {
+        if (topic === 'all' || card.getAttribute('data-topic') === topic) {
+          card.classList.remove('hidden-by-filter');
+        } else {
+          card.classList.add('hidden-by-filter');
+        }
+      });
+      renderState();
+    }
+
+    function copyScript(id, btn) {
+      const sec = document.getElementById(id);
+      if (!sec) return;
+      const lines = Array.from(sec.querySelectorAll('.clean-line[data-raw]')).map((el, i) => String(i + 1).padStart(2, '0') + '. ' + el.getAttribute('data-raw'));
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Đã sao chép';
+        setTimeout(() => btn.textContent = old, 1600);
+      });
+    }
+
+    if (window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      openAndJump(targetId);
+    }
+    renderState();
+  </script>
+</body>
+</html>
