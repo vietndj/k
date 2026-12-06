@@ -1,8 +1,7 @@
-// hub.js — Render shell điều hướng, Chế độ Học viên / Admin 0070, TOC, tìm kiếm ⌘K và Lightbox
+// hub.js — Render shell điều hướng, Chế độ Học viên / Đầy đủ, TOC, tìm kiếm ⌘K và Lightbox
 document.addEventListener('DOMContentLoaded', () => {
     try {
         const u = new URLSearchParams(window.location.search);
-        localStorage.setItem('kenhPinSaved', '0070');
         if (u.get('full') === '1') {
             sessionStorage.setItem('kenhFull', '1');
             localStorage.setItem('kenhMode', 'admin');
@@ -52,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
             html += gPages.map(p => {
                 const isSub = !!p.parent || !!p.sub;
                 const isOn = (p.id === pageId) || (page.activeMenuId === p.id);
-                const badge = p.adminOnly ? `<span class="pg-admin-badge">0070</span>` : '';
+                const badge = p.adminOnly ? `<span class="pg-admin-badge">Nội bộ</span>` : '';
                 return `
                     <a href="${rel}${p.file}" class="pg ${isSub ? 'pg-sub' : ''} ${isOn ? 'on' : ''}">
                         <span class="n">${p.n}</span>
@@ -142,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function modeBtnInnerHtml() {
         return isAdmin()
-            ? `<span class="mode-ico">🔓</span><span class="mode-lbl">0070</span>`
+            ? `<span class="mode-ico">🔓</span><span class="mode-lbl">Đầy đủ</span>`
             : `<span class="mode-ico">👁</span><span class="mode-lbl">Học viên</span>`;
     }
 
@@ -203,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
             <div class="mode-wrap" id="mode-wrap">
-                <button type="button" class="mode-btn" id="mode-btn" title="Chuyển chế độ xem Học viên / Đầy đủ (0070)">
+                <button type="button" class="mode-btn" id="mode-btn" title="Chuyển chế độ xem Học viên / Đầy đủ">
                     ${modeBtnInnerHtml()}
                 </button>
                 <div class="mode-pop" id="mode-pop" style="display:none;">
@@ -211,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="password" id="mode-pin" class="mode-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
                 </div>
             </div>
-            <div class="searchbtn">TÌM KIẾM <kbd>⌘K</kbd></div>
+            <div class="searchbtn" aria-label="Tìm kiếm">🔍<span> TÌM KIẾM</span> <kbd>⌘K</kbd></div>
             <div class="menubtn" aria-label="Mở danh mục">☰</div>
         </div>
         <div class="shell">
@@ -242,7 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
         oldScript.parentNode.replaceChild(newScript, oldScript);
     });
 
-    // Nút chuyển chế độ Học viên <-> 0070
+    // Nút chuyển chế độ Học viên <-> Nội bộ
     const modeBtn = document.getElementById('mode-btn');
     const modePop = document.getElementById('mode-pop');
     const modePin = document.getElementById('mode-pin');
@@ -282,9 +281,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeModePop();
                 refreshModeUI();
             } else {
-                // Tự động nhớ mã 0070 — chuyển thẳng sang chế độ 0070 trong 1 chạm, không cần nhập lại mật khẩu
+                // Chuyển thẳng sang chế độ đầy đủ trong 1 chạm (đã qua xác thực cổng máy chủ)
                 try {
-                    localStorage.setItem('kenhPinSaved', '0070');
                     localStorage.setItem('kenhMode', 'admin');
                 } catch (err) {}
                 document.documentElement.classList.add('is-admin');
