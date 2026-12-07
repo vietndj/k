@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 OUT_DIR = "/Users/vietmac/Documents/CODE/k/k5_ads/vids"
-V07_MASTER = "/Volumes/1TB 2230/MAC_OFFLOAD_2230/Documents/RENDER/qc offline k4/Qc offline - 07 thuê ngoài 1.0.mp4"
-V05_MASTER = "/Volumes/1TB 2230/MAC_OFFLOAD_2230/Documents/RENDER/qc offline k4/Qc offline - 05 noi cuon 2.0.mp4"
+V07_MASTER = "/Volumes/1TB/MAC_OFFLOAD_2230/Documents/RENDER/qc offline k4/Qc offline - 07 thuê ngoài 1.0.mp4"
+V05_MASTER = "/Volumes/1TB/MAC_OFFLOAD_2230/Documents/RENDER/qc offline k4/Qc offline - 05 noi cuon 2.0.mp4"
 V05_BROLL = "/Users/vietmac/Movies/CapCut/User Data/Projects/_AROLL_FREEZE_VAULT/broll_kb4_so_gia/02_SEQ_125_FPT_lop-offline-fedu-sony_MS_9x16.mp4"
 
 FONT_DIR = os.path.expanduser("~/Library/Containers/com.lemon.lvoverseas/Data/Library/Fonts")

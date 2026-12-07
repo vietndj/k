@@ -26,93 +26,27 @@ from pathlib import Path
 SERVER_URL = "http://127.0.0.1:8765"
 
 
-def extract_from_figma(sample_only: bool = False) -> dict:
-    pick_filter = '["S01","S04","S08","S12","S16","S24","S27","S33","S38","S43","S36","S37"]' if sample_only else "null"
-    js_code = f"""
-    const PICK = {pick_filter};
-    const grid = figma.getSlideGrid();
-    const allSlides = [];
-    for (let r = 0; r < grid.length; r++) {{
-      for (let c = 0; c < grid[r].length; c++) {{
-        allSlides.push({{ node: grid[r][c], rowIdx: r, colIdx: c }});
-      }}
-    }}
-    const chosen = PICK
-      ? PICK.map(code => allSlides.find(x => (x.node.getPluginData("fedu_frame_id") || "") === code)).filter(Boolean)
-      : allSlides;
-
-    const outSlides = [];
-    for (let i = 0; i < chosen.length; i++) {{
-      const sl = chosen[i].node;
-      let fid = sl.getPluginData("fedu_frame_id") || "";
-      if (!fid && sl.children[0]) {{
-        const m = sl.children[0].name.match(/\\[(S\\d+)\\]/);
-        if (m) fid = m[1];
-      }}
-      const cat = sl.getPluginData("fedu_category") || "CUSTOM";
-      const texts = sl.findAll(n => n.type === "TEXT");
-      let crumb = "", heading = "";
-      const bullets = [];
-      const links = [];
-
-      for (const t of texts) {{
-        const val = (t.characters || "").trim();
-        if (!val) continue;
-        // Hút hyperlink nếu có
-        try {{
-          const hl = t.getRangeHyperlink(0, val.length);
-          if (hl && hl.type === "URL" && hl.value) {{
-            links.push({{ label: val, url: hl.value }});
-          }}
-        }} catch (e) {{}}
-
-        if (t.name === "#crumb" || t.name === "Breadcrumb") {{ crumb = val; continue; }}
-        if (t.name.startsWith("#heading") || t.name.startsWith("Slide Heading")) {{
-          heading = heading ? (heading + " — " + val) : val;
-          continue;
-        }}
-        if (t.name.startsWith("#foot") || val.startsWith("Nguyễn Đức Việt · Bộ mẫu")) continue;
-        if (val.length <= 5 && /^S\\d+$/.test(val)) continue;
-        if (val.length >= 12 && !bullets.includes(val) && val !== heading) {{
-          bullets.push(val);
-        }}
-      }}
-
-      const jpgBytes = await sl.exportAsync({{ format: "JPG", constraint: {{ type: "SCALE", value: 0.45 }} }});
-      outSlides.push({{
-        index: i + 1,
-        frameId: fid || "CUSTOM",
-        category: cat,
-        slideName: sl.name,
-        crumb: crumb || cat,
-        heading: heading || sl.name,
-        bullets: bullets.slice(0, 10),
-        links,
-        imgDataUri: "data:image/jpeg;base64," + figma.base64Encode(jpgBytes)
-      }});
-    }}
-
-    return {{
-      deckTitle: figma.root.name || "Bài giảng FEDU",
-      exportedAt: new Date().toISOString(),
-      totalInFigma: allSlides.length,
-      slides: outSlides
-    }};
-    """
-    eval_p = Path("/tmp/eval_result.json")
-    if eval_p.exists():
-        eval_p.unlink()
+def extract_from_figma(sample_only: bool = False, target: str = None) -> dict:
+    pick_list = ["S01", "S04", "S08", "S12", "S16", "S24", "S27", "S33", "S38", "S43", "S36", "S37"] if sample_only else None
+    tok = (Path.home() / ".cache/figma_bridge.token").read_text("utf-8").strip()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    body = {"action": "EXPORT_WEB_DECK", "scale": 0.45, "pick": pick_list, "timeout": 60}
+    if target:
+        body["target"] = target
     req = urllib.request.Request(
-        f"{SERVER_URL}/api/command",
-        data=json.dumps({"action": "EVAL", "code": js_code}).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        f"{SERVER_URL}/api/rpc",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-Bridge-Token": tok},
     )
-    urllib.request.urlopen(req, timeout=15)
-    for _ in range(160):
-        time.sleep(0.25)
-        if eval_p.exists():
-            return json.loads(eval_p.read_text("utf-8")).get("result", {})
-    raise RuntimeError("Hết thời gian chờ phản hồi từ Figma Bridge (cổng 8765).")
+    raw = json.loads(opener.open(req, timeout=65).read().decode("utf-8"))
+    if not raw.get("ok"):
+        raise RuntimeError(f"Lỗi RPC từ Figma Bridge v4.5: {raw.get('error')}")
+    res = raw.get("result") or {}
+    exports = res.pop("exports", {}) or {}
+    for s in res.get("slides", []):
+        b64 = exports.get(s.pop("expKey", ""), "")
+        s["imgDataUri"] = f"data:image/jpeg;base64,{b64}" if b64 else ""
+    return res
 
 
 def build_student_html(deck: dict) -> str:
@@ -181,12 +115,13 @@ def build_student_html(deck: dict) -> str:
       if (mode === 'slides') {{
         var s = DECK.slides[cur] || DECK.slides[0];
         var lks = (s.links || []).map(function(l) {{ return '<a class="yt-pill" href="' + esc(l.url) + '" target="_blank" rel="noopener">▶ Mở video: ' + esc(l.label) + '</a>'; }}).join(' ');
+        var noteBox = s.speakerNotes ? '<div style="margin-top:12px;padding:12px 15px;background:#FDF2D4;border:1px solid #E5D5A7;border-radius:10px;font-size:14px;"><strong>🎙️ Lời dẫn Giảng viên:</strong> ' + esc(s.speakerNotes) + '</div>' : '';
         app.innerHTML = '<div class="deck-player"><aside class="toc">' +
           DECK.slides.map(function(it, i) {{ return '<button type="button" class="toc-btn ' + (i===cur?'is-active':'') + '" data-idx="' + i + '"><span>' + (i+1) + '. ' + esc(it.heading).slice(0,34) + '</span><span>' + esc(it.frameId) + '</span></button>'; }}).join('') +
           '</aside><section class="stage-card"><img class="slide-img" src="' + s.imgDataUri + '" alt="' + esc(s.heading) + '">' +
           '<div class="nav-row"><button type="button" class="btn" id="prev-btn">◀ Trang trước</button>' +
           '<div><strong>Trang ' + (cur+1) + '/' + DECK.slides.length + '</strong> · Khung <code>' + esc(s.frameId) + '</code> ' + lks + '</div>' +
-          '<button type="button" class="btn" id="next-btn">Trang tiếp ▶</button></div></section></div>';
+          '<button type="button" class="btn" id="next-btn">Trang tiếp ▶</button></div>' + noteBox + '</section></div>';
       }} else {{
         app.innerHTML = '<div class="study-feed">' + DECK.slides.map(function(s, i) {{
           var lis = (s.bullets || []).map(function(b) {{ return '<li>' + esc(b) + '</li>'; }}).join('');

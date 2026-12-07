@@ -3,6 +3,7 @@
 """Nghiệm thu E2E đường ghi UTM từ form offline.fedu.vn -> LED + Telegram, sau đó tự dọn sạch dòng test."""
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
@@ -11,12 +12,16 @@ import time
 import urllib.request
 from pathlib import Path
 
-TEST_URL = "https://offline.fedu.vn/?utm_source=fb_ads&utm_medium=paid&utm_campaign=viet_chay_k5&utm_content=TEST_K5_UTM"
+TEST_URL = "https://offline.fedu.vn/?utm_source=fb_ads&utm_medium=paid&utm_campaign=viet_chay_k5&utm_content=K5_03_reel_san_co_50s"
 TEST_NAME = "TEST K5 UTM — xoá"
 TEST_PHONE = "0999999555"
 TEST_JOB = "TEST không gọi"
 LED_PIN = "0070"
 OUT_JSON = Path("/Users/vietmac/Documents/CODE/k/k5_ads/utm_e2e_result.json")
+FB_MOBILE_UA = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Mobile/21F79 [FBAN/FBIOS;FBAV/465.0.0.41.107]"
+)
 
 
 def led_req(path: str, method: str = "GET", body: dict | None = None) -> dict:
@@ -79,7 +84,7 @@ def clean_google_sheets_test_rows() -> dict:
     return cleaned
 
 
-async def run_e2e() -> dict:
+async def run_e2e(silent: bool = False) -> dict:
     from playwright.async_api import async_playwright
 
     # 1. HTTP 200 check
@@ -91,13 +96,34 @@ async def run_e2e() -> dict:
     api_status = 0
     page_errors: list[str] = []
     final_url = ""
+    mobile_ux = {}
 
     async with async_playwright() as p:
         br = await p.chromium.launch(headless=True)
-        ctx = await br.new_context()
+        ctx = await br.new_context(
+            viewport={"width": 390, "height": 844},
+            user_agent=FB_MOBILE_UA,
+            is_mobile=True,
+            has_touch=True,
+        )
         # Chặn Pixel Meta trong lúc test để không làm bẩn số liệu Purchase của chiến dịch
         await ctx.route("**/*fbevents.js*", lambda route: route.abort())
         await ctx.route("**/facebook.com/tr*", lambda route: route.abort())
+
+        if silent:
+            async def inject_silent_mode(route):
+                req = route.request
+                if req.method == "POST":
+                    try:
+                        payload = json.loads(req.post_data or "{}")
+                        payload["testMode"] = "silent_e2e"
+                        await route.continue_(post_data=json.dumps(payload, ensure_ascii=False))
+                        return
+                    except Exception:
+                        pass
+                await route.continue_()
+
+            await ctx.route("**/api/register*", inject_silent_mode)
 
         page = await ctx.new_page()
         page.on("pageerror", lambda err: page_errors.append(str(err)))
@@ -114,6 +140,25 @@ async def run_e2e() -> dict:
         page.on("response", on_response)
         await page.goto(TEST_URL, wait_until="networkidle", timeout=35000)
 
+        # Kiểm chứng Mobile UX: H1 khớp góc bài + bấm CTA đưa ô nhập vào ngay trong viewport
+        hero_cta = page.locator("#hero button", has_text="Giữ chỗ").first
+        await hero_cta.click()
+        await page.wait_for_timeout(1500)
+        mobile_ux = await page.evaluate("""() => {
+            const h1 = document.querySelector('h1')?.innerText?.trim() || '';
+            const form = document.querySelector('#dang-ky form').getBoundingClientRect();
+            const firstInput = document.querySelector('#dang-ky form input').getBoundingClientRect();
+            const sticky = document.querySelector('div.fixed.bottom-0');
+            return {
+                h1,
+                formTopInViewport: Math.round(form.top),
+                firstInputTopInViewport: Math.round(firstInput.top),
+                isFormVisibleInViewport: form.top < window.innerHeight && form.bottom > 0,
+                isInputVisibleInViewport: firstInput.top >= 0 && firstInput.top < window.innerHeight,
+                stickyHiddenOnForm: sticky ? sticky.className.includes('translate-y-full') : null,
+            };
+        }""")
+
         # Điền form K5 thật trên trang
         form = page.locator("#dang-ky form").first
         inputs = form.locator("input")
@@ -129,24 +174,25 @@ async def run_e2e() -> dict:
 
     await asyncio.sleep(1.5)
 
-    # 2. Kiểm tra LED có dòng mới mang TEST_K5_UTM
+    # 2. Kiểm tra LED có dòng mới mang K5_03_reel_san_co_50s
     led_search = led_req(f"contacts?search={TEST_PHONE}&limit=10")
     matched = [c for c in (led_search.get("contacts") or []) if TEST_PHONE in str(c.get("phone") or "")]
     led_row = matched[0] if matched else {}
     notes_str = str(led_row.get("notes") or "")
     has_utm_in_led = (
-        "utm_content=TEST_K5_UTM" in notes_str
+        "utm_content=K5_03_reel_san_co_50s" in notes_str
         and "utm_campaign=viet_chay_k5" in notes_str
         and "utm_source=fb_ads" in notes_str
     )
 
-    # 3. Đánh dấu test / dọn sạch trong LED (cả dòng TEST_PHONE vừa tạo lẫn dòng TEST 0999999999 cũ nếu còn ở stage new)
+    # 3. Đánh dấu test / dọn sạch trong LED (cả dòng TEST vừa tạo lẫn dòng TEST cũ còn sót ở stage new)
     archived_ids = []
-    for ph in (TEST_PHONE, "0999999999"):
-        sr = led_req(f"contacts?search={ph}&limit=10")
+    for kw in (TEST_PHONE, "0999999999", "TEST K5"):
+        sr = led_req(f"contacts?search={urllib.request.quote(kw)}&limit=15")
         for c in sr.get("contacts") or []:
             cid = c.get("id")
-            if cid and str(c.get("stage") or "") == "new" and "test" in str(c.get("name") or "").lower():
+            nm_low = str(c.get("name") or "").lower()
+            if cid and str(c.get("stage") or "") == "new" and "test" in nm_low and ("xoa" in nm_low or "xoá" in nm_low or "utm" in nm_low):
                 led_req(
                     f"contacts/{cid}/stage",
                     method="PUT",
@@ -168,8 +214,10 @@ async def run_e2e() -> dict:
 
     result = {
         "verified_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "silent_mode": silent,
         "home_http_status_before": home_status,
         "home_http_status_after": post_home_status,
+        "mobile_ux": mobile_ux,
         "register_api_status": api_status,
         "redirected_to_success": "/success" in final_url,
         "final_url": final_url,
@@ -193,5 +241,8 @@ async def run_e2e() -> dict:
 
 
 if __name__ == "__main__":
-    res = asyncio.run(run_e2e())
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--silent", action="store_true", help="Chạy kiểm chứng E2E 3 Sheets + LED ban đêm mà không gửi tin Telegram/Email")
+    args = ap.parse_args()
+    res = asyncio.run(run_e2e(silent=args.silent))
     print(json.dumps(res, ensure_ascii=False, indent=2))

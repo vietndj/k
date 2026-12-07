@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Tầng dữ liệu & khóa an toàn Meta + CRM LED cho bộ theo dõi quảng cáo K5."""
+"""Tầng dữ liệu Meta + Đối soát CRM LED 3 nguồn (chuẩn hóa cho K5 Report & Guardrail)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -10,30 +10,46 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+CONFIG_FILE = HERE / "k5_config.json"
 PYTHON_BIN = sys.executable or "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
 META_K5_SCRIPT = HERE / "meta_k5.py"
 TELE_LOC_SCRIPT = Path("/Users/vietmac/Documents/CODE/Quản gia/tele_loc.py")
 TELEGRAM_SCRIPT = Path("/Users/vietmac/Documents/CODE/Quản gia/telegram_notify.py")
 RUNTIME_IDS_FILE = Path("/Users/vietmac/Documents/CODE/meta-ads-manager/db/k5_runtime_ids.json")
 
-ACCOUNT_ID = "act_1165709932387415"
-K5_CAMPAIGN_ID = "120252834436340283"
-K5_MAIN_ADSET_ID = "120252874590030283"
-WRONG_PIXEL_ADSET_ID = "120252834512500283"
-CAMPAIGN_SPEND_CAP = 7_500_000
-TICKET_PRICE_VND = 5_000_000
-K5_START_DATE = dt.date(2026, 11, 27)
-K5_CLASS_DATE = dt.date(2026, 12, 20)
+VN_TZ = dt.timezone(dt.timedelta(hours=7))
 LED_PIN = os.environ.get("LED_PIN", "0070")
 
+
+def load_k5_config() -> dict:
+    if CONFIG_FILE.exists():
+        try:
+            return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {}
+
+
+_CFG = load_k5_config()
+ACCOUNT_ID = _CFG.get("account_id", "act_1165709932387415")
+K5_CAMPAIGN_ID = _CFG.get("campaign_id", "120252834436340283")
+K5_MAIN_ADSET_ID = _CFG.get("main_adset_id", "120252874590030283")
+WRONG_PIXEL_ADSET_ID = _CFG.get("wrong_pixel_adset_id", "120252834512500283")
+CAMPAIGN_SPEND_CAP = int(_CFG.get("campaign_spend_cap_vnd", 7_500_000))
+TICKET_PRICE_VND = int(_CFG.get("ticket_price_vnd", 5_000_000))
+K5_START_DATE = dt.date.fromisoformat(_CFG.get("campaign_launch_date", "2026-11-30"))
+K5_STOP_ADS_DATE = dt.date.fromisoformat(_CFG.get("ads_stop_target_date", "2026-12-18"))
+K5_CLASS_DATE = dt.date.fromisoformat(_CFG.get("class_date", "2026-12-20"))
+
 SHORT_AD_LABELS = {
-    "K5_01_vid07_thue_ngoai": "Video 07",
-    "K5_02_vid05_bat_may_do": "Video 05",
-    "K5_03_reel_san_co_50s": "Reel 50s",
+    "K5_01_vid07_thue_ngoai": "Video 07 (Thuê ngoài)",
+    "K5_02_vid05_bat_may_do": "Video 05 (Bật máy đơ)",
+    "K5_03_reel_san_co_50s": "Reel 50s (Sân cỏ)",
 }
 
 
@@ -46,12 +62,31 @@ def short_ad_label(ad_name: str) -> str:
     return s[:22] if s else (ad_name or "Bài QC")
 
 
-def record_machine_issue(desc: str, key: str = "k5_guardrail") -> None:
-    if TELE_LOC_SCRIPT.exists():
-        subprocess.run(
-            [PYTHON_BIN, str(TELE_LOC_SCRIPT), "ghi", key, desc[:550], "k5_guardrail.py"],
-            capture_output=True, text=True, timeout=30, check=False,
-        )
+def is_image_ad(ad_name: str, creative: dict | None = None) -> bool:
+    if (ad_name or "").startswith("K5_IMG_"):
+        return True
+    story = ((creative or {}).get("object_story_spec") or {})
+    if story.get("video_data"):
+        return False
+    if story.get("link_data") or story.get("photo_data"):
+        return True
+    return False
+
+
+def probe_k5_landing_health() -> dict:
+    hdrs = {"User-Agent": "FEDU-K5Report/2.0"}
+    out = {"ok": False, "home_status": 0, "api_status": 0, "api_healthy": False, "error": ""}
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://offline.fedu.vn/", headers=hdrs), timeout=12) as r_h:
+            out["home_status"] = r_h.status
+        with urllib.request.urlopen(urllib.request.Request("https://offline.fedu.vn/api/register", headers=hdrs), timeout=12) as r_a:
+            out["api_status"] = r_a.status
+            j = json.loads(r_a.read().decode("utf-8"))
+            out["api_healthy"] = (j.get("status") == "healthy")
+        out["ok"] = (out["home_status"] == 200 and out["api_status"] == 200 and out["api_healthy"])
+    except Exception as e:
+        out["error"] = str(e)[:180]
+    return out
 
 
 def extract_action(actions: list | None, action_types: tuple[str, ...]) -> int:
@@ -79,11 +114,14 @@ def parse_insight_row(r: dict) -> dict:
         except (ValueError, TypeError):
             ctr = 0.0
     actions = r.get("actions") or []
-    v3s = extract_action(actions, ("video_view",))
-    if v3s == 0:
-        v3s = extract_action(r.get("video_play_actions") or [], ("video_view",))
+    v3s = extract_action(actions, ("video_view",)) or extract_action(r.get("video_play_actions") or [], ("video_view",))
     hook_pct = round(v3s / impr * 100.0, 1) if impr > 0 else 0.0
-    pixel_forms = extract_action(actions, ("offsite_conversion.fb_pixel_purchase", "omni_purchase", "purchase"))
+    px_purchase = extract_action(actions, ("offsite_conversion.fb_pixel_purchase", "omni_purchase", "purchase"))
+    px_lead = extract_action(
+        actions,
+        ("offsite_conversion.fb_pixel_lead", "omni_complete_registration", "offsite_conversion.fb_pixel_complete_registration", "lead"),
+    )
+    pixel_forms = max(px_purchase, px_lead)
     page_messages = extract_action(
         actions,
         ("onsite_conversion.messaging_conversation_started_7d", "onsite_conversion.total_messaging_connection"),
@@ -100,16 +138,26 @@ def parse_insight_row(r: dict) -> dict:
         "views_3s": v3s,
         "hook_pct": hook_pct,
         "pixel_forms": pixel_forms,
+        "pixel_purchase": px_purchase,
+        "pixel_lead": px_lead,
         "page_messages": page_messages,
         "lpv": lpv,
         "frequency": freq,
     }
 
 
-def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 120) -> dict:
-    import time
+class MetaFetchError(RuntimeError):
+    def __init__(self, message: str, is_network_disconnect: bool = False, is_cookie_expired: bool = False):
+        super().__init__(message)
+        self.is_network_disconnect = is_network_disconnect
+        self.is_cookie_expired = is_cookie_expired
+
+
+def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 120, retries: int = 3, retry_sleep: int = 20) -> dict:
     last_err = ""
-    for attempt in range(2):
+    net_disc = False
+    cookie_exp = False
+    for attempt in range(max(1, retries)):
         with tempfile.TemporaryDirectory(prefix="k5_meta_") as td:
             in_p = Path(td) / "eps.json"
             out_p = Path(td) / "res.json"
@@ -120,29 +168,32 @@ def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 120) -> dict:
             )
             stdout_s = (proc.stdout or "").strip()
             stderr_s = (proc.stderr or "").strip()
+            combined = f"{stdout_s}\n{stderr_s}"
             if "no_token" not in stdout_s and out_p.exists():
                 data = json.loads(out_p.read_text(encoding="utf-8"))
                 api_err = None
                 for k, val in data.items():
                     if isinstance(val, dict) and "error" in val:
-                        api_err = f"Meta API lỗi ở '{k}': {json.dumps(val['error'], ensure_ascii=False)[:260]}"
+                        api_err = f"Meta API lỗi ở '{k}': {json.dumps(val['error'], ensure_ascii=False)[:240]}"
                         break
                 if not api_err:
                     return data
                 last_err = api_err
             else:
-                last_err = f"Cookie Meta hết hạn hoặc timeout tải Ads Manager (rc={proc.returncode}, out={stdout_s[-160:]}, err={stderr_s[-260:]})"
-        if attempt == 0:
-            time.sleep(3)
-    raise RuntimeError(last_err)
+                net_disc = any(x in combined for x in ("ERR_INTERNET_DISCONNECTED", "ERR_NAME_NOT_RESOLVED", "ERR_NETWORK_CHANGED", "ERR_TIMED_OUT"))
+                cookie_exp = ("no_token" in stdout_s or "login_redirect" in combined or "checkpoint" in combined) and not net_disc
+                last_err = f"Lỗi lấy Meta (lần {attempt + 1}/{retries}): out={stdout_s[-140:]} err={stderr_s[-220:]}"
+        if attempt < retries - 1:
+            time.sleep(retry_sleep)
+    raise MetaFetchError(last_err, is_network_disconnect=net_disc, is_cookie_expired=cookie_exp)
 
 
 def quick_check_campaign() -> dict:
-    res = run_meta_multi({"campaign": f"{K5_CAMPAIGN_ID}?fields=id,name,status,effective_status,spend_cap"}, timeout_sec=90)
+    res = run_meta_multi({"campaign": f"{K5_CAMPAIGN_ID}?fields=id,name,status,effective_status,spend_cap"}, timeout_sec=90, retries=2, retry_sleep=10)
     return res.get("campaign") or {}
 
 
-def fetch_meta_bundle() -> dict:
+def fetch_meta_bundle(retries: int = 3, retry_sleep: int = 20) -> dict:
     ins_f = "ad_id,ad_name,adset_id,adset_name,spend,impressions,reach,frequency,inline_link_click_ctr,outbound_clicks_ctr,actions,video_play_actions"
     eps = {
         "account": f"{ACCOUNT_ID}?fields=name,account_status,disable_reason,balance,amount_spent,spend_cap,funding_source_details",
@@ -151,11 +202,12 @@ def fetch_meta_bundle() -> dict:
         "ads": f"{K5_CAMPAIGN_ID}/ads?fields=id,name,status,effective_status,configured_status,adset_id,created_time,updated_time,issues_info,ad_review_feedback,creative{{id,name,title,body,url_tags,object_story_spec}}&limit=50",
         "ins_lifetime": f"{K5_CAMPAIGN_ID}/insights?level=ad&date_preset=maximum&limit=100&fields={ins_f}",
         "ins_today": f"{K5_CAMPAIGN_ID}/insights?level=ad&date_preset=today&limit=100&fields={ins_f}",
-        "ins_7d": f"{K5_CAMPAIGN_ID}/insights?level=ad&date_preset=last_7d&limit=100&fields=ad_id,ad_name,adset_id,spend,impressions,reach,frequency,actions",
+        "ins_7d": f"{K5_CAMPAIGN_ID}/insights?level=ad&date_preset=last_7d&limit=100&fields={ins_f}",
         "camp_lifetime": f"{K5_CAMPAIGN_ID}/insights?date_preset=maximum&fields=spend,impressions,reach,actions",
         "camp_today": f"{K5_CAMPAIGN_ID}/insights?date_preset=today&fields=spend,impressions,reach,actions",
+        "camp_7d": f"{K5_CAMPAIGN_ID}/insights?date_preset=last_7d&fields=spend,impressions,reach,actions",
     }
-    return run_meta_multi(eps)
+    return run_meta_multi(eps, retries=retries, retry_sleep=retry_sleep)
 
 
 def _parse_json_safe(raw, default):
@@ -169,21 +221,53 @@ def _parse_json_safe(raw, default):
         return default
 
 
-def _is_test_contact(c: dict, notes_text: str) -> bool:
-    name_low = str(c.get("name") or "").lower()
-    ind_low = str(c.get("industry") or "").lower()
-    phone = str(c.get("phone") or "").strip()
+def normalize_phone(raw_phone: str) -> str:
+    raw = str(raw_phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("84") and len(digits) in (11, 12):
+        digits = "0" + digits[2:]
+    if len(digits) >= 9:
+        return digits
+    return raw.upper()
+
+
+def parse_vn_dt(ts_str: str | None) -> dt.datetime | None:
+    if not ts_str:
+        return None
+    s = str(ts_str).strip().replace("Z", "+00:00")
+    try:
+        d = dt.datetime.fromisoformat(s)
+        if d.tzinfo is None:
+            return d.replace(tzinfo=VN_TZ)
+        return d.astimezone(VN_TZ)
+    except Exception:
+        try:
+            return dt.datetime.strptime(s[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=VN_TZ)
+        except Exception:
+            return None
+
+
+def _vnd(x) -> int:
+    if isinstance(x, (int, float)):
+        return max(0, int(x))
+    try:
+        return max(0, int(float(x)))
+    except (TypeError, ValueError):
+        s = re.sub(r"\D", "", str(x or ""))
+        return int(s) if s else 0
+
+
+def _is_test_contact(c: dict, notes_text: str, tags_text: str) -> bool:
     stage = str(c.get("stage") or "").lower()
-    tags_raw = str(c.get("tags") or "").lower()
-    if stage in ("archived_test", "unqualified", "archived_unqualified"):
+    if stage in ("archived_test", "archived_unqualified"):
         return True
-    if "test_xoá" in tags_raw or "test_xoa" in tags_raw or "🧪 test" in tags_raw:
+    phone = normalize_phone(c.get("phone") or "")
+    if phone in ("0999999999", "0999999555", "0900000000", "0900000999", "0900000123") or phone.startswith("0900000") or phone.startswith("0999999"):
         return True
-    if phone in ("0999999999", "0999999555", "0900000000"):
+    main_blob = f"{c.get('name') or ''} | {c.get('industry') or ''} | {tags_text}"
+    if re.search(r"(?i)\btest\b|test_x[oó][aá]|🧪\s*test|sẽ\s*x[oó]a|x[oó]a\s*ngay|không\s*gọi", main_blob):
         return True
-    if "test" in name_low and ("xoa" in name_low or "xoá" in name_low or "utm" in name_low or "nhà máy" in name_low or "kiem tra" in name_low):
-        return True
-    if "test" in ind_low and ("khong goi" in ind_low or "không gọi" in ind_low):
+    if re.search(r"(?i)test_x[oó][aá]|🧪\s*test", notes_text or ""):
         return True
     return False
 
@@ -193,185 +277,285 @@ def _extract_utm_field(blob: str, field: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-def fetch_led_k5_crm() -> dict:
+def _canonical_person_name(name: str) -> str:
+    s = (name or "").lower().strip()
+    s = re.sub(r"^(offline\s*\d+\s*-\s*|k\d+\s*-\s*|ts\.?bs\.?\s*|bs\.?\s*|ds\.?\s*|chị\s+|anh\s+)+", "", s)
+    s = re.sub(r"\(.*?\)", "", s)
+    s = re.sub(r"\s+", " ", s).strip(" -·")
+    # Chuẩn hóa y/i cuối cho Thân Văn Sỹ / Sĩ
+    s = re.sub(r"\bsỹ\b", "si", s)
+    s = re.sub(r"\bsĩ\b", "si", s)
+    return s
+
+
+def _extract_industry_and_obstacle(c: dict, notes_list: list) -> tuple[str, str]:
+    ind = str(c.get("industry") or "").strip()
+    clean_ind = ind if (ind and ind.lower() not in ("chưa điền", "không rõ", "none", "null")) else ""
+    obstacle = ""
+    for n in notes_list:
+        if not isinstance(n, dict):
+            continue
+        txt = str(n.get("text") or "").strip()
+        if not clean_ind:
+            m_bio = re.search(r"Zalo Bio:\s*([^|\n]+)", txt)
+            if m_bio and m_bio.group(1).strip():
+                clean_ind = f"Zalo: {m_bio.group(1).strip()[:55]}"
+        if n.get("source") == "landing_register" and not obstacle:
+            cleaned = re.sub(r"\[UTM:.*?\]", "", txt).strip(" |")
+            if cleaned and cleaned.lower() not in ("chưa điền", "none"):
+                obstacle = cleaned[:75]
+    return (clean_ind or "Chưa rõ ngành"), obstacle
+
+
+def _extract_call_timing(c: dict, notes_list: list, ov: dict, created_dt: dt.datetime | None, now_vn: dt.datetime, sla_min: int = 60) -> dict:
+    stage = str(c.get("stage") or "new").strip().lower()
+    call_times: list[dt.datetime] = []
+    has_real_call_note = False
+    for n in notes_list:
+        if not isinstance(n, dict):
+            continue
+        nsrc = str(n.get("source") or "").lower()
+        ntxt = str(n.get("text") or "")
+        if nsrc in ("call", "telesale", "zalo_personal"):
+            if "đổi tên & cập nhật danh bạ" in ntxt.lower() and "đã gọi" not in ntxt.lower():
+                continue
+            has_real_call_note = True
+            ndt = parse_vn_dt(n.get("timestamp"))
+            if ndt and (not created_dt or ndt >= created_dt - dt.timedelta(minutes=5)):
+                call_times.append(ndt)
+
+    ov_name_called = "đã gọi" in str(ov.get("name") or "").lower()
+    is_called = stage in ("contacted", "negotiating", "enrolled", "unqualified") or has_real_call_note or ov_name_called
+    first_call_dt = min(call_times) if call_times else None
+    call_delay_min = round((first_call_dt - created_dt).total_seconds() / 60.0, 1) if (first_call_dt and created_dt) else None
+
+    wait_min = round(max(0.0, (now_vn - created_dt).total_seconds() / 60.0), 1) if (created_dt and not is_called) else 0.0
+    wait_hours = round(wait_min / 60.0, 1)
+    is_overnight = bool(created_dt and (created_dt.hour >= 21 or created_dt.hour < 8))
+    sla_breached = False
+    if not is_called and created_dt:
+        if is_overnight:
+            deadline = created_dt.replace(hour=9, minute=30, second=0, microsecond=0)
+            if created_dt.hour >= 21:
+                deadline += dt.timedelta(days=1)
+            sla_breached = now_vn > deadline
+        else:
+            sla_breached = wait_min > sla_min
+
+    return {
+        "is_called": is_called,
+        "first_call_at": first_call_dt.isoformat(timespec="minutes") if first_call_dt else None,
+        "call_delay_minutes": call_delay_min,
+        "wait_minutes": wait_min,
+        "wait_hours": wait_hours,
+        "is_overnight": is_overnight,
+        "sla_breached": sla_breached,
+    }
+
+
+def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
+    cfg = cfg or load_k5_config()
+    launch_iso = cfg.get("campaign_launch_date", "2026-11-30")
+    sla_min = int(cfg.get("call_sla_minutes", 60))
+    now_vn = dt.datetime.now(VN_TZ)
+    today_iso = now_vn.date().isoformat()
+    week_ago_iso = (now_vn.date() - dt.timedelta(days=7)).isoformat()
+
     req = urllib.request.Request(
         "https://led.fedu.vn/api/contacts?limit=800",
-        headers={"X-LED-PIN": LED_PIN, "User-Agent": "FEDU-K5Guardrail/1.0"},
+        headers={"X-LED-PIN": LED_PIN, "User-Agent": "FEDU-K5Report/2.0"},
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-    contacts = payload.get("contacts") or []
+        contacts = (json.loads(resp.read().decode("utf-8")) or {}).get("contacts") or []
 
-    today_iso = dt.date.today().isoformat()
-    week_ago_iso = (dt.date.today() - dt.timedelta(days=7)).isoformat()
-    by_utm: dict[str, dict] = {}
-    holds_today = holds_7d = holds_total = 0
-    called_today = called_total = 0
-    paid_today = paid_7d = paid_total = 0
-    paid_value_total = 0
-    paid_contacts: list[dict] = []
+    def _sort_priority(c: dict) -> tuple:
+        ov = _parse_json_safe(c.get("radar_override"), {})
+        paid = _vnd((ov if isinstance(ov, dict) else {}).get("tuition_paid"))
+        st = str(c.get("stage") or "").lower()
+        return (1 if st == "enrolled" else 0, paid, str(c.get("created_at") or ""))
+
+    contacts_sorted = sorted(contacts, key=_sort_priority, reverse=True)
     seen_phones: set[str] = set()
+    seen_org_names: set[str] = set()
 
-    for c in contacts:
+    groups: dict[str, list[dict]] = {"ads_utm": [], "form_no_utm": [], "page_after_camp": [], "organic_carryover": []}
+    by_utm: dict[str, dict] = {}
+
+    for c in contacts_sorted:
         notes_list = _parse_json_safe(c.get("notes"), [])
+        if not isinstance(notes_list, list):
+            notes_list = []
         notes_blob = " | ".join(str(n.get("text") or "") for n in notes_list if isinstance(n, dict))
         tags_blob = str(c.get("tags") or "")
+        if _is_test_contact(c, notes_blob, tags_blob):
+            continue
+        if re.search(r"(?i)tránh cộng trùng doanh thu|đã nối sang.*sđt thật", notes_blob):
+            continue
+
         ov = _parse_json_safe(c.get("radar_override"), {})
         if not isinstance(ov, dict):
             ov = {}
+        if ov.get("merged_into"):
+            continue
         full_blob = f"{notes_blob} | {tags_blob} | {json.dumps(ov, ensure_ascii=False)}"
-
-        if _is_test_contact(c, notes_blob):
-            continue
-
-        phone = re.sub(r"\D", "", str(c.get("phone") or ""))
-        if phone and phone in seen_phones:
-            continue
 
         cls = str(c.get("class_name") or "").strip()
         course_code = str(ov.get("course_code") or "").strip()
-        created_date = str(c.get("created_at") or "")[:10]
-        updated_date = str(c.get("updated_at") or "")[:10]
+        created_raw = str(c.get("created_at") or "")
+        created_date = created_raw[:10]
         src = str(c.get("source") or "").strip()
 
         utm_content = str(c.get("utm_content") or ov.get("utm_content") or _extract_utm_field(full_blob, "utm_content")).strip()
         utm_campaign = str(c.get("utm_campaign") or ov.get("utm_campaign") or _extract_utm_field(full_blob, "utm_campaign")).strip()
         utm_source = str(c.get("utm_source") or ov.get("utm_source") or _extract_utm_field(full_blob, "utm_source")).strip()
 
-        is_k5 = (
-            cls == "Offline 5"
-            or course_code == "OFF-K5"
-            or utm_campaign == "viet_chay_k5"
-            or utm_content.startswith("K5_")
-            or (src == "offline.fedu.vn" and created_date >= K5_START_DATE.isoformat() and cls in ("", "Offline 5"))
+        is_ads_utm = created_date >= launch_iso and (
+            utm_campaign == "viet_chay_k5" or utm_content.startswith("K5_") or utm_source == "fb_ads"
         )
-        if not is_k5:
+        is_form_no_utm = (not is_ads_utm) and created_date >= launch_iso and src == "offline.fedu.vn" and ("Offline 4" not in cls)
+        is_page_after_camp = (
+            (not is_ads_utm) and (not is_form_no_utm)
+            and (ov.get("source_group_hint") == "page_after_camp" or (created_date >= "2026-12-01" and src == "facebook" and str(c.get("phone") or "").strip() and not str(c.get("phone") or "").startswith("FB_")))
+        )
+        is_org_k5 = (not is_ads_utm) and (not is_form_no_utm) and (not is_page_after_camp) and ("Offline 5" in cls or course_code == "OFF-K5")
+        if not (is_ads_utm or is_form_no_utm or is_page_after_camp or is_org_k5):
             continue
-        if phone:
-            seen_phones.add(phone)
 
+        p_key = normalize_phone(c.get("phone") or "") or f"ID_{c.get('id')}"
+        if p_key in seen_phones:
+            continue
+        cname_key = _canonical_person_name(c.get("name") or "")
+        if is_org_k5 and cname_key and len(cname_key) >= 5 and cname_key in seen_org_names:
+            continue
+        seen_phones.add(p_key)
+        if is_org_k5 and cname_key:
+            seen_org_names.add(cname_key)
+
+        created_dt = parse_vn_dt(created_raw)
+        call_info = _extract_call_timing(c, notes_list, ov, created_dt, now_vn, sla_min=sla_min)
+        actual_paid = _vnd(ov.get("tuition_paid") or ov.get("tuition_paid_vnd"))
+        refunded = _vnd(ov.get("tuition_refunded"))
+        net_paid = max(0, actual_paid - refunded)
+        tuition_status = str(ov.get("tuition_status") or "").lower().strip()
         stage = str(c.get("stage") or "new").strip().lower()
-        has_call_note = any(
-            isinstance(n, dict) and str(n.get("source") or "").lower() in ("call", "telesale", "zalo_personal")
-            for n in notes_list
+        refund_flag = (
+            tuition_status in ("refunded", "refund", "full_refund", "hoan_tien", "cancelled")
+            or stage in ("refunded", "cancelled", "dropped")
         )
-        is_called = stage in ("contacted", "negotiating", "enrolled") or has_call_note or ("đã gọi" in str(ov.get("name") or "").lower())
+        committed = stage == "enrolled" and tuition_status in ("deposit", "paid", "paid_full", "full")
+        is_paid = (not refund_flag) and (net_paid > 0 or (committed and actual_paid == 0 and refunded == 0))
+        ind_clean, obstacle = _extract_industry_and_obstacle(c, notes_list)
 
-        tuition_paid = int(ov.get("tuition_paid") or ov.get("tuition_paid_vnd") or 0)
-        tuition_total = int(ov.get("tuition_total") or ov.get("tuition_price_vnd") or TICKET_PRICE_VND)
-        tuition_status = str(ov.get("tuition_status") or "").lower()
-        has_deposit_note = bool(re.search(r"(?i)(?<!chưa\s)(?<!không\s)(đã\s+cọc|đã\s+chuyển\s+khoản|sepay-)", notes_blob))
-        is_paid = (stage == "enrolled") or (tuition_paid > 0) or (tuition_status in ("deposit", "paid", "full")) or has_deposit_note
+        # Kiểm tra contacted nhưng thiếu kết quả (cờ outcome_missing hoặc contacted > 24h chưa có ghi chú kết quả thật)
+        outcome_missing = bool(ov.get("outcome_missing"))
+        if stage == "contacted" and not outcome_missing and created_dt and (now_vn - created_dt).total_seconds() > 86400:
+            has_substantive_note = any(
+                isinstance(n, dict) and n.get("source") in ("telesale", "call", "zalo_personal")
+                and len(str(n.get("text") or "")) > 60 and "chưa có ghi chú kết quả" not in str(n.get("text") or "").lower()
+                for n in notes_list
+            )
+            if not has_substantive_note:
+                outcome_missing = True
 
-        holds_total += 1
-        if created_date == today_iso:
-            holds_today += 1
-        if created_date >= week_ago_iso:
-            holds_7d += 1
-        if is_called:
-            called_total += 1
-            if created_date == today_iso or updated_date == today_iso:
-                called_today += 1
-        if is_paid:
-            paid_total += 1
-            fin_date = str(ov.get("finance_updated_at") or updated_date)[:10]
-            if fin_date == today_iso or created_date == today_iso:
-                paid_today += 1
-            if fin_date >= week_ago_iso or created_date >= week_ago_iso:
-                paid_7d += 1
-            seat_val = tuition_paid if tuition_paid >= 4_000_000 else (tuition_total or TICKET_PRICE_VND)
-            paid_value_total += seat_val
-            paid_contacts.append({
-                "id": c.get("id"),
-                "name": c.get("name") or phone,
-                "phone": phone,
-                "utm_content": utm_content,
-                "tuition_paid": tuition_paid,
-                "seat_value": seat_val,
-                "tuition_status": tuition_status or ("paid" if tuition_paid >= 4_000_000 else "deposit"),
-            })
-
-        if utm_content:
-            b = by_utm.setdefault(utm_content, {"holds": 0, "called": 0, "paid": 0, "paid_names": []})
+        bucket = (
+            "ads_utm" if is_ads_utm else
+            ("form_no_utm" if is_form_no_utm else
+             ("page_after_camp" if is_page_after_camp else "organic_carryover"))
+        )
+        item = {
+            "id": c.get("id"),
+            "name": str(c.get("name") or p_key).strip(),
+            "phone": p_key if p_key.startswith("0") else str(c.get("phone") or ""),
+            "industry": ind_clean,
+            "form_obstacle": obstacle,
+            "stage": stage,
+            "source": src,
+            "class_name": cls,
+            "is_carryover_k4": ("chuyển từ k4" in cls.lower() or "chuyển từ k4" in tags_blob.lower()),
+            "created_at": created_dt.isoformat(timespec="minutes") if created_dt else created_raw[:16],
+            "created_date": created_date,
+            "created_hm": created_dt.strftime("%H:%M %d/%m") if created_dt else created_raw[:16],
+            "utm_source": utm_source,
+            "utm_campaign": utm_campaign,
+            "utm_content": utm_content,
+            "ad_label": short_ad_label(utm_content) if utm_content else ("Form thiếu UTM" if is_form_no_utm else ("Page sau camp" if is_page_after_camp else "Kênh riêng")),
+            "actual_paid_vnd": actual_paid,
+            "refunded_vnd": refunded,
+            "net_after_refund_vnd": max(0, actual_paid - refunded),
+            "is_paid": is_paid,
+            "tuition_status": tuition_status,
+            "outcome_missing": outcome_missing,
+            "bucket": bucket,
+            **call_info,
+        }
+        groups[bucket].append(item)
+        if utm_content and is_ads_utm:
+            b = by_utm.setdefault(utm_content, {"holds": 0, "holds_today": 0, "called": 0, "unqualified": 0, "negotiating": 0, "paid": 0, "paid_vnd": 0, "paid_names": []})
             b["holds"] += 1
-            if is_called:
+            if created_date == today_iso:
+                b["holds_today"] += 1
+            if item["is_called"]:
                 b["called"] += 1
+            if stage == "unqualified":
+                b["unqualified"] += 1
+            if stage in ("negotiating", "enrolled"):
+                b["negotiating"] += 1
             if is_paid:
                 b["paid"] += 1
-                b["paid_names"].append(str(c.get("name") or phone))
+                b["paid_vnd"] += net_paid
+                b["paid_names"].append(item["name"])
 
-    return {
-        "holds_today": holds_today,
-        "holds_7d": holds_7d,
-        "holds_total": holds_total,
-        "called_today": called_today,
-        "called_total": called_total,
-        "paid_today": paid_today,
-        "paid_7d": paid_7d,
-        "paid_total": paid_total,
-        "paid_value_total": paid_value_total,
-        "paid_contacts": paid_contacts,
-        "by_utm": by_utm,
-    }
+    for k in groups:
+        groups[k].sort(key=lambda x: x["created_at"], reverse=True)
 
-
-def fresh_check_and_pause_ad(ad_id: str, adset_id: str, dry_run: bool = False) -> dict:
-    """Fresh-check trực tiếp Meta + LED ngay trước khi tắt bài (chống tắt nhầm & không tắt bài ACTIVE cuối cùng)."""
-    ins_f = "ad_id,ad_name,spend,impressions,inline_link_click_ctr,outbound_clicks_ctr,actions,video_play_actions"
-    fresh_meta = run_meta_multi({
-        "ad": f"{ad_id}?fields=id,name,status,effective_status,campaign_id,adset_id",
-        "siblings": f"{adset_id}/ads?fields=id,name,status,effective_status&limit=30",
-        "ins": f"{ad_id}/insights?date_preset=maximum&fields={ins_f}",
-    })
-    ad_obj = fresh_meta.get("ad") or {}
-    camp_id = str(ad_obj.get("campaign_id") or "")
-    real_adset_id = str(ad_obj.get("adset_id") or adset_id)
-    ad_name = str(ad_obj.get("name") or ad_id)
-    if camp_id != K5_CAMPAIGN_ID or real_adset_id == WRONG_PIXEL_ADSET_ID:
-        return {"ok": False, "aborted": "wrong_campaign_or_adset", "campaign_id": camp_id, "adset_id": real_adset_id}
-    if ad_obj.get("effective_status") != "ACTIVE":
-        return {"ok": False, "aborted": "not_active", "effective_status": ad_obj.get("effective_status")}
-
-    sibs = (fresh_meta.get("siblings") or {}).get("data") or []
-    other_active = [s for s in sibs if str(s.get("id")) != str(ad_id) and s.get("effective_status") in ("ACTIVE", "IN_PROCESS")]
-    if not other_active:
-        return {"ok": False, "blocked_last_active": True, "ad_id": ad_id, "ad_name": ad_name}
-
-    ins_rows = (fresh_meta.get("ins") or {}).get("data") or []
-    m = parse_insight_row(ins_rows[0]) if ins_rows else {}
-    fresh_crm = fetch_led_k5_crm()
-    crm_b = fresh_crm["by_utm"].get(ad_name) or {}
-
-    sp = int(m.get("spend") or 0)
-    px_forms = int(m.get("pixel_forms") or 0)
-    msgs = int(m.get("page_messages") or 0)
-    hook = float(m.get("hook_pct") or 0.0)
-    crm_holds = int(crm_b.get("holds") or 0)
-    crm_paid = int(crm_b.get("paid") or 0)
-    forms = max(px_forms, crm_holds)
-
-    still_bad = (sp >= 500_000 and forms == 0 and msgs == 0 and hook < 15.0 and crm_paid == 0)
-    if not still_bad:
+    def _summarize(items: list[dict]) -> dict:
         return {
-            "ok": False,
-            "aborted": "fresh_check_changed",
-            "fresh_metrics": {"spend": sp, "forms": forms, "messages": msgs, "hook_pct": hook, "crm_paid": crm_paid},
+            "total": len(items),
+            "today": sum(1 for x in items if x["created_date"] == today_iso),
+            "last_7d": sum(1 for x in items if x["created_date"] >= week_ago_iso),
+            "called": sum(1 for x in items if x["is_called"]),
+            "uncalled": sum(1 for x in items if not x["is_called"]),
+            "unqualified_count": sum(1 for x in items if x["stage"] == "unqualified"),
+            "negotiating_count": sum(1 for x in items if x["stage"] == "negotiating"),
+            "paid_count": sum(1 for x in items if x["is_paid"]),
+            "paid_today": sum(1 for x in items if x["is_paid"] and x["created_date"] == today_iso),
+            "actual_paid_vnd": sum(x["actual_paid_vnd"] for x in items),
+            "refunded_vnd": sum(x["refunded_vnd"] for x in items),
+            "net_after_refund_vnd": sum(x["net_after_refund_vnd"] for x in items),
         }
 
-    if not dry_run:
-        proc = subprocess.run(
-            [PYTHON_BIN, str(META_K5_SCRIPT), "call", "POST", str(ad_id), json.dumps({"status": "PAUSED"})],
-            capture_output=True, text=True, timeout=90, check=False,
-        )
-        out_j = _parse_json_safe(proc.stdout, {})
-        if not out_j.get("success") and "error" in out_j:
-            raise RuntimeError(f"POST PAUSED thất bại cho {ad_id}: {proc.stdout[:240]}")
+    s_ads = _summarize(groups["ads_utm"])
+    s_no_utm = _summarize(groups["form_no_utm"])
+    s_page = _summarize(groups["page_after_camp"])
+    s_org = _summarize(groups["organic_carryover"])
+    ads_leads_all = groups["ads_utm"] + groups["form_no_utm"]
+    uncalled_ads = sorted([x for x in ads_leads_all if not x["is_called"]], key=lambda x: x["wait_minutes"], reverse=True)
+    outcome_missing_leads = [x for x in (ads_leads_all + groups["page_after_camp"]) if x.get("outcome_missing")]
+    hot_closing_leads = [x for g in ("ads_utm", "form_no_utm", "page_after_camp", "organic_carryover") for x in groups[g] if x["stage"] == "negotiating"]
+    delays = [x["call_delay_minutes"] for x in ads_leads_all if x["call_delay_minutes"] is not None]
 
     return {
-        "ok": True,
-        "ad_id": ad_id,
-        "ad_name": ad_name,
-        "adset_id": real_adset_id,
-        "fresh_metrics": {"spend": sp, "forms": forms, "messages": msgs, "hook_pct": hook, "crm_paid": crm_paid},
-        "dry_run": dry_run,
+        "fetched_at": now_vn.isoformat(timespec="seconds"),
+        "today_iso": today_iso,
+        "groups": groups,
+        "summary": {
+            "ads_utm": s_ads,
+            "form_no_utm": s_no_utm,
+            "page_after_camp": s_page,
+            "organic_carryover": s_org,
+            "total_enrolled_k5": s_ads["paid_count"] + s_no_utm["paid_count"] + s_page["paid_count"] + s_org["paid_count"],
+            "total_negotiating_k5": len(hot_closing_leads),
+            "total_actual_paid_vnd": s_ads["actual_paid_vnd"] + s_no_utm["actual_paid_vnd"] + s_page["actual_paid_vnd"] + s_org["actual_paid_vnd"],
+            "total_refunded_vnd": s_ads["refunded_vnd"] + s_no_utm["refunded_vnd"] + s_page["refunded_vnd"] + s_org["refunded_vnd"],
+            "total_net_after_refund_vnd": s_ads["net_after_refund_vnd"] + s_no_utm["net_after_refund_vnd"] + s_page["net_after_refund_vnd"] + s_org["net_after_refund_vnd"],
+            "uncalled_ads_count": len(uncalled_ads),
+            "outcome_missing_count": len(outcome_missing_leads),
+            "max_wait_hours": max((x["wait_hours"] for x in uncalled_ads), default=0.0),
+            "sla_breached_count": sum(1 for x in uncalled_ads if x["sla_breached"]),
+            "avg_call_delay_minutes": round(sum(delays) / len(delays), 1) if delays else None,
+        },
+        "uncalled_ads_leads": uncalled_ads,
+        "outcome_missing_leads": outcome_missing_leads,
+        "hot_closing_leads": hot_closing_leads,
+        "by_utm": by_utm,
     }

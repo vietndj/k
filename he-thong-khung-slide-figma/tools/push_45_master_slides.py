@@ -179,28 +179,22 @@ def main():
     }
     """
 
-    eval_p = Path("/tmp/eval_result.json")
-    if eval_p.exists():
-        eval_p.unlink()
-
+    tok = (Path.home() / ".cache/figma_bridge.token").read_text("utf-8").strip()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     req = urllib.request.Request(
-        f"{SERVER_URL}/api/command",
-        data=json.dumps({"action": "EVAL", "code": runner_js, "images": img_map}).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        f"{SERVER_URL}/api/rpc",
+        data=json.dumps({"action": "EVAL", "code": runner_js, "images": img_map, "timeout": 60}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-Bridge-Token": tok},
     )
-    resp = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))
-    print("[+] Dispatched 45 Master Slides to Figma:", resp.get("status"), "clients:", resp.get("sent_to_clients"))
-
-    for _ in range(180):
-        time.sleep(0.3)
-        if eval_p.exists():
-            res = json.loads(eval_p.read_text("utf-8")).get("result", {})
-            smap = res.pop("sampleMap", {}) or {}
-            for k, b64 in smap.items():
-                (OUT_SHOTS / f"{k}.jpg").write_bytes(base64.b64decode(b64))
-            print(json.dumps(res, ensure_ascii=False, indent=2))
-            return
-    raise SystemExit("Timeout waiting for Figma 45-slide build")
+    raw = json.loads(opener.open(req, timeout=65).read().decode("utf-8"))
+    if not raw.get("ok"):
+        raise SystemExit(f"Figma RPC Error: {raw.get('error')}\n{raw.get('stack', '')}")
+    res = raw.get("result") or {}
+    smap = res.pop("sampleMap", {}) or {}
+    for k, b64 in smap.items():
+        (OUT_SHOTS / f"{k}.jpg").write_bytes(base64.b64decode(b64))
+    print(f"[+] RPC v4.0 completed in {raw.get('rtt_ms')} ms (plugin: {raw.get('plugin_ms')} ms)")
+    print(json.dumps(res, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

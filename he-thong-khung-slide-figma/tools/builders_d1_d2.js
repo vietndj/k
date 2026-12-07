@@ -82,7 +82,7 @@ function build_S03(sl) {
     const top = alFrame(col, { dir: "VERTICAL", gap: 8, wMode: "FILL", hMode: "HUG" });
     const bRow = alFrame(top, { dir: "HORIZONTAL", mainAlign: "SPACE_BETWEEN", crossAlign: "CENTER", wMode: "FILL", hMode: "HUG" });
     alPill(bRow, badge, active ? C.accent : "#FFFFFF", active ? "#FFFFFF" : C.muted, C.border);
-    alText(bRow, { text: rom, font: F_HERO_NM, size: 38, color: active ? C.accent : "#C7C0B3", lh: 100, wMode: "HUG" });
+    alText(bRow, { text: rom, font: F_HERO_NM, size: 38, color: active ? C.accent : "#78716C", lh: 100, wMode: "HUG" });
     alText(top, { text: title, font: F_DISP_BD, size: 29, color: C.ink, lh: 118, wMode: "FILL" });
     const bList = alFrame(col, { dir: "VERTICAL", gap: 10, wMode: "FILL", hMode: "FILL" });
     for (let bi = 0; bi < bullets.length; bi++) {

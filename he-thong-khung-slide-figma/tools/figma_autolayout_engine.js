@@ -159,7 +159,27 @@ function alPill(parent, text, bgHex, textHex, borderHex = null, url = null) {
   return pill;
 }
 
-// Khung Ảnh thông minh: tự động FILL ảnh + nhãn góc Auto Layout bám biên khi co kéo
+function resolveSyncImageFill(imgKey, imgSource) {
+  if (!imgKey) return null;
+  if (typeof imgHashMap !== "undefined" && imgHashMap.has(imgKey)) {
+    const h = imgHashMap.get(imgKey);
+    try { if (figma.getImageByHash(h)) return h; } catch (_) {}
+  }
+  const raw = imgSource ? (imgSource.imageBytes ? imgSource.imageBytes[imgKey] : imgSource[imgKey]) : null;
+  if (!raw) return null;
+  let img = null;
+  if (raw instanceof Uint8Array || ArrayBuffer.isView(raw)) {
+    img = figma.createImage(raw instanceof Uint8Array ? raw : new Uint8Array(raw.buffer));
+  } else if (typeof raw === "string") {
+    img = figma.createImage(figma.base64Decode(raw));
+  }
+  if (img && typeof imgHashMap !== "undefined") {
+    imgHashMap.set(imgKey, img.hash);
+  }
+  return img ? img.hash : null;
+}
+
+// Khung Ảnh thông minh: tự động FILL ảnh từ Cache/Uint8Array + nhãn góc Auto Layout bám biên khi co kéo
 function alPhotoFrame(parent, opts, imgMap) {
   const box = alFrame(parent, {
     name: "Photo · " + (opts.ratioLabel || "Media"),
@@ -174,11 +194,10 @@ function alPhotoFrame(parent, opts, imgMap) {
     wMode: opts.wMode || (opts.w ? "FIXED" : "FILL"),
     hMode: opts.hMode || (opts.h ? "FIXED" : "FILL")
   });
-  const b64 = imgMap && opts.imgKey ? imgMap[opts.imgKey] : null;
-  if (b64 && typeof b64 === "string") {
-    const img = figma.createImage(figma.base64Decode(b64));
+  const hash = resolveSyncImageFill(opts.imgKey, imgMap);
+  if (hash) {
     box.fills = [
-      { type: "IMAGE", imageHash: img.hash, scaleMode: "FILL" },
+      { type: "IMAGE", imageHash: hash, scaleMode: "FILL" },
       { type: "SOLID", color: { r: 0.06, g: 0.07, b: 0.09 }, opacity: 0.14 }
     ];
   } else {
@@ -206,11 +225,10 @@ function alVideoFrame(parent, opts, imgMap) {
     wMode: opts.wMode || (opts.w ? "FIXED" : "FILL"),
     hMode: opts.hMode || (opts.h ? "FIXED" : "FILL")
   });
-  const b64 = imgMap && opts.imgKey ? imgMap[opts.imgKey] : null;
-  if (b64 && typeof b64 === "string") {
-    const img = figma.createImage(figma.base64Decode(b64));
+  const hash = resolveSyncImageFill(opts.imgKey, imgMap);
+  if (hash) {
     box.fills = [
-      { type: "IMAGE", imageHash: img.hash, scaleMode: "FILL" },
+      { type: "IMAGE", imageHash: hash, scaleMode: "FILL" },
       { type: "SOLID", color: { r: 0.05, g: 0.06, b: 0.09 }, opacity: 0.36 }
     ];
   } else {
