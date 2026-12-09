@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luồng logic vận hành Yap &amp; AI: Thuật toán hiện tại, tâm lý người xem thầm và cơ chế nói để mở mang tư duy</title>
+  
+  <!-- FAVICON SVG INLINE: CHUẨN BRAND.HTML (FD ANGUITA SANS BLACK + SIGNATURE DOT) -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M12.8%2053Q11.7%2053%2011.7%2051.9V15.1Q11.7%2014%2012.8%2014H19.3Q20.4%2014%2020.4%2015.1V45.7H23.6Q24.7%2045.7%2024.7%2046.8V51.9Q24.7%2053%2023.6%2053ZM28.9%2053Q27.8%2053%2027.8%2051.9V15.1Q27.8%2014%2028.9%2014H35.4Q36.5%2014%2036.5%2015.1V45.7H39.7Q40.8%2045.7%2040.8%2046.8V51.9Q40.8%2053%2039.7%2053Z'%20fill='%2310B981'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%2310B981'/%3E%3C/svg%3E">
+
+  <!-- FONTS: Fedu CDN -->
+  <style>
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikMedium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikRegular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap');
+  </style>
+
+  <style>
+    /* ==========================================================================
+       INKDOC CSS - ZERO ANIMATION, SLATE MONOCHROME
+       ========================================================================== */
+    :root {
+      /* Colors: Slate Grayscale */
+      --ink-bg: #ffffff;
+      --ink-sidebar: #f8fafc;
+      --ink-text: #0f172a;
+      --ink-muted: #64748b;
+      --ink-border: #e2e8f0;
+      --ink-hover: #f1f5f9;
+      --ink-accent: #0f172a; /* Neutral accent instead of colors */
+      --ink-dialogue-bg: #f8fafc;
+      
+      /* Typography */
+      --font-display: 'FD Aeonik Extended', -apple-system, sans-serif;
+      --font-heading: 'FD Aeonik', -apple-system, sans-serif;
+      --font-body: 'Tiempos Text', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      /* Layout Config */
+      --sidebar-width: 260px;
+      --content-max-width: 720px; /* Default for Article */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; font-size: 16px; }
+    body {
+      background-color: var(--ink-bg);
+      color: var(--ink-text);
+      font-family: var(--font-body);
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* TYPOGRAPHY */
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--ink-text);
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-heading);
+    }
+    
+    /* Short Titles (<8 words) use Extended */
+    h1.is-short, .title-short {
+      font-family: var(--font-display);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+    }
+    
+    h1:not(.is-short) { font-size: clamp(24px, 3.5vw, 34px); font-weight: 600; }
+    h2 { font-size: clamp(20px, 2.5vw, 24px); border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; margin-top: 3rem; }
+    h3 { font-size: 1.15rem; }
+    
+    p, ul, ol, blockquote, pre, table { margin-bottom: 1.5rem; font-size: 1.125rem; /* 18px */ }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    
+    a { color: var(--ink-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-muted); transition: text-decoration-color 0.2s; }
+    a:hover { text-decoration-color: var(--ink-accent); }
+    
+    blockquote {
+      border-left: 3px solid var(--ink-border);
+      padding-left: 1.25rem;
+      font-style: italic;
+      color: var(--ink-text);
+      font-weight: 500;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: var(--ink-hover);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+    pre {
+      background-color: var(--ink-sidebar);
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--ink-border);
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; font-size: 0.9em; }
+
+    /* GIỮ LUỒNG ĐỌC (FOCUS MODE) TRÊN DESKTOP */
+    @media (hover: hover) and (pointer: fine) {
+      .ink-content p, .ink-content li {
+        transition: background-color 0.2s ease, opacity 0.2s ease;
+        padding: 4px 8px;
+        margin-left: -8px;
+        margin-right: -8px;
+        border-radius: 6px;
+      }
+      .ink-content:hover p:not(:hover), .ink-content:hover li:not(:hover) {
+        opacity: 0.45;
+      }
+      .ink-content p:hover, .ink-content li:hover {
+        background-color: var(--ink-hover);
+        opacity: 1 !important;
+      }
+    }
+
+    hr { border: 0; border-top: 1px solid var(--ink-border); margin: 3rem 0; }
+
+    /* Bảng biểu */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-family: var(--font-heading); font-size: 0.95rem; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--ink-border); text-align: left; }
+    th { font-weight: 600; color: var(--ink-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--ink-border); }
+
+    /* LAYOUT: SIDEBAR */
+    .ink-sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background-color: var(--ink-sidebar);
+      border-right: 1px solid var(--ink-border);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      padding: 2rem 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .ink-sidebar-header { margin-bottom: 2rem; }
+    .ink-brand { font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 1px; color: var(--ink-text); text-decoration: none; text-transform: uppercase;}
+    
+    .ink-toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+    }
+    
+    .ink-toc-list { list-style: none; padding: 0; margin: 0; }
+    .ink-toc-list li { margin-bottom: 0.25rem; }
+    .ink-toc-link {
+      display: block;
+      padding: 0.4rem 0.75rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ink-toc-link:hover { background-color: var(--ink-hover); color: var(--ink-text); }
+    .ink-toc-link.is-active {
+      background-color: var(--ink-hover);
+      color: var(--ink-text);
+      font-weight: 600;
+    }
+    .ink-toc-nested { padding-left: 1rem; margin-top: 0.25rem; display: none; }
+    .ink-toc-link.is-active + .ink-toc-nested, .ink-toc-nested:has(.is-active) { display: block; } /* Auto expand nested TOC */
+
+    /* LAYOUT: CONTENT */
+    .ink-main-wrapper {
+      flex-grow: 1;
+      padding: 4rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+    .ink-content {
+      width: 100%;
+      max-width: var(--content-max-width);
+    }
+    
+    .ink-meta {
+      display: flex;
+      gap: 1rem;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      margin-bottom: 2.5rem;
+      align-items: center;
+    }
+    .ink-badge {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border: 1px solid var(--ink-border);
+      border-radius: 99px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-text);
+    }
+
+    /* ==========================================================================
+       MODE 1: ARTICLE (Default)
+       ========================================================================== */
+    .ink-mode-article {
+      --content-max-width: 720px;
+    }
+
+    /* ==========================================================================
+       MODE 2: DIALOGUE (Chat/Q&A)
+       ========================================================================== */
+    .ink-mode-dialogue {
+      --content-max-width: 760px;
+    }
+    .dialogue-turn { margin-bottom: 2.5rem; }
+    .dialogue-prompt {
+      background-color: var(--ink-dialogue-bg);
+      border: 1px solid var(--ink-border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .dialogue-prompt summary {
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--ink-text);
+      list-style-position: inside;
+    }
+    .dialogue-prompt summary::-webkit-details-marker { display: none; } /* Hide default arrow */
+    .dialogue-prompt summary::before { content: 'Q: '; color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.85em; }
+    .dialogue-prompt[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; }
+    .dialogue-response {
+      padding-left: 1rem;
+      border-left: 2px solid var(--ink-border);
+    }
+
+    /* ==========================================================================
+       MODE 3: REFERENCE (Wiki/Doc)
+       ========================================================================== */
+    .ink-mode-reference {
+      --content-max-width: 800px;
+    }
+    /* Right aligned InfoBox typical of Wikipedia */
+    .ink-infobox {
+      float: right;
+      width: 280px;
+      margin: 0 0 1.5rem 2rem;
+      border: 1px solid var(--ink-border);
+      background-color: var(--ink-sidebar);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+    }
+    .ink-infobox-title { font-weight: 700; text-align: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink-border); }
+    .ink-infobox dl { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+    .ink-infobox dt { font-weight: 600; color: var(--ink-muted); }
+    .ink-infobox dd { margin: 0; color: var(--ink-text); }
+
+    /* MOBILE MENU TOGGLE & OVERLAY */
+    .ink-mobile-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      background: var(--ink-bg);
+      border-bottom: 1px solid var(--ink-border);
+      padding: 1rem;
+      z-index: 100;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ink-menu-btn {
+      background: none; border: 1px solid var(--ink-border); border-radius: 4px;
+      padding: 0.5rem; cursor: pointer; font-family: var(--font-heading);
+    }
+    .ink-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+    .ink-overlay.is-open {
+      display: block;
+      opacity: 1;
+    }
+    .ink-close-btn {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      font-size: 1.25rem; color: var(--ink-text);
+      padding: 0.25rem;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 992px) {
+      body { flex-direction: column; }
+      .ink-mobile-nav { display: flex; }
+      .ink-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: -100%;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1000;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+        max-width: 320px;
+        width: 85vw;
+      }
+      .ink-sidebar.is-open { left: 0; }
+      .ink-close-btn { display: block; }
+      
+      .ink-main-wrapper { padding: 2rem 1.25rem; }
+      .ink-infobox { float: none; width: 100%; margin: 0 0 2rem 0; }
+    }
+    
+    @media (max-width: 768px) {
+      .ink-main-wrapper { padding: 1.5rem 1rem; }
+      
+      /* Typography adjustments for Mobile */
+      h1.is-short, .title-short { font-size: clamp(24px, 7vw, 32px); }
+      h1:not(.is-short) { font-size: clamp(22px, 6vw, 28px); }
+      h2 { font-size: clamp(18px, 5.5vw, 22px); margin-top: 2rem; }
+      h3 { font-size: 1.1rem; }
+      
+      p, ul, ol, blockquote, pre, table { font-size: 1rem; margin-bottom: 1.25rem; line-height: 1.6; }
+      
+      /* Avoid horizontal overflow */
+      .ink-content { width: 100%; max-width: 100vw; overflow-wrap: break-word; }
+      pre, table, .ink-content img { max-width: 100%; overflow-x: auto; }
+      .dialogue-prompt { padding: 1rem; }
+      .ink-meta { flex-wrap: wrap; gap: 0.5rem; }
+    }
+    
+    /* PRINT MEDIA */
+    @media print {
+      .ink-sidebar, .ink-mobile-nav { display: none !important; }
+      .ink-main-wrapper { padding: 0; }
+      .ink-content { max-width: 100%; }
+      body { font-size: 12pt; color: #000; background: #fff; }
+      a { text-decoration: none; color: #000; }
+      h1, h2, h3 { page-break-after: avoid; }
+      img { page-break-inside: avoid; }
+    }
+  </style>
+<link rel="stylesheet" href="https://font.fedu.vn/cdn/core.css" crossorigin="anonymous">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307090E'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='26' fill='%2310B981'%3ELY%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- MOBILE NAV -->
+  <div class="ink-mobile-nav">
+    <a href="#" class="ink-brand">VIDEO DOCS</a>
+    <button class="ink-menu-btn" onclick="document.querySelector('.ink-sidebar').classList.add('is-open'); document.querySelector('.ink-overlay').classList.add('is-open');">MỤC LỤC</button>
+  </div>
+
+  <!-- MOBILE OVERLAY -->
+  <div class="ink-overlay" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); this.classList.remove('is-open');"></div>
+
+  <!-- SIDEBAR TOC -->
+  <aside class="ink-sidebar">
+    <div class="ink-sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <a href="#" class="ink-brand">VIDEO DOCS</a>
+      <button class="ink-close-btn" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); document.querySelector('.ink-overlay').classList.remove('is-open');">✕</button>
+    </div>
+    
+    <div class="ink-toc-title">MỤC LỤC</div>
+    <ul class="ink-toc-list">
+      <!-- MẪU RÁP TOC:
+      <li>
+        <a href="#sec-1" class="ink-toc-link">1. Khái niệm cốt lõi</a>
+        <ul class="ink-toc-list ink-toc-nested">
+          <li><a href="#sec-1-1" class="ink-toc-link">1.1. Chi tiết A</a></li>
+        </ul>
+      </li>
+      -->
+      <li><a href="#1-giai-phau-35-thuoc-phim-tren-kenh-hang-alice-ba-su-that-lat-nguoc-cach-nhin-cu" class="ink-toc-link">1. Giải phẫu 35 thước phim trên kênh Hằng Alice: Ba sự thật lật ngược cách nhìn cũ</a></li>
+<li><a href="#2-hieu-qua-thuc-te-thuat-toan-hien-tai-khi-nao-vai-tram-luot-xem-thang-20000-luot-xem" class="ink-toc-link">2. Hiệu quả thực tế &amp; Thuật toán hiện tại: Khi nào vài trăm lượt xem thắng 20.000 lượt xem?</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#21-bai-toan-hieu-suat-tinh-tren-moi-gio-lam-viec-cua-nguoi-chu" class="ink-toc-link">2.1. Bài toán hiệu suất tính trên mỗi giờ làm việc của người chủ</a></li>
+<li><a href="#22-thuat-toan-nam-2026-co-phat-kenh-dang-nhieu-bai-it-luot-xem-khong" class="ink-toc-link">2.2. Thuật toán năm 2026 có phạt kênh đăng nhiều bài ít lượt xem không?</a></li>
+<li><a href="#23-nam-nguong-bao-dong-de-khong-roi-vao-cai-bay-tu-ru-ngu" class="ink-toc-link">2.3. Năm ngưỡng báo động để không rơi vào cái bẫy tự ru ngủ</a></li>
+</ul></li>
+<li><a href="#3-khac-biet-cot-loi-giua-kenh-hoc-vien-dia-phuong-hang-va-kenh-nguoi-day-lam-video-anh-viet" class="ink-toc-link">3. Khác biệt cốt lõi giữa kênh học viên địa phương (Hằng) và kênh người dạy làm video (anh Việt)</a></li>
+<li><a href="#4-tam-ly-hoc-cua-chinh-nguoi-noi-chiec-khan-uot-phai-vat-moi-tham-tiep" class="ink-toc-link">4. Tâm lý học của chính người nói: Chiếc khăn ướt phải vắt mới thấm tiếp</a></li>
+<li><a href="#5-bon-an-du-va-vi-du-thuc-chien-sac-nhat-de-dung-ngay" class="ink-toc-link">5. Bốn ẩn dụ và ví dụ thực chiến sắc nhất để dùng ngay</a></li>
+<li><a href="#6-tong-hop-he-thong-5-banh-rang-cua-thomas-alexanderthecreate-nang-cap-bang-ai-cua-anh-viet" class="ink-toc-link">6. Tổng hợp hệ thống 5 bánh răng của Thomas (AlexanderTheCreate) nâng cấp bằng AI của anh Việt</a></li>
+<li><a href="#7-luong-logic-van-hanh-khep-kin-8-buoc-mot-lan-quay-nuoi-hai-mat-tran-bon-phao-den-do-tham" class="ink-toc-link">7. Luồng logic vận hành khép kín 8 bước (Một lần quay nuôi hai mặt trận + Bốn phao đèn đo thầm)</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#71-mot-lan-di-bo-quay-512-phut-tach-doi-cho-hai-mat-tran-khac-thuat-toan" class="ink-toc-link">7.1. Một lần đi bộ quay 5–12 phút tách đôi cho hai mặt trận khác thuật toán</a></li>
+<li><a href="#72-he-thong-4-phao-den-do-luong-tham-lang-0-bat-khach-go-ma-binh-luan-mat-the-dien" class="ink-toc-link">7.2. Hệ thống 4 phao đèn đo lường thầm lặng (0% bắt khách gõ mã bình luận mất thể diện)</a></li>
+<li><a href="#73-vong-lap-8-buoc-tu-nuoi-song-tu-di-bo-ra-nang-den-don-hang-va-y-tuong-moi" class="ink-toc-link">7.3. Vòng lặp 8 bước tự nuôi sống từ đi bộ ra nắng đến đơn hàng và ý tưởng mới</a></li>
+</ul></li>
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="ink-main-wrapper">
+    <!-- CẦN THAY THẾ CLASS THEO MODE: ink-mode-article | ink-mode-dialogue | ink-mode-reference -->
+    <article class="ink-content ink-mode-reference">
+      
+      <div class="ink-meta">
+        <span class="ink-badge">TÀI LIỆU</span>
+        <span>Anh Việt</span>
+        <span>•</span>
+        <span>22 phút đọc</span>
+      </div>
+
+      <h1 class="is-short" id="top">Luồng logic vận hành Yap &amp; AI: Thuật toán hiện tại, tâm lý người xem thầm và cơ chế nói để mở mang tư duy</h1>
+      
+      <!-- NỘI DUNG CHÍNH -->
+      <blockquote>Bản đúc kết cách làm bài bản sau 2 vòng phản biện đối kháng giữa Gemini 4 Carbon High và Quân 2 (<code>Claude Opus 5.5</code>) · Đối chiếu trực tiếp 35 thước phim trên kênh học viên Hằng Alice, toàn bộ chuỗi 3 video cùng trang bán hàng của Thomas (<code>AlexanderTheCreate</code>), và hạ tầng quay 5 phút dựng bằng AI của anh Việt.</blockquote>
+<h2 id="1-giai-phau-35-thuoc-phim-tren-kenh-hang-alice-ba-su-that-lat-nguoc-cach-nhin-cu">1. Giải phẫu 35 thước phim trên kênh Hằng Alice: Ba sự thật lật ngược cách nhìn cũ</h2>
+<p>Đặt hai tấm ảnh chụp màn hình tab Thước phim của Hằng (<code>Alice Beauty & Academy</code>, Thái Bình — 10 năm nghề phun xăm và xóa sửa lông mày) lên bàn cân, tổng 35 video liên tiếp thu về khoảng <code>77.600</code> lượt xem, trung bình <code>2.200</code> lượt xem mỗi bài và <strong>trung vị nằm ở <code>1.300</code> lượt xem</strong>.</p>
+<p>Nếu chỉ nhìn lướt, ta dễ tưởng rằng <em>"cứ nói chuyện chuyên môn sâu thì ít người xem"</em>. Nhưng khi Quân 2 và Gemini tách 35 ô video theo đúng <strong>thứ mắt người xem nhìn thấy trong khung hình</strong>, kết quả hiện ra khác hẳn:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Nhóm định dạng trên kênh Hằng</th>
+<th>Ví dụ bài thực tế trên ảnh</th>
+<th>Dải lượt xem</th>
+<th>Trung vị nhóm</th>
+<th>Lý do thật tạo ra mức lượt xem</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>1. Chuỗi nhiều kỳ & Hậu trường cơ sở</strong></td>
+<td>4 bài <em>50 ngày thay đổi đón Tết/Xuân</em> (có ký hiệu mèo), <em>Giảm kg đón Tết</em>, <em>Phỏng vấn nhân viên</em>, <em>Cậu Bảnh ghé</em>, <em>Đạp xe</em></td>
+<td><code>2K · 3,3K · 3,5K · 3,6K · 3,7K · 7,8K · 10K</code></td>
+<td><strong><code>~3.400</code></strong></td>
+<td>Có tính nhiều kỳ làm người xem chờ tập tiếp theo; cảnh người thật chuyển động sinh động</td>
+</tr>
+<tr>
+<td><strong>2. Cận cảnh sửa ca hỏng & Tay nghề đổi màu</strong></td>
+<td><em>Xử lý nền môi đã từng làm bị xỉn</em>, <em>Hút dung dịch môi xỉn tím cặn kim loại</em>, <em>Phun mày tán viền</em>, <em>Trước–sau môi</em></td>
+<td><code>778 · 934 · 1,3K · 1,4K · 1,6K · 3,7K · 5K</code></td>
+<td><strong><code>~1.300</code></strong> <em>(Đỉnh <code>5.000</code>)</em></td>
+<td>Dù chuyên môn rất hẹp, mắt người xem thấy ngay mũi kim và màu môi thay đổi trước mắt</td>
+</tr>
+<tr>
+<td><strong>3. Ngồi nói thẳng một mình (Yap hỏi – đáp)</strong></td>
+<td><em>Môi lên màu tự nhiên</em> (bài áo gile xám <code>3,4K</code>), <em>Bạn nghĩ phun môi thế này</em>, <em>Đừng đi làm đẹp vì hàng xóm rủ</em>, <em>Lông mày phong thủy</em>, <em>Xóa mày xong làm luôn</em></td>
+<td><code>588 · 913 · 2K · 2,2K · 3,4K</code></td>
+<td><strong><code>~1.000</code></strong></td>
+<td>Giữ chân nhờ câu hỏi trúng nỗi sợ trên tiêu đề bìa; giảm dần khi khung hình ít đổi</td>
+</tr>
+<tr>
+<td><strong>4. Hai người ngồi bàn tư vấn tĩnh</strong></td>
+<td><em>Một năm sau chị Xuân chia sẻ gì</em>, <em>Lông mày thật và cứng</em>, <em>Chị Yến sửa môi</em>, <em>Tư vấn môi thay son</em>, <em>30 tuổi môi dày sừng</em></td>
+<td><code>532 · 640 · 728 · 799 · 976 · 1,1K</code></td>
+<td><strong><code>~760</code></strong></td>
+<td>Khung hình đứng yên suốt bài; người lạ lướt nhanh dễ bỏ qua, nhưng khách đã vào trang lại xem kỹ để đối chiếu</td>
+</tr>
+</tbody>
+</table></div>
+<p>Từ bảng số đo thật này rút ra ba kết luận quan trọng:</p>
+<ul>
+<li><strong>Ít lượt xem không phải vì chủ đề hẹp, mà vì khung hình đứng yên:</strong> Hai bài có kỹ thuật hẹp nhất kênh là <em>Xử lý nền môi cũ bị xỉn</em> (<code>5.000</code> lượt xem) và <em>Hút dung dịch cặn mực kim loại</em> (<code>3.700</code> lượt xem) lại nằm ở nhóm đỉnh. Người lướt video ngắn chỉ rời đi khi nhìn vào màn hình 3 giây không thấy chuyện gì đang biến chuyển, như cảnh hai người ngồi yên bên bàn trà.</li>
+<li><strong>Hằng không hề quay chay không vỏ:</strong> Gần như toàn bộ lưới bài đều mang một <strong>lớp vỏ cố định làm một lần dùng mãi</strong> gồm hộp tiêu đề nền trắng chữ đỏ, dải màu thương hiệu dưới chân ảnh, ký hiệu con mèo ở chuỗi bài Tết và góc phòng có sẵn tủ cúp. Nhờ lớp vỏ này, khách vừa mở trang đã đọc được ngay câu hỏi mình đang tìm mà chưa cần bật tiếng.</li>
+<li><strong>Chuỗi bài nhiều kỳ khỏe gấp ba lần bài nói lẻ:</strong> Bốn bài trong chuỗi <em>50 ngày thay đổi</em> đều vượt xa trung vị kênh (<code>2.000</code> đến <code>10.000</code> lượt xem). Giống như tiểu thuyết <em>Số đỏ</em> của Vũ Trọng Phụng đăng từng kỳ trên <em>Hà Nội báo</em> năm 1936, đánh số kỳ tạo ra thói quen quay lại xem tập tiếp theo mà một bài lẻ đứng trơ trọi không có được.</li>
+</ul>
+
+<div style="margin:28px 0;padding:22px 24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,'FD Aeonik',sans-serif;">
+  <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#475569;margin-bottom:14px;">Sơ đồ 1 · Đối sánh lượt xem thật trên 35 bài kênh Hằng &amp; Hiệu suất khách đúng tệp mỗi giờ</div>
+  <svg viewBox="0 0 760 270" width="100%" style="display:block;max-width:760px;height:auto;" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="760" height="270" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="20" y="30" font-size="13" font-weight="700" fill="#0f172a">A. Trung vị &amp; đỉnh lượt xem theo thứ mắt nhìn thấy (35 Reels kênh Hằng)</text>
+    <text x="20" y="58" font-size="12" fill="#334155">1. Chuỗi nhiều kỳ &amp; hậu trường</text>
+    <rect x="235" y="44" width="340" height="20" rx="4" fill="#0f172a"/>
+    <text x="585" y="59" font-size="12" font-weight="700" fill="#0f172a">~3.400 (đỉnh 10K)</text>
+    <text x="20" y="90" font-size="12" fill="#334155">2. Cận cảnh sửa ca hỏng đổi màu</text>
+    <rect x="235" y="76" width="420" height="20" rx="4" fill="#10b981"/>
+    <text x="663" y="91" font-size="12" font-weight="700" fill="#047857">Đỉnh 3.7K – 5K</text>
+    <text x="20" y="122" font-size="12" fill="#334155">3. Ngồi nói 1 mình có vỏ bìa rõ</text>
+    <rect x="235" y="108" width="140" height="20" rx="4" fill="#64748b"/>
+    <text x="385" y="123" font-size="12" font-weight="600" fill="#334155">~1.000 (đỉnh 3,4K)</text>
+    <text x="20" y="154" font-size="12" fill="#334155">4. Hai người ngồi bàn đứng yên</text>
+    <rect x="235" y="140" width="95" height="20" rx="4" fill="#cbd5e1"/>
+    <text x="340" y="155" font-size="12" fill="#475569">~760 (khung tĩnh)</text>
+    <line x1="20" y1="176" x2="740" y2="176" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+    <text x="20" y="200" font-size="13" font-weight="700" fill="#0f172a">B. Số người đúng nhu cầu thu về trên mỗi 1 giờ bỏ sức</text>
+    <text x="20" y="226" font-size="12" fill="#334155">Bài lớn 20K view (2% đúng · 10 giờ)</text>
+    <rect x="235" y="212" width="32" height="18" rx="4" fill="#94a3b8"/>
+    <text x="275" y="226" font-size="12" fill="#475569">40 người đúng tệp / giờ</text>
+    <text x="20" y="252" font-size="12" fill="#334155">Bài Yap 500 view (60% đúng · 30 phút)</text>
+    <rect x="235" y="238" width="430" height="18" rx="4" fill="#0f172a"/>
+    <text x="673" y="252" font-size="12" font-weight="700" fill="#0f172a">600 người / giờ (×15)</text>
+  </svg>
+</div>
+
+<h2 id="2-hieu-qua-thuc-te-thuat-toan-hien-tai-khi-nao-vai-tram-luot-xem-thang-20000-luot-xem">2. Hiệu quả thực tế & Thuật toán hiện tại: Khi nào vài trăm lượt xem thắng 20.000 lượt xem?</h2>
+<h3 id="21-bai-toan-hieu-suat-tinh-tren-moi-gio-lam-viec-cua-nguoi-chu">2.1. Bài toán hiệu suất tính trên mỗi giờ làm việc của người chủ</h3>
+<p>So sánh một bài <code>20.000</code> lượt xem với một bài <code>500</code> lượt xem mà bỏ qua <strong>tỷ lệ đúng khách</strong> và <strong>số giờ bỏ ra</strong> là phép so sánh khập khiễng. Hãy tính thẳng ra số người đúng nhu cầu trên mỗi giờ anh bỏ sức:</p>
+<ul>
+<li><strong>Một video đầu tư cầu kỳ đạt <code>20.000</code> lượt xem rộng:</strong> Mở chủ đề rộng để hút đám đông nên chỉ khoảng <code>2%</code> người xem thực sự có nhu cầu mua, tương đương <strong><code>400</code> khách đúng tệp</strong>. Đổi lại, từ khâu viết kịch bản, bày đèn, quay lại nhiều đúp đến ngồi cắt ghép ngốn mất <code>10 tiếng</code> — tức mỗi giờ làm việc mang về <strong><code>40</code> người đúng tệp</strong>, và mỗi người chỉ nhìn thấy anh đúng một lần rồi trôi qua.</li>
+<li><strong>Một video Yap quay điện thoại <code>5 phút</code> + AI dựng đạt <code>500</code> lượt xem hẹp:</strong> Máy đọc thẳng lời thoại chuyên môn và chữ trên màn hình để đưa tới nhóm đang tìm hiểu (<code>60%</code> đúng nhu cầu), tương đương <strong><code>300</code> khách đúng tệp</strong>. Tổng thời gian từ lúc đi bộ nói đến lúc máy xuất bài chỉ khoảng <code>30 phút</code> — tức mỗi giờ bỏ ra mang về <strong><code>600</code> người đúng tệp</strong>, gấp <code>15 lần</code> cách làm cũ.</li>
+</ul>
+<h3 id="22-thuat-toan-nam-2026-co-phat-kenh-dang-nhieu-bai-it-luot-xem-khong">2.2. Thuật toán năm 2026 có phạt kênh đăng nhiều bài ít lượt xem không?</h3>
+<p>Câu trả lời là <strong>không</strong>. Các nền tảng hiện nay chấm điểm và thử nghiệm <strong>từng video độc lập</strong> trên một nhóm nhỏ người xem khớp với nội dung lời nói trong bài:</p>
+<ul>
+<li>Nếu nhóm nhỏ đó dừng lại xem sâu, máy mở rộng dần sang vòng tiếp theo; khi hết số người đang quan tâm tới câu hỏi hẹp đó (ví dụ chỉ có vài trăm phụ nữ trong vùng đang tìm hiểu xóa mày laser), bài tự dừng lại ở <code>600 – 1.000</code> lượt xem mà không hề kéo tụt uy tín của tài khoản.</li>
+<li>Bằng chứng nằm ngay trên ảnh kênh của Hằng: xen kẽ giữa hàng loạt bài tư vấn <code>532 – 799</code> lượt xem, khi đăng bài sửa môi hoặc chuỗi thay đổi đón xuân có hình ảnh bắt mắt, lượt xem vẫn vọt lên <code>5.000 – 10.000</code> bình thường. Sàn kênh giữ vững trên <code>500</code> lượt xem suốt 35 bài liên tiếp, không có bài nào rơi xuống đáy vài chục lượt xem.</li>
+</ul>
+<h3 id="23-nam-nguong-bao-dong-de-khong-roi-vao-cai-bay-tu-ru-ngu">2.3. Năm ngưỡng báo động để không rơi vào cái bẫy tự ru ngủ</h3>
+<p>Tin rằng <em>"ít lượt xem vẫn tốt vì khách đang xem thầm"</em> chỉ đúng khi có số đo kiểm chứng. Nếu thiếu vật đo, câu nói đó rất dễ biến thành lời tự an ủi khi bài quay bị chán. Giống như <strong>đi câu cá ban đêm phải gắn phao đèn</strong>: không có phao sáng trên mặt nước, người ngồi bờ sông cứ đinh ninh cá đang ăn mồi ngầm, trong khi mồi có thể đã tan sạch từ đầu tối.</p>
+<p>Năm dấu hiệu cho thấy mức lượt xem thấp đã chuyển từ <em>"ngách hẹp khỏe mạnh"</em> sang <em>"bị người xem từ chối"</em>:</p>
+<p>1. <strong>Sàn kênh chìm dần:</strong> Trung vị lượt xem của 10 bài gần nhất tụt quá <code>30%</code> so với 10 bài ngay trước đó.</p>
+<p>2. <strong>Không có khách xem lặp lại:</strong> Lấy tổng lượt xem 28 ngày chia cho tổng số tài khoản tiếp cận 28 ngày trong trình quản lý kênh; nếu con số này rơi xuống dưới <code>1,5</code> nghĩa là ai cũng chỉ lướt qua một lần rồi bỏ đi, không hề có nhóm khách quen ngồi xem nhiều bài.</p>
+<p>3. <strong>Đóng kín trong ao cũ:</strong> Dưới <code>20%</code> lượt xem đến từ người mới chưa theo dõi trang kéo dài nhiều tuần liền — dấu hiệu cho thấy kênh đang thiếu những bài mở cửa kéo khách mới.</p>
+<p>4. <strong>Rơi rụng ngay 3 giây đầu:</strong> Tỷ lệ người ở lại qua 3 giây đầu thấp hơn mặt bằng cũ của kênh quá <code>30%</code>, báo hiệu câu mở miệng hoặc khung hình đầu quá tĩnh.</p>
+<p>5. <strong>Tắt tín hiệu khách hỏi mua:</strong> Mười bài liên tiếp lên sóng mà không có thêm lượt bấm link giữ chỗ hay cuộc trò chuyện hỏi dịch vụ nào.</p>
+<h2 id="3-khac-biet-cot-loi-giua-kenh-hoc-vien-dia-phuong-hang-va-kenh-nguoi-day-lam-video-anh-viet">3. Khác biệt cốt lõi giữa kênh học viên địa phương (Hằng) và kênh người dạy làm video (anh Việt)</h2>
+<p>Một quy trình không thể áp giống hệt nhau cho hai mô hình kinh doanh khác nhau. Phản biện giữa Quân 2 và Gemini chỉ ra ba khác biệt lớn giữa kênh làm đẹp tại tỉnh của Hằng với kênh dạy làm video & AI của anh Việt:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Chiều so sánh</th>
+<th>Kênh học viên địa phương (Hằng — Phun xăm Thái Bình)</th>
+<th>Kênh người dạy làm video (Anh Việt — Lớp video & AI 5 triệu)</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>Độ rộng vùng khách</strong></td>
+<td>Bán trong một tỉnh. <code>1.000</code> lượt xem đúng phụ nữ tại Thái Bình đã phủ một phần rất lớn của chợ địa phương</td>
+<td>Bán toàn quốc qua mạng. <code>300</code> lượt xem chỉ là một giọt nước rất nhỏ nếu không có bài mở cửa đón người lạ</td>
+</tr>
+<tr>
+<td><strong>Thứ khách nhìn để đánh giá tay nghề</strong></td>
+<td>Nhìn đôi môi sau khi bong và sự đông đúc của cơ sở; số lượt xem thấp không làm khách nghi ngờ tay nghề đi kim</td>
+<td><strong>Nhìn chính con số và hình thức trên kênh của người dạy làm video</strong> trước khi đọc nội dung chương trình</td>
+</tr>
+<tr>
+<td><strong>Vòng đời mua lại</strong></td>
+<td>Khách làm mày xong quay lại làm môi, dặm màu và dẫn bạn tới (như ca chị Yến được giới thiệu)</td>
+<td>Học viên học xong một khóa là tốt nghiệp; nhóm khách ấm cũ mua xong sẽ cạn dần nếu không có người lạ bước vào</td>
+</tr>
+</tbody>
+</table></div>
+<p>Từ bảng đối chiếu này mở ra hai nguyên lý quyết định cách làm kênh cho chính anh Việt:</p>
+<ul>
+<li><strong>Ẩn dụ Hàm răng của nha sĩ:</strong> Với chủ cơ sở phun xăm hay nha khoa địa phương, số lượt xem trên video chỉ là tấm biển hiệu nhỏ ngoài ngõ — biển nhỏ nhưng môi làm đẹp thì khách vẫn truyền tai nhau tìm đến. Còn với người dạy làm video, số lượt xem và độ cuốn của kênh chính là <strong>hàm răng của ông nha sĩ</strong>: khách chưa cần đọc bằng cấp, khách nhìn hàm răng ông bác sĩ trước tiên. Nếu cả trang của thầy dạy làm video đều lẹt đẹt <code>200 – 300</code> lượt xem với khung hình quay chay đơn điệu, người lạ chưa biết anh sẽ ngần ngại ngay từ cửa.</li>
+<li><strong>Ẩn dụ Bữa cơm hằng ngày và mâm cỗ:</strong> Nhà chỉ bày cỗ linh đình mà ngày thường nhịn đói thì kiệt sức giữa hai đám tiệc; ngược lại, nhà chỉ đóng cửa ăn cơm rau mỗi ngày mà chẳng bao giờ có đám cỗ thì cả làng không ai biết đến để ghé chơi. <strong>Khách lạ tìm đến vì thấy mâm cỗ, nhưng quyết định ở lại và tin tưởng nhờ những bữa cơm hằng ngày.</strong> Vì anh Việt bán lớp học một lần nên ao khách ấm cạn nhanh hơn Hằng; anh Việt không được bỏ hẳn các bài đầu tư lớn để làm 100% bài nói chay, mà phải kết hợp cả hai: <strong>bài Yap đi bộ mỗi ngày là bữa cơm giữ sàn lòng tin, còn bài đầu tư kỹ và bài chạy quảng cáo là mâm cỗ nâng trần kéo người mới vào ao.</strong></li>
+</ul>
+<p>Ba cách hóa giải trọn vẹn chuyện thể diện <em>"hàm răng nha sĩ"</em> trên kênh anh Việt mà vẫn giữ được tốc độ quay 5 phút:</p>
+<p>1. <strong>Lấy kết quả của trò làm bằng chứng cho thầy:</strong> Ghim cố định ở hàng đầu trang các bài mâm cỗ lớn cùng chính bảng kết quả học viên thật (như lưới 35 thước phim đều đặn không bài nào dưới <code>500</code> lượt xem, đỉnh <code>10.000</code> lượt xem của Hằng). Người mua lớp học tin vào kết quả của học viên đi trước còn nhanh hơn nhìn lượt xem của thầy.</p>
+<p>2. <strong>Đánh số kỳ rõ ràng cho từng bài đi bộ (<code>Kỳ 7/30</code>):</strong> Khi một bài Yap gắn nhãn chuỗi nhật ký nhiều kỳ, người xem nhìn con số <code>600</code> hay <code>1.000</code> lượt xem sẽ hiểu ngay đây là một tập trong dòng suy nghĩ hằng ngày của tác giả, không ai đánh đồng nó với một video quảng cáo dốc sức làm rồi bị ế người xem.</p>
+<p>3. <strong>Đầu vào nhẹ 5 phút cho người nói, đầu ra giàu chuyển động nhờ máy dựng (<code>yap-edit</code> V3):</strong> Lúc đi bộ ngoài nắng hay đứng ở sân cỏ <code>8 giờ 15</code> sáng, anh Việt chỉ tốn <code>5 – 12 phút</code> nói mộc (vấp dừng 2 giây nói lại) để giữ đầu óc thảnh thơi. Nhưng trước khi lên sóng, dây chuyền AI trên máy tự lọc bỏ đoạn lặp (như bài <code>KB-22</code> lọc gọn <code>36%</code> từ <code>11 phút 47 giây</code> xuống <code>7 phút 51 giây</code>), đóng khung mở đầu 3 giây, chèn <code>8 – 25</code> cảnh làm việc thật và màn chữ chuyển ý 60 khung hình/giây. Nhờ vậy, mắt người xem và thuật toán luôn thấy hình ảnh biến đổi liên tục như nhóm bài <code>3.400 – 5.000</code> lượt xem của Hằng, giải quyết dứt điểm căn bệnh khung hình đứng yên.</p>
+<h2 id="4-tam-ly-hoc-cua-chinh-nguoi-noi-chiec-khan-uot-phai-vat-moi-tham-tiep">4. Tâm lý học của chính người nói: Chiếc khăn ướt phải vắt mới thấm tiếp</h2>
+<p>Cảm giác của anh Việt — <em>"quay nhiều, đi ra ngoài nhiều, mỗi lần nói ra một suy nghĩ gãy gọn lại thấy đầu óc mở mang và tự nối sang suy nghĩ tiếp theo"</em> — hoàn toàn chính xác về mặt cơ chế hoạt động của trí não:</p>
+<ul>
+<li><strong>Ẩn dụ Chiếc khăn ướt:</strong> Một chiếc khăn mặt đã ngậm đầy nước thì nhúng xuống chậu cũng không thể thấm thêm giọt nào nữa; muốn thấm nước mới, buộc phải cầm khăn vắt khô nước cũ ra trước. Trí não con người một lúc chỉ giữ được khoảng bốn mối bận tâm dang dở. Nếu anh giữ một ý hay trong đầu suốt hai tuần để chờ ngày rảnh dựng đèn quay lớn, ý nghĩ đó cứ nằm chiếm chỗ làm đầu óc nặng nề. Khi anh xỏ giày ra nắng, bật máy nói gọn trong <code>5 phút</code> rồi giao máy đóng gói đăng lên, anh vừa <strong>vắt sạch chỗ nước đó ra thành sản phẩm hữu hình</strong>. Ngay lúc đầu óc trống chỗ, tầng suy nghĩ sâu hơn nằm bên dưới lập tức thấm vào — giống hệt việc anh nói đến phút 14 của băng <em>Bốn cấp độ dùng AI</em> thì tự bật ra ý <em>Sự tiết chế sau đợt nằm ốm</em>, hay vừa dứt câu kết bài <code>KB-22</code> về quy tắc <code>90-9-1</code> là nảy luôn câu hỏi mới cho tập sau.</li>
+<li><strong>Ép đám mây cảm giác thành đường thẳng nhân quả:</strong> Khi chưa phát âm ra tiếng, ý tưởng trong đầu chỉ là những mảnh rời tưởng như đã hiểu. Việc phải nói liền mạch cho người đối diện nghe buộc não phải tự nối các chỗ đứt gãy và tìm ví dụ đời thường ngay trước mắt (chiếc quần chạy đang mặc, cục mic trên cổ áo, giỏ quà Tết).</li>
+<li><strong>Quy tắc hai nửa "Nảy ý khi đi bộ, chọn ý khi ngồi bàn":</strong> Nghiên cứu thực nghiệm tại Đại học Stanford (<em>Oppezzo & Schwartz, 2014</em>) chứng minh đi bộ ngoài trời làm tăng <code>60%</code> khả năng tuôn trào ý tưởng mới, nhưng lại không giúp não làm tốt việc sàng lọc phương án tốt nhất duy nhất. Đồng thời, nếu đi bộ nói 20 bài mà không nhìn lại sổ, con người dễ nói đi nói lại 5 ý cũ bằng chữ khác (vắt đi vắt lại một góc khăn khô). Bởi vậy nhịp làm việc chuẩn nhất là: <strong>đi bộ dưới nắng để mở vòi cho ý tưởng tuôn ra, và cuối tuần ngồi bàn 15 phút mở Sổ kịch bản <code>kichban.fedu.vn</code> để đếm số ý gốc mới cùng chọn bài mạnh nhất nâng lên thành mâm cỗ.</strong></li>
+</ul>
+<h2 id="5-bon-an-du-va-vi-du-thuc-chien-sac-nhat-de-dung-ngay">5. Bốn ẩn dụ và ví dụ thực chiến sắc nhất để dùng ngay</h2>
+<p>1. <strong>Hàm răng của nha sĩ</strong> <em>(Giải thích sự khác biệt thể diện kênh)</em>: Chủ cơ sở làm đẹp địa phương coi lượt xem là tấm biển đầu ngõ; người dạy làm video coi lượt xem và diện mạo kênh là hàm răng của chính ông nha sĩ. Giải bằng ghim kết quả học viên lên đầu trang và đánh số kỳ cho chuỗi tâm sự.</p>
+<p>2. <strong>Chiếc khăn ướt phải vắt mới thấm tiếp</strong> <em>(Giải thích vì sao nói nhiều giúp thông tuệ hơn)</em>: Không nói ra thì ý cũ ngậm đầy đầu; đi bộ nói 5 phút là vắt khăn ra thành bài để đầu óc hút tầng suy nghĩ sâu hơn. Đi bộ để nảy ý, ngồi bàn để chọn ý.</p>
+<p>3. <strong>Bữa cơm hằng ngày và mâm cỗ</strong> <em>(Giải thích tỷ lệ giữa bài Yap và bài đầu tư)</em>: Khách lạ biết nhà mình nhờ mâm cỗ lớn, nhưng tin và gắn bó nhờ bữa cơm tươm tất mỗi ngày. Yap giữ sàn không sụt, mâm cỗ nâng trần đón người mới.</p>
+<p>4. <strong>Thợ vá săm bên đường và chiếc xe trong phòng kính</strong> <em>(Giải thích cách lấy lượt xem cao cho chủ đề chuyên môn hẹp)</em>: Người đi đường luôn dừng lại xem ông thợ cạy lốp vá chỗ thủng ngay trước mắt, chứ hiếm ai đứng lâu nhìn một chiếc xe mới nằm im trong tủ kính. Trên kênh Hằng, hai bài kỹ thuật cao điểm nhất (<code>5.000</code> và <code>3.700</code> lượt xem) đều là cảnh <strong>sửa lại ca môi bị nơi khác làm hỏng</strong>. Bản tương đương cực mạnh cho kênh anh Việt: <strong>lấy một video thô quay hỏng hoặc đều đều của học viên, bật màn hình dùng AI gọt lại trong 5 phút và đặt bản Trước – Sau cạnh nhau</strong> — vừa nhanh đúng chất Yap, vừa có biến đổi thị giác mạnh, vừa cho khách nhìn thấy tận mắt sản phẩm của lớp học.</p>
+<h2 id="6-tong-hop-he-thong-5-banh-rang-cua-thomas-alexanderthecreate-nang-cap-bang-ai-cua-anh-viet">6. Tổng hợp hệ thống 5 bánh răng của Thomas (<code>AlexanderTheCreate</code>) nâng cấp bằng AI của anh Việt</h2>
+<p>Ghép trọn ba video lớn (<code>uYHR5PCnJ9Q</code>, <code>JZAN5GNdp4c</code>, <code>kPkQD_HHb_4</code>) và trang bán khóa học <code>3houryoutubesystem.com</code> của Thomas (người thu hơn <code>50.000 USD</code> từ chuỗi <code>30 bài / 30 ngày</code> với mức trung bình chỉ <code>5.317</code> lượt xem/bài), ta có bảng nâng cấp từ đầu đến đuôi khi đưa vào tay anh Việt:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Bánh răng</th>
+<th>Cách làm gốc của Thomas (<code>AlexanderTheCreate</code>)</th>
+<th>Điểm nghẽn tại Việt Nam</th>
+<th>Bản nâng cấp bằng AI & thực tế Việt Nam của anh Việt</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>1. Tìm góc cắt (<code>Angle Finder</code>)</strong></td>
+<td>Bỏ vai Giáo viên sang vai Nhà báo; mở từ 3 cửa (<em>chuyện vừa xảy ra / điều ước biết sớm / điều phản đối</em>) → Ý lớn → 3 mối bận tâm → Góc nhìn riêng</td>
+<td>Chữ "Nhà báo" dễ làm chủ cơ sở Việt gồng hoặc bàn chuyện xa rời dịch vụ mình bán</td>
+<td>Mở thẳng từ chính mình (<code>L01</code>) hoặc câu khách thật vừa hỏi hôm qua; đóng 3 vai gần nghề: <em>Bắt mạch ca thật · Kể chuyện sau rèm · Tính lại điều khách hiểu ngược</em></td>
+</tr>
+<tr>
+<td><strong>2. Tâm thế nói (<code>Speaking Sauce</code>)</strong></td>
+<td>Tắt ý đồ câu lượt xem và bán hàng lúc nói để không tạo lực đẩy làm khách đề phòng; nói tự do trên sườn giấy chấm</td>
+<td>Bắt nói liền 1 đúp cấm vấp khiến người chưa quen ống kính căng thẳng đứng hình ngay giây 30</td>
+<td>Đả thông <strong>3 khớp nhân quả</strong> trước khi bấm máy, chỉ nhìn <strong>6 chữ khóa + câu neo</strong> trên điện thoại; <strong>vấp đâu dừng 2 giây nói lại câu đó</strong></td>
+</tr>
+<tr>
+<td><strong>3. Sản xuất nhanh (<code>Zero Editing</code>)</strong></td>
+<td>Mở bài bằng 2 đầu ra (giờ ra đồng cỏ nghỉ ngơi hoặc nhân 3 số bài); dùng bảng vẽ trước 5 phút hoặc cài <code>OBS</code> + <code>Stream Deck</code> vừa nói vừa tự bấm đổi cảnh</td>
+<td>Chủ cơ sở Việt Nam không thể ngồi phòng máy cài phần mềm phát trực tiếp <code>OBS</code> và vừa nói vừa bấm bàn phím chuyển cảnh</td>
+<td><strong>Bước nhảy bằng AI:</strong> Cầm điện thoại nói <code>5 phút</code> ngoài nắng hoặc tại chỗ làm rồi đi chạy bộ / đi chơi; dây chuyền <code>yap-edit</code> V3 tự cắt câu lặp, lên chữ và lót cảnh làm việc thật theo phong cách riêng</td>
+</tr>
+<tr>
+<td><strong>4. Thoát xoáy "mũi tên xám"</strong></td>
+<td>Không nhìn bảng xếp hạng <code>8/10 · 10/10</code> của từng bài lẻ; đăng dày 30 ngày để một nhóm nhỏ cày liền nhiều bài (<em>người cày nhiều bài là người mua</em>)</td>
+<td>Video ngắn ở Việt Nam dễ sụt lượt xem nếu ngồi bàn nói tĩnh suốt bài</td>
+<td>Một lần quay tách 2 mặt trận + gắn vỏ cố định và nhãn chuỗi <code>Kỳ x/30</code>; chèn cảnh sửa ca thật để giữ chuyển động hình ảnh</td>
+</tr>
+<tr>
+<td><strong>5. Ra khách thật 0% rao bán</strong></td>
+<td>Kể ca thật <code>A → B</code> rồi nhắc người xem bấm xuống mô tả nhận 5 tài liệu miễn phí qua email</td>
+<td>Khách Việt mua dịch vụ giá cao ngại điền email tải file chữ; họ bàn riêng với vợ/chồng trên Zalo</td>
+<td>Nội dung bài phải đủ gọn, rõ để <strong>khách gửi thẳng link qua Zalo cho người nhà xem một mình vẫn hiểu</strong>; đo lượng khách đăng ký ngầm qua link giữ chỗ gắn mã bài và cuộc gọi Zalo 10 phút trước lớp</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-luong-logic-van-hanh-khep-kin-8-buoc-mot-lan-quay-nuoi-hai-mat-tran-bon-phao-den-do-tham">7. Luồng logic vận hành khép kín 8 bước (Một lần quay nuôi hai mặt trận + Bốn phao đèn đo thầm)</h2>
+<h3 id="71-mot-lan-di-bo-quay-512-phut-tach-doi-cho-hai-mat-tran-khac-thuat-toan">7.1. Một lần đi bộ quay 5–12 phút tách đôi cho hai mặt trận khác thuật toán</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Mặt trận phân phối</th>
+<th>Cách trích xuất từ băng gốc</th>
+<th>Yếu tố quyết định giữ chân người xem</th>
+<th>Vai trò trong hệ sinh thái kênh anh Việt</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>Reels / TikTok / FB Ngắn (<code>60 – 90 giây</code>)</strong></td>
+<td>Cắt trọn 1 lát sắc nhất hoặc 1 ca sửa Trước – Sau từ băng đi bộ / băng làm việc</td>
+<td>Khung hình đổi nhịp liên tục qua cảnh lót thật, hộp tiêu đề bìa rõ câu hỏi, gắn nhãn <strong><code>Kỳ x/30</code></strong></td>
+<td>Mở cửa chạm người mới mỗi ngày, giữ sàn nhận diện không bao giờ nguội</td>
+</tr>
+<tr>
+<td><strong>YouTube / FB Dài (<code>8 – 15 phút</code>)</strong></td>
+<td>Giữ trọn mạch suy nghĩ nhiều tầng của buổi đi bộ (như băng <code>4 cấp độ dùng AI</code> <code>15p46s</code> và <code>KB-22</code> <code>7p51s</code>)</td>
+<td>Tiêu đề và ảnh bìa có góc cắt sắc; mạch lập luận 3 khớp sâu sắc để người xem nghe trọn lúc lái xe hoặc nghỉ trưa</td>
+<td>Cho nhóm khách giá cao ngồi xem liền 4–6 bài liên tiếp, xây niềm tin sâu cho lớp <code>5 triệu đồng</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="72-he-thong-4-phao-den-do-luong-tham-lang-0-bat-khach-go-ma-binh-luan-mat-the-dien">7.2. Hệ thống 4 phao đèn đo lường thầm lặng (0% bắt khách gõ mã bình luận mất thể diện)</h3>
+<p>Để biết chắc bài nào đang nuôi khách thật mà không bao giờ phải hô hào <em>"hãy bình luận chữ X bên dưới"</em>, hệ thống của anh Việt vận hành trên 4 chiếc phao đo ngầm:</p>
+<ul>
+<li><strong>Phao 0 (Đo từng bài ngay trên trình quản lý kênh):</strong> Theo dõi 4 chỉ số thầm lặng gồm tỷ lệ ở lại qua 3 giây đầu, phần trăm xem hết bài, <strong>lượng người xem cũ quay lại</strong>, và tỷ lệ chạm lặp 28 ngày (<code>Tổng lượt xem / Số tài khoản tiếp cận >= 1,5</code>).</li>
+<li><strong>Phao 1 (Đo đường đi của người bấm giữ chỗ):</strong> Mỗi bài khi dẫn về trang <code>offline.fedu.vn</code> mang một đuôi đánh dấu riêng theo mã kịch bản (<code>utm_content=kb23...</code>) tự ghi nhận vào sổ khách <code>led.fedu.vn</code>.</li>
+<li><strong>Phao 2 (Đo chiều sâu niềm tin trước ngày học):</strong> Chính cuộc gọi Zalo <code>10 phút</code> anh Việt trò chuyện trực tiếp với từng học viên đăng ký trước lớp giúp xác nhận chuỗi bài nào đã tháo gỡ lăn tăn của họ.</li>
+<li><strong>Phao 3 (Đo độ mở mang tư duy của chính anh Việt):</strong> Mỗi khi đủ 15–20 bài trên Sổ kịch bản <code>kichban.fedu.vn</code>, ngồi bàn điểm lại xem có bao nhiêu góc nhìn gốc hoàn toàn mới được sinh ra, chặn sớm tình trạng nói lặp một ý cũ.</li>
+</ul>
+<h3 id="73-vong-lap-8-buoc-tu-nuoi-song-tu-di-bo-ra-nang-den-don-hang-va-y-tuong-moi">7.3. Vòng lặp 8 bước tự nuôi sống từ đi bộ ra nắng đến đơn hàng và ý tưởng mới</h3>
+<p>1. <strong>Bước 1 — Ra nắng vắt khăn (Nảy ý thô):</strong> Đi bộ buổi sáng hoặc vừa cúp máy tư vấn một ca thật, nhặt đúng một câu khách vừa hỏi hay một chỗ làm hỏng vừa sửa xong.</p>
+<p>2. <strong>Bước 2 — Khóa 3 khớp & Bấm điện thoại 5–12 phút:</strong> Chọn góc mở trực diện từ chính mình (theo 3 cửa của Thomas đã Việt hóa), liếc 6 chữ khóa trên màn hình điện thoại rồi nói một mạch không gài ý đồ bán hàng; vấp câu nào dừng 2 giây nói lại câu đó.</p>
+<p>3. <strong>Bước 3 — Máy dựng theo phong cách riêng (<code>yap-edit</code> V3):</strong> Gửi băng thô về máy rồi đi chạy bộ hoặc đi chơi; máy tự lọc câu lặp, đóng câu mở 3 giây, lót cảnh làm việc thật để xóa khung hình tĩnh, gắn lớp vỏ cố định và đánh số <code>Kỳ x/30</code>.</p>
+<p>4. <strong>Bước 4 — Tách hai mặt trận từ một băng gốc:</strong> Bản trọn mạch <code>8 – 15 phút</code> đẩy lên YouTube cho khách nghe sâu; lát cắt <code>60 – 90 giây</code> giàu hình ảnh nhất đẩy lên Reels và TikTok.</p>
+<p>5. <strong>Bước 5 — Thuật toán thử nghiệm độc lập:</strong> Các bài Yap hằng ngày giữ sàn chạm lặp vào nhóm khách đang cân nhắc; các bài gắn chuỗi nhiều kỳ và cảnh sửa ca Trước – Sau kéo thêm người lạ cùng tệp.</p>
+<p>6. <strong>Bước 6 — Đọc 4 phao đèn cuối tuần (Ngồi bàn chọn ý):</strong> Mở bảng số Phao 0 và Sổ kịch bản <code>kichban.fedu.vn</code> trong 15 phút để tìm ra bài Yap có tỷ lệ giữ chân và người xem quay lại cao nhất tuần, đồng thời kiểm tra ngưỡng báo động sàn kênh.</p>
+<p>7. <strong>Bước 7 — Nâng bài thắng thành Mâm Cỗ:</strong> Chỉ rót thời gian quay dựng cầu kỳ hoặc bơm ngân sách quảng cáo vào đúng góc cắt đã thắng ở Bước 6 để kéo làn sóng người mới vào ao; khách mới vào kênh gặp sẵn bức tường 30–50 bữa cơm Yap thật nên ngồi xem liền nhiều bài, gửi Zalo cho người nhà rồi bấm giữ chỗ lớp <code>5 triệu đồng</code>.</p>
+<p>8. <strong>Bước 8 — Kết quả của trò đẻ ra bài mới cho thầy:</strong> Học viên vào lớp làm ra kênh đều đặn (như 35 bài của Hằng) lại trở thành bằng chứng sống cho mâm cỗ tiếp theo; những câu hỏi mới phát sinh trong cuộc gọi Zalo 10 phút lại làm đầy chiếc khăn để sáng hôm sau anh Việt xỏ giày đi bộ quay Bước 1.</p>
+
+    
+<div style="margin:28px 0;padding:22px 24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,'FD Aeonik',sans-serif;">
+  <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#475569;margin-bottom:14px;">Sơ đồ 2 · Vòng lặp vận hành khép kín 8 bước (Thomas × Quay 5 phút AI dựng × 4 Phao đèn)</div>
+  <svg viewBox="0 0 780 390" width="100%" style="display:block;max-width:780px;height:auto;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a"/>
+      </marker>
+    </defs>
+    <!-- Row 1: Step 1 -> 2 -> 3 -> 4 -->
+    <rect x="14" y="20" width="170" height="92" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="26" y="43" font-size="11" font-weight="700" fill="#047857">BƯỚC 1 · VẮT KHĂN</text>
+    <text x="26" y="63" font-size="12.5" font-weight="600" fill="#0f172a">Đi bộ ra nắng nảy ý</text>
+    <text x="26" y="82" font-size="11" fill="#475569">Nhặt câu khách vừa hỏi</text>
+    <text x="26" y="98" font-size="11" fill="#475569">hoặc ca hỏng vừa sửa</text>
+
+    <line x1="184" y1="66" x2="206" y2="66" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="208" y="20" width="170" height="92" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="220" y="43" font-size="11" font-weight="700" fill="#047857">BƯỚC 2 · QUAY 5 PHÚT</text>
+    <text x="220" y="63" font-size="12.5" font-weight="600" fill="#0f172a">Khóa 3 khớp &amp; nói mộc</text>
+    <text x="220" y="82" font-size="11" fill="#475569">Liếc 6 chữ khóa, vấp</text>
+    <text x="220" y="98" font-size="11" fill="#475569">dừng 2s nói lại, đi chơi</text>
+
+    <line x1="378" y1="66" x2="400" y2="66" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="402" y="20" width="170" height="92" rx="10" fill="#0f172a" stroke="#0f172a"/>
+    <text x="414" y="43" font-size="11" font-weight="700" fill="#34d399">BƯỚC 3 · YAP-EDIT V3</text>
+    <text x="414" y="63" font-size="12.5" font-weight="600" fill="#ffffff">Máy dựng phong cách</text>
+    <text x="414" y="82" font-size="11" fill="#cbd5e1">Lọc lặp, chèn cảnh thật,</text>
+    <text x="414" y="98" font-size="11" fill="#cbd5e1">đóng vỏ cố định Kỳ x/30</text>
+
+    <line x1="572" y1="66" x2="594" y2="66" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="596" y="20" width="170" height="92" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="608" y="43" font-size="11" font-weight="700" fill="#047857">BƯỚC 4 · 2 MẶT TRẬN</text>
+    <text x="608" y="63" font-size="12.5" font-weight="600" fill="#0f172a">1 băng tách đôi đường</text>
+    <text x="608" y="82" font-size="11" fill="#475569">Ngắn 60–90s Reels/TT</text>
+    <text x="608" y="98" font-size="11" fill="#475569">Dài 8–15p trên YouTube</text>
+
+    <!-- Down arrow 4 -> 5 -->
+    <line x1="681" y1="112" x2="681" y2="168" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Row 2: Step 8 <- 7 <- 6 <- 5 -->
+    <rect x="596" y="172" width="170" height="96" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="608" y="195" font-size="11" font-weight="700" fill="#047857">BƯỚC 5 · GIỮ SÀN</text>
+    <text x="608" y="215" font-size="12.5" font-weight="600" fill="#0f172a">Máy thử từng bài lẻ</text>
+    <text x="608" y="234" font-size="11" fill="#475569">Bữa cơm Yap chạm lặp</text>
+    <text x="608" y="250" font-size="11" fill="#475569">nhóm khách xem thầm</text>
+
+    <line x1="596" y1="220" x2="574" y2="220" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="402" y="172" width="170" height="96" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="414" y="195" font-size="11" font-weight="700" fill="#047857">BƯỚC 6 · 4 PHAO ĐÈN</text>
+    <text x="414" y="215" font-size="12.5" font-weight="600" fill="#0f172a">Ngồi bàn 15p chọn ý</text>
+    <text x="414" y="234" font-size="11" fill="#475569">Đo giữ chân, khách quay</text>
+    <text x="414" y="250" font-size="11" fill="#475569">lại, link UTM &amp; Sổ 37 bài</text>
+
+    <line x1="402" y1="220" x2="380" y2="220" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="208" y="172" width="170" height="96" rx="10" fill="#0f172a" stroke="#0f172a"/>
+    <text x="220" y="195" font-size="11" font-weight="700" fill="#fbbf24">BƯỚC 7 · BÀY MÂM CỖ</text>
+    <text x="220" y="215" font-size="12.5" font-weight="600" fill="#ffffff">Nâng bài thắng lên lớn</text>
+    <text x="220" y="234" font-size="11" fill="#cbd5e1">Mở cửa đón người lạ →</text>
+    <text x="220" y="250" font-size="11" fill="#cbd5e1">xem 5–7 bài → Lớp 5tr</text>
+
+    <line x1="208" y1="220" x2="186" y2="220" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <rect x="14" y="172" width="170" height="96" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="26" y="195" font-size="11" font-weight="700" fill="#047857">BƯỚC 8 · TRÒ RA SỐ</text>
+    <text x="26" y="215" font-size="12.5" font-weight="600" fill="#0f172a">Bằng chứng &amp; câu mới</text>
+    <text x="26" y="234" font-size="11" fill="#475569">Kênh trò đắp thể diện thầy;</text>
+    <text x="26" y="250" font-size="11" fill="#475569">gọi Zalo 10p nạp lại khăn</text>
+
+    <!-- Up arrow 8 -> 1 -->
+    <line x1="99" y1="172" x2="99" y2="115" stroke="#0f172a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+    <!-- Bottom summary bar -->
+    <rect x="14" y="294" width="752" height="74" rx="10" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="30" y="320" font-size="12.5" font-weight="700" fill="#0f172a">Nguyên tắc cầm lái: Yap hằng ngày giữ sàn lòng tin · Mâm cỗ định kỳ nâng trần đón người mới · Phao đèn chặn tự ru ngủ</text>
+    <text x="30" y="346" font-size="12" fill="#334155">Hàm răng nha sĩ (ghim kết quả trò + đánh số Kỳ x/30)  ·  Vắt khăn (nảy ý khi đi bộ, chọn ý khi ngồi bàn)  ·  Thợ vá săm (quay lúc sửa ca hỏng)</text>
+  </svg>
+</div>
+
+</article>
+  </main>
+
+  <!-- SCROLLSPY SCRIPT (ZERO ANIMATION) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. ScrollSpy functionality
+      const headings = document.querySelectorAll('h2[id], h3[id]');
+      const tocLinks = document.querySelectorAll('.ink-toc-link');
+      
+      if(headings.length > 0 && "IntersectionObserver" in window) {
+        const observerOptions = {
+          root: null,
+          rootMargin: '0px 0px -80% 0px', // Trigger when heading is in top 20% of viewport
+          threshold: 0
+        };
+        
+        // Track the currently active section to avoid unnecessary DOM updates
+        let activeId = null;
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('id');
+              if (id !== activeId) {
+                // Remove active from all
+                tocLinks.forEach(link => link.classList.remove('is-active'));
+                
+                // Add active to current
+                const activeLink = document.querySelector(`.ink-toc-link[href="#${id}"]`);
+                if (activeLink) {
+                  activeLink.classList.add('is-active');
+                }
+                activeId = id;
+              }
+            }
+          });
+        }, observerOptions);
+
+        headings.forEach(heading => observer.observe(heading));
+      }
+
+      // 2. Mobile Menu auto-close on click
+      tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.ink-sidebar').classList.remove('is-open');
+          const overlay = document.querySelector('.ink-overlay');
+          if(overlay) overlay.classList.remove('is-open');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
