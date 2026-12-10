@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script id="kenh-mode-init">(function(){try{var u=new URLSearchParams(location.search);if(u.get("full")==="1"){sessionStorage.setItem("kenhFull","1");localStorage.setItem("kenhMode","admin");}if(u.get("mode")!=="student"||sessionStorage.getItem("kenhFull")==="1"){localStorage.setItem("kenhMode","admin");document.documentElement.classList.add("is-admin");}}catch(e){document.documentElement.classList.add("is-admin");}})();</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Khuôn AIDA: gói sản phẩm và dịch vụ dưới 1 phút — Trung tâm logic xây kênh</title>
+<link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M7%2053Q6%2053%206%2052V17.9Q6%2016.9%207%2016.9H13.1Q14.1%2016.9%2014.1%2017.9L14.1%2052Q14.1%2053%2013.1%2053ZM18.7%2053Q17.8%2053%2017.6%2052.1L14.6%2035.4Q14.5%2035%2014.4%2034.8Q14.4%2034.5%2014.5%2034.1L17.3%2017.8Q17.5%2016.9%2018.4%2016.9H25.2Q26.3%2016.9%2026.1%2018L21.8%2034.1Q21.7%2034.5%2021.7%2034.8Q21.8%2035.1%2021.9%2035.4L26.3%2051.9Q26.6%2053%2025.5%2053ZM29.7%2053Q28.7%2053%2028.7%2052V17.9Q28.7%2016.9%2029.7%2016.9H34Q34.8%2016.9%2035.1%2017.7L39.4%2034.8H39.7V17.9Q39.7%2017.4%2040%2017.1Q40.3%2016.9%2041.2%2016.9H45.5Q46.5%2016.9%2046.5%2017.9V52Q46.5%2053%2045.5%2053H41.2Q40.4%2053%2040.1%2052.2L35.6%2036.7H35.3V52Q35.3%2053%2034.3%2053Z'%20fill='%23F59E0B'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%23F59E0B'/%3E%3C/svg%3E">
+<link href="../assets/style.css?v=20261210" rel="stylesheet"/>
+<style>
+  .aida-case{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin:22px 0 28px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .aida-case__head{padding:13px 16px;background:var(--bg2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .aida-case__title{font:700 15.5px/1.35 var(--sans);color:var(--ink)}
+  .aida-case__sub{font:500 12.5px/1.35 var(--mono);color:var(--mute);display:block;margin-top:3px}
+  .aida-stage{background:#090d16;width:100%;aspect-ratio:16/9;border-bottom:1px solid var(--line)}
+  .aida-stage iframe{width:100%;height:100%;border:0;display:block}
+  .aida-bar{padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font:500 12.5px/1.4 var(--sans);color:var(--mute)}
+  .aida-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;background:#fff}
+  .aida-step{border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;display:flex;flex-direction:column;padding:0;font-family:var(--sans);transition:border-color .15s ease,background .15s ease}
+  .aida-step:hover{border-color:#ea580c;background:#fff7ed}
+  .aida-thumb{position:relative;width:100%;aspect-ratio:16/9;background:#0f172a;overflow:hidden}
+  .aida-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .aida-time{position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,.9);color:#fff;font:700 10.5px/1 var(--mono);padding:4px 6px;border-radius:4px}
+  .aida-body{padding:10px;display:flex;flex-direction:column;gap:4px}
+  .aida-body b{font:700 12.5px/1.3 var(--sans);color:var(--ink)}
+  .aida-body span{font:400 12.5px/1.45 var(--sans);color:var(--ink2)}
+  .aida-jumps{display:flex;flex-wrap:wrap;gap:7px;padding:12px 16px;background:#fff}
+  .aida-jump{border:1px solid var(--line2);background:var(--bg2);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 12.5px/1.2 var(--sans);cursor:pointer}
+  .aida-jump:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .aida-vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+  .aida-vcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .aida-vstage{position:relative;width:100%;aspect-ratio:16/9;background:#090d16;cursor:pointer;overflow:hidden}
+  .aida-vstage img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+  .aida-vstage iframe{width:100%;height:100%;border:0;display:block}
+  .aida-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(9,13,22,.32)}
+  .aida-play span{background:rgba(9,13,22,.88);color:#fff;font:700 12.5px/1 var(--sans);padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25)}
+  .aida-vinfo{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .aida-vinfo b{font:600 14.5px/1.35 var(--sans);color:var(--ink)}
+  .aida-vinfo p{font:400 13.5px/1.5 var(--sans)!important;color:var(--mute)!important;margin:0!important}
+  .aida-vlinks{margin-top:auto;padding-top:6px;display:flex;gap:8px;align-items:center}
+  @media (max-width:760px){
+    .aida-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .aida-vgrid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body data-page="aida">
+<main class="main" style="display:none">
+<div class="content">
+<h1>Khuôn AIDA: gói sản phẩm và dịch vụ dưới 1 phút</h1>
+<div class="faq-conclusion">
+<p>Một người chưa biết bạn, xem dưới 1 phút, phải trả lời được ba câu: thứ này dùng làm gì, dùng ở đâu, dùng lúc nào. Khuôn AIDA chia sẵn cảnh thành bốn ngăn, cầm máy lên chỉ còn việc quay cho đủ từng ngăn.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Vị trí trong hệ thống định dạng:</strong> Năm bậc từ 5.1 đến 5.5 xếp theo việc người xem thấy thêm bao nhiêu phần con người của bạn, còn AIDA là khuôn xếp cảnh đặt lên bậc sẵn có — quay sản phẩm vật lý không lời thì chạy trên <a href="voiceover3.0.html">Bài 5.1 · Thao tác tay</a>, quay dịch vụ có người nói thì chạy trên <a href="talkinghead2.0.html">Bài 5.3 · Talking Head</a> (khoảng 20% mặt ở đầu và cuối, 80% cảnh công việc ở giữa).</li>
+  <li><strong>Ba câu hỏi của người xem nằm cả ở hai ngăn giữa:</strong> Ngăn <strong>I</strong> trả lời <em>dùng làm gì</em>, ngăn <strong>D</strong> trả lời <em>dùng ở đâu, vào lúc nào</em>; hai ngăn <strong>A</strong> ở đầu và cuối chỉ giữ người xem dừng lại và chỉ rõ cách mua hoặc cách đặt lịch.</li>
+</ul>
+
+<h2 id="video-goi"><span class="num">01</span>Video gói là gì</h2>
+<div class="faq-conclusion">
+<p>Video gói dành cho người xem lần đầu và người được gửi đường dẫn, xem hết trong dưới 1 phút.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Trả lời câu hỏi 45 giây của người thứ hai:</strong> Ở <a href="../03-logic-kenh.html#hanh-trinh-muoi-mot-cham">Trang 03 · Chạm 10</a>, người xem gửi đường dẫn video qua Zalo cho vợ, chồng hoặc cấp trên cùng quyết định. Người thứ hai không đi qua 7 giờ theo dõi kênh nên cần một video đóng gói gọn để hiểu ngay sản phẩm hoặc dịch vụ trong 45 đến 60 giây.</li>
+  <li><strong>Hai việc trên kênh và trên bàn quay:</strong> Trên kênh, vì khách mới cần hiểu rõ gói giải pháp nên video gói được dùng để ghim cố định ở đầu trang cá nhân và gửi riêng qua Zalo trước cuộc gọi tư vấn. Trên bàn quay, do đã có bốn ngăn cố định nên người làm nghề bấm máy khoảng 10 phút là đủ 15–17 cảnh mà không phải ngồi nghĩ kịch bản.</li>
+  <li><strong>Phép thử tắt tiếng:</strong> Trong bài giảng gốc bên dưới, các mẫu chân máy đều được mở xem không tiếng trước: vì không dùng lời giải thích nên thay vì nói miệng món đồ rất tốt, rất tiện hay rất nhẹ, người quay phải có đúng một cảnh cho mắt thấy độ tốt, độ tiện và độ nhẹ đó.</li>
+</ul>
+
+<div class="aida-case">
+  <div class="aida-case__head">
+    <div>
+      <span class="aida-case__title">Bài giảng gốc: Phân tích công thức AIDA trên loạt video chân máy Ulanzi</span>
+      <span class="aida-case__sub">15 phút 55 giây · Giải phẫu từng ngăn A – I – D – A và cách bật máy quay một mạch 10 phút</span>
+    </div>
+    <a class="go" href="https://youtu.be/iHCrfQvcmVA" rel="noopener noreferrer" target="_blank">Mở trên YouTube</a>
+  </div>
+  <div class="aida-stage">
+    <iframe id="yt-aida-lecture" src="https://www.youtube.com/embed/iHCrfQvcmVA?rel=0" title="Bài tập thực hành quay video theo công thức AIDA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <div class="aida-jumps">
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',54)">▶ 00:54 · Xem tắt tiếng trước</button>
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',157)">▶ 02:37 · Bốn pha AIDA</button>
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',212)">▶ 03:32 · Ngăn A: xếp lớp cảnh cận</button>
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',302)">▶ 05:02 · Ngăn I: tính năng tự thân</button>
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',411)">▶ 06:51 · Ngăn D: bối cảnh có người dùng</button>
+    <button type="button" class="aida-jump" onclick="window.seekAidaYt('yt-aida-lecture','iHCrfQvcmVA',894)">▶ 14:54 · Bật máy quay liền 10 phút</button>
+  </div>
+</div>
+
+<h2 id="bon-ngan-canh"><span class="num">02</span>Bốn ngăn cảnh cố định</h2>
+<div class="faq-conclusion">
+<p>Bốn ngăn cố định nên lúc cầm máy không phải nghĩ kịch bản.</p>
+</div>
+<div class="spec">
+  <div class="row"><span class="b dark">A · 0–5 GIÂY</span><div><strong>Attention — Giữ người xem dừng lại:</strong> Xếp liên tiếp 2–4 cảnh cận xóa sạch chi tiết thừa ở nền sau (với sản phẩm) hoặc đưa thẳng chỗ khách đang lăn tăn lên hình (với dịch vụ). Mỗi cảnh dài khoảng 1–1,5 giây.</div></div>
+  <div class="row"><span class="b dark">I · 5–20 GIÂY</span><div><strong>Interest — Trả lời "dùng làm gì":</strong> Tay thao tác trực tiếp từng tính năng cốt lõi hoặc từng bước kiểm tra. Đổi xen kẽ cảnh cận và cảnh trung có nửa người đưa tay vào để mắt không mỏi, kèm chữ ngắn 3–4 từ trên màn hình thay cho lời đọc thông số.</div></div>
+  <div class="row"><span class="b dark">D · 20–45 GIÂY</span><div><strong>Desire — Trả lời "dùng ở đâu, lúc nào":</strong> Cảnh trung và cảnh rộng lấy nét rõ người thật đang dùng sản phẩm hoặc nhận kết quả dịch vụ trong 3–5 bối cảnh đời sống khác nhau theo nhịp nhạc.</div></div>
+  <div class="row"><span class="b s">A · 45–55 GIÂY</span><div><strong>Action — Chỉ rõ cách mua hoặc đặt lịch:</strong> Đặt lại hình ảnh trọn vẹn sản phẩm hoặc gương mặt người làm nghề ở khung cuối, kèm đường dẫn mua, mã QR hoặc số Zalo để người xem không phải tự đi tìm tên.</div></div>
+</div>
+
+<div class="aida-case">
+  <div class="aida-case__head">
+    <div>
+      <span class="aida-case__title">Mẫu sản phẩm 01: Chân máy từ tính Ulanzi JJ03 (48 giây)</span>
+      <span class="aida-case__sub">Nhịp cắt trung bình 2,1 giây/cảnh · Bấm vào từng thẻ bên dưới để nhảy tới đúng mốc giây của từng ngăn</span>
+    </div>
+    <a class="go" href="https://www.youtube.com/watch?v=hoBZvf54XeQ&amp;list=PLkV3aja7aQTUnVGJx51yM4T2fCcViP0lv" rel="noopener noreferrer" target="_blank">Danh sách phát AIDA</a>
+  </div>
+  <div class="aida-stage">
+    <iframe id="yt-aida-jj03" src="https://www.youtube.com/embed/hoBZvf54XeQ?rel=0" title="Ulanzi JJ03 Magnetic Tripod AIDA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <div class="aida-bar">
+    <span>Bấm vào 1 trong 4 ngăn cảnh để tua trực tiếp trên trình phát:</span>
+    <span>Tổng thời lượng: 00:48</span>
+  </div>
+  <div class="aida-steps">
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-jj03','hoBZvf54XeQ',0)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_hoBZvf54XeQ_A.jpg" alt="Ngăn A Ulanzi JJ03" loading="lazy"/><span class="aida-time">▶ 00:00 – 00:09</span></div>
+      <div class="aida-body"><b>Ngăn A · Dừng lại</b><span>Đổi nhanh 3 cảnh cầm gậy ngoài trời, đặt bàn cà phê và bỏ gọn vào túi xách.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-jj03','hoBZvf54XeQ',9)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_hoBZvf54XeQ_I.jpg" alt="Ngăn I Ulanzi JJ03" loading="lazy"/><span class="aida-time">▶ 00:09 – 00:24</span></div>
+      <div class="aida-body"><b>Ngăn I · Dùng làm gì</b><span>Cận ngàm từ tính hít chặt lưng điện thoại, xoay 360 độ và tháo điều khiển bấm từ xa.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-jj03','hoBZvf54XeQ',24)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_hoBZvf54XeQ_D.jpg" alt="Ngăn D Ulanzi JJ03" loading="lazy"/><span class="aida-time">▶ 00:24 – 00:41</span></div>
+      <div class="aida-body"><b>Ngăn D · Ở đâu, lúc nào</b><span>Cầm báng quay ngoài phố, kéo dài trục nhôm và gắn thêm đèn khi chụp buổi tối.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-jj03','hoBZvf54XeQ',41)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_hoBZvf54XeQ_Act.jpg" alt="Ngăn A cuối Ulanzi JJ03" loading="lazy"/><span class="aida-time">▶ 00:41 – 00:48</span></div>
+      <div class="aida-body"><b>Ngăn A · Điểm mua</b><span>Bung 3 chân đặt cố định họp trực tuyến cạnh máy tính và chốt hình ảnh sản phẩm.</span></div>
+    </button>
+  </div>
+</div>
+<h2 id="ngan-d-boi-canh"><span class="num">03</span>Ngăn D dễ quay thiếu nhất</h2>
+<div class="faq-conclusion">
+<p>Thiếu cảnh người đang dùng, video đủ thông số mà người xem không thấy mình ở đâu trong đó.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Cơ chế nảy sinh mong muốn:</strong> Con người muốn mua một món đồ khi nhìn thấy người khác đang dùng nó trong khung cảnh gần giống cuộc sống của mình. Một chiếc chân máy đem quay ngoài công viên, đặt họp cạnh máy tính hay quay làm bánh trong bếp — những việc đó chân máy khác cũng làm được, nhưng đưa đủ các bối cảnh đó lên hình thì người hay họp nhìn thấy cảnh họp, người làm bánh nhìn thấy cảnh bếp.</li>
+  <li><strong>Bằng chứng khi bỏ sót ngăn D:</strong> Quay thiếu bối cảnh sử dụng là mất luôn hai trong ba câu trả lời của người xem (<em>dùng ở đâu, dùng lúc nào</em>). Trong bản quay đánh giá chân máy Ulanzi MT44M, video có đủ cảnh mở đầu và cảnh xoay khớp nhưng bỏ sót nhóm cảnh dùng ngoài đời, nên mạch xem hụt ngay trước đoạn dẫn đường dẫn mua.</li>
+  <li><strong>Phép thử cho mọi cảnh ở ngăn D:</strong> Việc trên hình vẫn xảy ra y như vậy khi không có máy quay. Cảnh nào phải nhờ người đóng giả lúc không có việc thật thì bỏ ra khỏi ngăn D.</li>
+</ul>
+
+<div class="compare-grid">
+  <div class="compare-card compare-card--wrong">
+    <span class="compare-tag">Sai · Đánh tráo ngăn D thành đọc thông số</span>
+    <ul>
+      <li><strong>Cách làm (ví dụ bán chuyến du lịch):</strong> Tới giữa video vẫn đọc tiếp thông tin <em>“khách sạn 4 sao trung tâm, giờ bay đẹp, xe 45 chỗ đời mới”</em> và tưởng đó là tạo ra mong muốn.</li>
+      <li><strong>Hệ quả:</strong> Vì các dữ kiện đó vẫn nằm ở ngăn I (phần thông tin) nên khách nghe xong chỉ cầm bảng chữ đi so giá với bên chào rẻ hơn 5 triệu đồng.</li>
+    </ul>
+  </div>
+  <div class="compare-card compare-card--right">
+    <span class="compare-tag">Đúng · Cho thấy bối cảnh trải nghiệm thật</span>
+    <ul>
+      <li><strong>Cách làm:</strong> Sau khi nêu rõ 4 thông số chuyến đi ở ngăn I, ngăn D phủ cảnh 7 giờ tối bố mẹ lớn tuổi thong thả đi bộ 200 mét từ sảnh khách sạn ra phố cổ uống trà ấm rồi về nghỉ sớm, cả đoàn ngồi bên nồi lẩu nóng thay vì chờ ở sân bay lúc 2 giờ sáng.</li>
+      <li><strong>Hệ quả:</strong> Người mua nhìn thấy sự nhàn nhã thật dành cho người thân nên tự hiểu khoản chênh 5 triệu đồng nằm ở đâu.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="san-pham-va-dich-vu"><span class="num">04</span>Sản phẩm vật lý, dịch vụ tại cơ sở và dịch vụ tư vấn</h2>
+<div class="faq-conclusion">
+<p>Dịch vụ không cầm lên được, nên cách làm phải hiện ra thành giấy, bảng và thao tác tay.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Khi tính năng không nhìn thấy bằng mắt thường:</strong> Với thông số ẩn như thời lượng pin của chiếc mic không dây bên dưới, người quay không đọc con số 20 giờ mà chia màn hình thành ba mốc giờ <code>12:00 · 15:00 · 19:00</code> đang ghi hình liên tục ngoài phố.</li>
+  <li><strong>Khi áp dụng cho dịch vụ trên lớp học:</strong> Học viên làm dịch vụ tại cơ sở hoặc dịch vụ tư vấn đã có sẵn nghề trong đầu nên không cần viết bài văn dài để học thuộc. Giữ cách đặt máy của <a href="talkinghead2.0.html">Bài 5.3</a>, nói thẳng <strong>4 dòng ngắn (mỗi dòng một ý)</strong>, mặt xuất hiện ở đầu và cuối, còn hai ngăn giữa phủ bằng chính giấy tờ, bảng kiểm và thao tác làm việc hằng ngày.</li>
+</ul>
+
+<div class="aida-case">
+  <div class="aida-case__head">
+    <div>
+      <span class="aida-case__title">Mẫu sản phẩm 02: Mic thu âm không dây A30 (55 giây — Biến thông số ẩn thành hình ảnh)</span>
+      <span class="aida-case__sub">Dùng khung hình chia 3 mốc giờ ở ngăn D để chứng minh pin xuyên ngày không cần lời thuyết minh</span>
+    </div>
+    <a class="go" href="https://www.youtube.com/watch?v=TAe67pNeh8s&amp;list=PLkV3aja7aQTUnVGJx51yM4T2fCcViP0lv" rel="noopener noreferrer" target="_blank">Mở trên YouTube</a>
+  </div>
+  <div class="aida-stage">
+    <iframe id="yt-aida-a30" src="https://www.youtube.com/embed/TAe67pNeh8s?rel=0" title="A30 Wireless Microphone AIDA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+  <div class="aida-steps">
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-a30','TAe67pNeh8s',0)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_TAe67pNeh8s_A.jpg" alt="Ngăn A Mic A30" loading="lazy"/><span class="aida-time">▶ 00:00 – 00:08</span></div>
+      <div class="aida-body"><b>Ngăn A · Dừng lại</b><span>Cận đầu ngón tay nhấc củ mic nhỏ bằng cúc áo gắn lên cổ áo phông ngoài phố.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-a30','TAe67pNeh8s',8)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_TAe67pNeh8s_I.jpg" alt="Ngăn I Mic A30" loading="lazy"/><span class="aida-time">▶ 00:08 – 00:26</span></div>
+      <div class="aida-body"><b>Ngăn I · Dùng làm gì</b><span>Thả khóa từ tính tự hít qua lớp vải, cắm đầu thu trực tiếp vào cổng điện thoại và bật khử ồn.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-a30','TAe67pNeh8s',26)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_TAe67pNeh8s_D.jpg" alt="Ngăn D Mic A30" loading="lazy"/><span class="aida-time">▶ 00:26 – 00:46</span></div>
+      <div class="aida-body"><b>Ngăn D · Ở đâu, lúc nào</b><span>Khung hình chia 3 mốc 12:00 · 15:00 · 19:00 ghi hình từ trưa nắng đến phố tối mà không gián đoạn.</span></div>
+    </button>
+    <button type="button" class="aida-step" onclick="window.seekAidaYt('yt-aida-a30','TAe67pNeh8s',46)">
+      <div class="aida-thumb"><img src="../assets/img/aida/yt_TAe67pNeh8s_Act.jpg" alt="Ngăn A cuối Mic A30" loading="lazy"/><span class="aida-time">▶ 00:46 – 00:55</span></div>
+      <div class="aida-body"><b>Ngăn A · Điểm mua</b><span>Đặt trọn bộ hộp sạc cùng các màu sắc trên mặt bàn phẳng để người xem dễ chọn phiên bản.</span></div>
+    </button>
+  </div>
+</div>
+
+<table class="t">
+  <thead>
+    <tr>
+      <th>Ngăn · Giây</th>
+      <th>Sản phẩm vật lý (Ulanzi JJ03, A30)</th>
+      <th>Dịch vụ tại cơ sở (bếp bánh, xe điện, phòng khám)</th>
+      <th>Dịch vụ tư vấn (thuế, xây kênh, dược sĩ)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A · 0–5s</td>
+      <td>Liên tiếp các cảnh cận vật chuyển động theo nhịp nhạc, không cần lời thoại.</td>
+      <td>Cận chỗ khách đang gặp vấn đề: mặt bánh nứt, vạch báo pin khi leo dốc, phim chụp ca khám.</td>
+      <td>Cận tin nhắn Zalo thật của khách (che tên) hoặc bảng số thật có đầu bút khoanh; lời mở bằng câu kết luận ngay.</td>
+    </tr>
+    <tr>
+      <td>I · 5–20s</td>
+      <td>Tay thao tác từng tính năng kèm chữ ngắn; thông số ẩn thì cho thấy bằng mốc giờ hoặc phép đo.</td>
+      <td>Tay làm nghề tại chỗ: nhào bột cân men, cắm máy đo dòng pin, bác sĩ chỉ trên mô hình hoặc phim.</td>
+      <td>2–3 bước trong một buổi tư vấn thật quay qua vai: tay chỉ vào giấy, viết sơ đồ hoặc đối chiếu bảng kiểm hằng ngày.</td>
+    </tr>
+    <tr>
+      <td>D · 20–45s</td>
+      <td>Người thật dùng ở nhiều chỗ: đi đường, công viên, bàn họp, gian bếp.</td>
+      <td>Khách thật trải nghiệm tại chỗ: cắt lát bánh ăn thử, chạy thử xe lên dốc trước cửa hàng, người bệnh bước đi thoải mái (đã xin phép).</td>
+      <td>Khách quay lại buổi thứ hai với cuốn sổ đã ghi kín, ảnh kết quả khách tự gửi qua Zalo (che tên), hoặc cảnh ngồi làm việc trực tiếp tại cơ sở của khách.</td>
+    </tr>
+    <tr>
+      <td>A · 45–55s</td>
+      <td>Đặt lại sản phẩm giữa khung hình sạch kèm đường dẫn hoặc mã QR.</td>
+      <td>Gương mặt người làm nghề nói gọn một câu: gói này hợp với ai và đặt lịch ở đâu.</td>
+      <td>Một câu rõ đối tượng phù hợp và tài liệu cần gửi trước qua Zalo; khung cuối ghi tên gói, thời lượng và Zalo liên hệ.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Khung 4 dòng nói ngay trên lớp cho dịch vụ tư vấn (tự điền số thật vào dấu ngoặc)</h3>
+<div class="script">
+  <div class="sh"><span>Mẫu dịch vụ tư vấn 45–55 giây</span><span>20% mặt · 80% cảnh bàn tư vấn thật</span></div>
+  <div class="ln"><div class="lb">A · 0–5s</div><div class="tx">“Cuối tháng nhìn sổ tổng hợp mà chưa rõ tiền hao ở khâu nào thường do đang gộp chung <code>[số khoản]</code> khoản chi vào cùng một cột.”<br/><i>Cảnh đi kèm: Cận tin nhắn Zalo khách hỏi (che tên) và đầu bút khoanh đúng cột số bị gộp trên trang giấy thật.</i></div></div>
+  <div class="ln"><div class="lb">I · 5–20s</div><div class="tx">“Trong buổi soát sổ <code>[thời lượng]</code>, mình tách riêng chứng từ gốc theo từng nhóm chi và chốt lại thành tờ bảng kiểm một trang.”<br/><i>Cảnh đi kèm: Góc quay qua vai tại bàn làm việc, tay gạch 3 mục trên sổ và đối chiếu hai bảng trước – sau.</i></div></div>
+  <div class="ln"><div class="lb">D · 20–45s</div><div class="tx">“Từ tháng sau kế toán nội bộ mở đúng tờ bảng kiểm đó đối chiếu mỗi sáng thứ Hai, chủ cơ sở nhìn một lượt là nắm rõ số thực thu.”<br/><i>Cảnh đi kèm: Cuốn sổ ghi kín ở buổi hẹn lần hai, hoặc ảnh chụp màn hình khách nhắn lại kết quả sau khi áp dụng (che tên).</i></div></div>
+  <div class="ln"><div class="lb">A · 45–55s</div><div class="tx">“Anh chị đang vận hành cơ sở quy mô <code>[quy mô]</code> cần soát lại sổ quý này, gửi trước mẫu bảng tháng gần nhất qua Zalo trên màn hình để mình xem trước giờ hẹn.”<br/><i>Cảnh đi kèm: Cảnh trung người tư vấn ngồi tại bàn; dòng chữ cuối hiện tên gói, thời lượng <code>[...]</code> và số Zalo.</i></div></div>
+</div>
+<aside class="sp-note">
+  <p><span class="sp-note__tag">Ghi chú đứng lớp</span>Chưa có số liệu hoặc ca khách thật ở bước nào thì để trống bước đó cho học viên tự điền từ cơ sở của mình, không mượn con số của ngành khác lắp vào.</p>
+</aside>
+<h2 id="bat-may-mot-lan"><span class="num">05</span>Bật máy một lần khoảng 10 phút</h2>
+<div class="faq-conclusion">
+<p>Bật máy khoảng 10 phút là đủ 15 đến 17 cảnh cho cả bốn ngăn.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Quay một mạch không cần tắt mở máy:</strong> Khi đã nhẩm trước trong đầu cần mấy cảnh cận ở ngăn A, mấy cảnh thao tác tay ở ngăn I và mấy bối cảnh dùng ở ngăn D, hãy đặt điện thoại ở nơi có ánh sáng tự nhiên (cạnh cửa sổ, ban công, sân thượng hoặc bàn tư vấn), bấm quay liên tục một lượt từ đầu đến cuối.</li>
+  <li><strong>Gọt theo nhịp nhạc lúc dựng:</strong> Mỗi động tác giữ máy khoảng 5–6 giây lúc quay; khi đưa vào phần mềm chỉ cắt giữ lại 1,5–2,5 giây ở đúng đoạn tay đang chuyển động gọn nhất (<a href="chuyencanh2.0.html">Bài 5.6 · Chuyển cảnh</a> và <a href="logicquay.html">Bài 5.7 · Logic quay</a>). Những cảnh quay dư từ buổi bấm máy này tự nhiên trở thành nguồn cảnh làm chứng để phủ lên các bài nói quan điểm.</li>
+</ul>
+
+<div class="aida-vgrid">
+  <div class="aida-vcard">
+    <div class="aida-vstage" onclick="window.loadAidaCard(this,'Z3GnKY6QvII')">
+      <img src="https://i.ytimg.com/vi/Z3GnKY6QvII/hqdefault.jpg" alt="Thực hành AIDA Ulanzi TT85 trên sân thượng" loading="lazy"/>
+      <div class="aida-play"><span>▶ Phát video (01:31)</span></div>
+    </div>
+    <div class="aida-vinfo">
+      <b>Thực hành chân máy Ulanzi TT85 trên sân thượng (10 phút quay)</b>
+      <p>Đủ 4 ngăn: cận xoay mở khóa → kéo dài 1,5m, rút điều khiển, lật ngàm từ tính → tự quay góc rộng ngoài trời → mã QR cuối bài.</p>
+      <div class="aida-vlinks"><a class="go" href="https://youtu.be/Z3GnKY6QvII" rel="noopener noreferrer" target="_blank">Mở YouTube</a></div>
+    </div>
+  </div>
+  <div class="aida-vcard">
+    <div class="aida-vstage" onclick="window.loadAidaCard(this,'jO0v5kDLnk4')">
+      <img src="https://i.ytimg.com/vi/jO0v5kDLnk4/hqdefault.jpg" alt="Quay nhanh chân máy Ulanzi trắng trong phòng" loading="lazy"/>
+      <div class="aida-play"><span>▶ Phát video (00:20)</span></div>
+    </div>
+    <div class="aida-vinfo">
+      <b>Quay nhanh chân máy Ulanzi trắng trong phòng</b>
+      <p>Mẫu gọn 20 giây dưới ánh sáng phòng làm việc: giơ máy gấp gọn, kéo trục gậy và bung chân đặt bàn.</p>
+      <div class="aida-vlinks"><a class="go" href="https://youtu.be/jO0v5kDLnk4" rel="noopener noreferrer" target="_blank">Mở YouTube</a></div>
+    </div>
+  </div>
+  <div class="aida-vcard">
+    <div class="aida-vstage" onclick="window.loadAidaCard(this,'lyJvq00Jg7o')">
+      <img src="https://i.ytimg.com/vi/lyJvq00Jg7o/hqdefault.jpg" alt="Đèn ống hơi Ulanzi UA20 ngoài ban công" loading="lazy"/>
+      <div class="aida-play"><span>▶ Phát video (00:34)</span></div>
+    </div>
+    <div class="aida-vinfo">
+      <b>Đèn ống hơi Ulanzi UA20 ngoài ban công</b>
+      <p>Cho mắt thấy ngay độ gọn nhẹ bằng thao tác thổi phồng ống đèn và bật sáng trực tiếp ngoài ban công.</p>
+      <div class="aida-vlinks"><a class="go" href="https://youtu.be/lyJvq00Jg7o" rel="noopener noreferrer" target="_blank">Mở YouTube</a></div>
+    </div>
+  </div>
+  <div class="aida-vcard">
+    <div class="aida-vstage" onclick="window.loadAidaCard(this,'1gxPqPTnulE')">
+      <img src="https://i.ytimg.com/vi/1gxPqPTnulE/hqdefault.jpg" alt="Đèn Ulanzi UA20 thử pin và đế từ tính tại bàn" loading="lazy"/>
+      <div class="aida-play"><span>▶ Phát video (00:36)</span></div>
+    </div>
+    <div class="aida-vinfo">
+      <b>Đèn Ulanzi UA20 thử pin và đế từ tính tại bàn làm việc</b>
+      <p>Ngăn I và ngăn D nối liền tại chỗ làm việc: cận màn hình báo pin, hít lưng đèn lên khung sắt và chiếu sáng mặt người.</p>
+      <div class="aida-vlinks"><a class="go" href="https://youtu.be/1gxPqPTnulE" rel="noopener noreferrer" target="_blank">Mở YouTube</a></div>
+    </div>
+  </div>
+</div>
+
+<h2 id="vi-tri-tren-kenh"><span class="num">06</span>Video gói nằm ở đâu trên kênh</h2>
+<div class="faq-conclusion">
+<p>Bài nói quan điểm làm người xem tin người làm. Video gói giúp họ hiểu rõ thứ mình sắp mua.</p>
+</div>
+<ul class="slide-list">
+  <li><strong>Hai cấu trúc 4 phần không giẫm chân nhau:</strong> Vì cả <a href="khongkichban.html">Bài 5.5 · Không kịch bản (YAP)</a> lẫn khuôn AIDA đều gom về 4 mục ngắn nên lúc bật máy không bị rối, do đó mỗi bên phụ trách một bước riêng trên quá trình 11 chạm ở <a href="../03-logic-kenh.html">Trang 03</a>.</li>
+</ul>
+
+<div class="compare-grid">
+  <div class="compare-card compare-card--right">
+    <span class="compare-tag">Bài 5.5 · Không kịch bản (YAP)</span>
+    <ul>
+      <li><strong>Bốn dòng trên giấy:</strong> <code>MỞ · LỆNH · BIÊN · KẾT</code> — mạch của <strong>một quan điểm nghề</strong> rút ra từ ca khách trong tuần.</li>
+      <li><strong>Nhiệm vụ trên kênh:</strong> Đăng đều hằng tuần để tích lũy đủ 7 giờ tiếp xúc, cho người lạ thấy cách bạn nghĩ thật ngay lúc đang nghĩ.</li>
+      <li><strong>Giới hạn:</strong> Tối đa 1 con số ở câu mở đầu; không nhồi bảng giá, liệu trình nhiều bước hay thông số kỹ thuật.</li>
+    </ul>
+  </div>
+  <div class="compare-card compare-card--right">
+    <span class="compare-tag">Bài 5.10 · Khuôn đóng gói AIDA</span>
+    <ul>
+      <li><strong>Bốn ngăn trên máy:</strong> <code>A · I · D · A</code> — mạch của <strong>một gói sản phẩm hoặc dịch vụ</strong> gói gọn dưới 1 phút.</li>
+      <li><strong>Nhiệm vụ trên kênh:</strong> Làm video giải thích gói hoặc quy trình để <strong>ghim đầu trang cá nhân</strong> và <strong>gửi riêng qua Zalo</strong> cho người thứ hai cùng xem (<a href="../03-logic-kenh.html#vi-sao-khach-bao-ban">Trang 03 · Mục gửi clip 40 giây trước cuộc gọi</a>).</li>
+      <li><strong>Khi nào dùng:</strong> Mọi bài cần độ chính xác về quy trình, thông số, thời lượng, khung chi phí và bối cảnh sử dụng.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="actions">
+  <a class="btn" href="../07-thuc-hanh.html">Sang Chặng 06: Lộ trình 4 tuần &amp; 4 kỹ năng →</a>
+  <a class="btn" href="khongkichban.html">← Đối chiếu Bài 5.5: Không kịch bản</a>
+</div>
+
+<script>
+window.seekAidaYt = function(iframeId, videoId, seconds) {
+  var el = document.getElementById(iframeId);
+  if (!el) return;
+  el.src = "https://www.youtube.com/embed/" + videoId + "?start=" + seconds + "&autoplay=1&rel=0";
+};
+window.loadAidaCard = function(stageEl, videoId) {
+  if (!stageEl || stageEl.getAttribute("data-loaded") === "1") return;
+  stageEl.setAttribute("data-loaded", "1");
+  stageEl.innerHTML = '<iframe src="https://www.youtube.com/embed/' + videoId + '?autoplay=1&rel=0" title="Video thực hành AIDA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+};
+</script>
+</div>
+</main>
+<script src="../assets/manifest.js?v=20261210"></script>
+<script src="../assets/hub.js?v=20261210"></script>
+</body>
+</html>
