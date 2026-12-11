@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phương án v3 video.fedu.vn: bản Claude Opus thẩm định</title>
+  
+  <!-- FAVICON SVG INLINE: CHUẨN BRAND.HTML (FD ANGUITA SANS BLACK + SIGNATURE DOT) -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M15.7%2018.7Q18.7%2018.7%2020.4%2019.3Q22.2%2020%2023.1%2021.1Q24%2022.2%2024.2%2023.5Q24.5%2024.9%2024.5%2026.2V34.3Q24.5%2035.7%2024.2%2037.1Q24%2038.4%2023.1%2039.5Q22.2%2040.6%2020.4%2041.3Q18.7%2041.9%2015.7%2041.9H13.7V52.1Q13.7%2053%2012.7%2053H6.9Q6%2053%206%2052.1V19.6Q6%2018.7%206.9%2018.7ZM16.8%2026.5Q16.8%2026%2016.5%2025.5Q16.2%2025.1%2015.4%2025.1H13.7V35.5H15.4Q16.2%2035.5%2016.5%2035Q16.8%2034.5%2016.8%2034ZM46.5%2052Q46.7%2053%2045.7%2053H39.5Q39.1%2053%2038.8%2052.8Q38.5%2052.6%2038.5%2052.1L38.1%2048.8H34.2L33.9%2052.1Q33.9%2052.6%2033.6%2052.8Q33.3%2053%2032.9%2053H26.7Q25.7%2053%2025.9%2052L32.6%2019.5Q32.8%2018.7%2033.7%2018.7H38.7Q39.6%2018.7%2039.7%2019.5ZM34.8%2042.7H37.5L36.3%2030.7H36Z'%20fill='%23FB923C'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%23FB923C'/%3E%3C/svg%3E">
+
+  <!-- FONTS: Fedu CDN -->
+  <style>
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikMedium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikRegular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap');
+  </style>
+
+  <style>
+    /* ==========================================================================
+       INKDOC CSS - ZERO ANIMATION, SLATE MONOCHROME
+       ========================================================================== */
+    :root {
+      /* Colors: Slate Grayscale */
+      --ink-bg: #ffffff;
+      --ink-sidebar: #f8fafc;
+      --ink-text: #0f172a;
+      --ink-muted: #64748b;
+      --ink-border: #e2e8f0;
+      --ink-hover: #f1f5f9;
+      --ink-accent: #0f172a; /* Neutral accent instead of colors */
+      --ink-dialogue-bg: #f8fafc;
+      
+      /* Typography */
+      --font-display: 'FD Aeonik Extended', -apple-system, sans-serif;
+      --font-heading: 'FD Aeonik', -apple-system, sans-serif;
+      --font-body: 'Tiempos Text', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      /* Layout Config */
+      --sidebar-width: 260px;
+      --content-max-width: 720px; /* Default for Article */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; font-size: 16px; }
+    body {
+      background-color: var(--ink-bg);
+      color: var(--ink-text);
+      font-family: var(--font-body);
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* TYPOGRAPHY */
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--ink-text);
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-heading);
+    }
+    
+    /* Short Titles (<8 words) use Extended */
+    h1.is-short, .title-short {
+      font-family: var(--font-display);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+    }
+    
+    h1:not(.is-short) { font-size: clamp(24px, 3.5vw, 34px); font-weight: 600; }
+    h2 { font-size: clamp(20px, 2.5vw, 24px); border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; margin-top: 3rem; }
+    h3 { font-size: 1.15rem; }
+    
+    p, ul, ol, blockquote, pre, table { margin-bottom: 1.5rem; font-size: 1.125rem; /* 18px */ }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    
+    a { color: var(--ink-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-muted); transition: text-decoration-color 0.2s; }
+    a:hover { text-decoration-color: var(--ink-accent); }
+    
+    blockquote {
+      border-left: 3px solid var(--ink-border);
+      padding-left: 1.25rem;
+      font-style: italic;
+      color: var(--ink-text);
+      font-weight: 500;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: var(--ink-hover);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+    pre {
+      background-color: var(--ink-sidebar);
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--ink-border);
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; font-size: 0.9em; }
+
+    /* GIỮ LUỒNG ĐỌC (FOCUS MODE) TRÊN DESKTOP */
+    @media (hover: hover) and (pointer: fine) {
+      .ink-content p, .ink-content li {
+        transition: background-color 0.2s ease, opacity 0.2s ease;
+        padding: 4px 8px;
+        margin-left: -8px;
+        margin-right: -8px;
+        border-radius: 6px;
+      }
+      .ink-content:hover p:not(:hover), .ink-content:hover li:not(:hover) {
+        opacity: 0.45;
+      }
+      .ink-content p:hover, .ink-content li:hover {
+        background-color: var(--ink-hover);
+        opacity: 1 !important;
+      }
+    }
+
+    hr { border: 0; border-top: 1px solid var(--ink-border); margin: 3rem 0; }
+
+    /* Bảng biểu */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-family: var(--font-heading); font-size: 0.95rem; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--ink-border); text-align: left; }
+    th { font-weight: 600; color: var(--ink-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--ink-border); }
+
+    /* LAYOUT: SIDEBAR */
+    .ink-sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background-color: var(--ink-sidebar);
+      border-right: 1px solid var(--ink-border);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      padding: 2rem 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .ink-sidebar-header { margin-bottom: 2rem; }
+    .ink-brand { font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 1px; color: var(--ink-text); text-decoration: none; text-transform: uppercase;}
+    
+    .ink-toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+    }
+    
+    .ink-toc-list { list-style: none; padding: 0; margin: 0; }
+    .ink-toc-list li { margin-bottom: 0.25rem; }
+    .ink-toc-link {
+      display: block;
+      padding: 0.4rem 0.75rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ink-toc-link:hover { background-color: var(--ink-hover); color: var(--ink-text); }
+    .ink-toc-link.is-active {
+      background-color: var(--ink-hover);
+      color: var(--ink-text);
+      font-weight: 600;
+    }
+    .ink-toc-nested { padding-left: 1rem; margin-top: 0.25rem; display: none; }
+    .ink-toc-link.is-active + .ink-toc-nested, .ink-toc-nested:has(.is-active) { display: block; } /* Auto expand nested TOC */
+
+    /* LAYOUT: CONTENT */
+    .ink-main-wrapper {
+      flex-grow: 1;
+      padding: 4rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+    .ink-content {
+      width: 100%;
+      max-width: var(--content-max-width);
+    }
+    
+    .ink-meta {
+      display: flex;
+      gap: 1rem;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      margin-bottom: 2.5rem;
+      align-items: center;
+    }
+    .ink-badge {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border: 1px solid var(--ink-border);
+      border-radius: 99px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-text);
+    }
+
+    /* ==========================================================================
+       MODE 1: ARTICLE (Default)
+       ========================================================================== */
+    .ink-mode-article {
+      --content-max-width: 720px;
+    }
+
+    /* ==========================================================================
+       MODE 2: DIALOGUE (Chat/Q&A)
+       ========================================================================== */
+    .ink-mode-dialogue {
+      --content-max-width: 760px;
+    }
+    .dialogue-turn { margin-bottom: 2.5rem; }
+    .dialogue-prompt {
+      background-color: var(--ink-dialogue-bg);
+      border: 1px solid var(--ink-border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .dialogue-prompt summary {
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--ink-text);
+      list-style-position: inside;
+    }
+    .dialogue-prompt summary::-webkit-details-marker { display: none; } /* Hide default arrow */
+    .dialogue-prompt summary::before { content: 'Q: '; color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.85em; }
+    .dialogue-prompt[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; }
+    .dialogue-response {
+      padding-left: 1rem;
+      border-left: 2px solid var(--ink-border);
+    }
+
+    /* ==========================================================================
+       MODE 3: REFERENCE (Wiki/Doc)
+       ========================================================================== */
+    .ink-mode-reference {
+      --content-max-width: 800px;
+    }
+    /* Right aligned InfoBox typical of Wikipedia */
+    .ink-infobox {
+      float: right;
+      width: 280px;
+      margin: 0 0 1.5rem 2rem;
+      border: 1px solid var(--ink-border);
+      background-color: var(--ink-sidebar);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+    }
+    .ink-infobox-title { font-weight: 700; text-align: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink-border); }
+    .ink-infobox dl { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+    .ink-infobox dt { font-weight: 600; color: var(--ink-muted); }
+    .ink-infobox dd { margin: 0; color: var(--ink-text); }
+
+    /* MOBILE MENU TOGGLE & OVERLAY */
+    .ink-mobile-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      background: var(--ink-bg);
+      border-bottom: 1px solid var(--ink-border);
+      padding: 1rem;
+      z-index: 100;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ink-menu-btn {
+      background: none; border: 1px solid var(--ink-border); border-radius: 4px;
+      padding: 0.5rem; cursor: pointer; font-family: var(--font-heading);
+    }
+    .ink-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+    .ink-overlay.is-open {
+      display: block;
+      opacity: 1;
+    }
+    .ink-close-btn {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      font-size: 1.25rem; color: var(--ink-text);
+      padding: 0.25rem;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 992px) {
+      body { flex-direction: column; }
+      .ink-mobile-nav { display: flex; }
+      .ink-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: -100%;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1000;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+        max-width: 320px;
+        width: 85vw;
+      }
+      .ink-sidebar.is-open { left: 0; }
+      .ink-close-btn { display: block; }
+      
+      .ink-main-wrapper { padding: 2rem 1.25rem; }
+      .ink-infobox { float: none; width: 100%; margin: 0 0 2rem 0; }
+    }
+    
+    @media (max-width: 768px) {
+      .ink-main-wrapper { padding: 1.5rem 1rem; }
+      
+      /* Typography adjustments for Mobile */
+      h1.is-short, .title-short { font-size: clamp(24px, 7vw, 32px); }
+      h1:not(.is-short) { font-size: clamp(22px, 6vw, 28px); }
+      h2 { font-size: clamp(18px, 5.5vw, 22px); margin-top: 2rem; }
+      h3 { font-size: 1.1rem; }
+      
+      p, ul, ol, blockquote, pre, table { font-size: 1rem; margin-bottom: 1.25rem; line-height: 1.6; }
+      
+      /* Avoid horizontal overflow */
+      .ink-content { width: 100%; max-width: 100vw; overflow-wrap: break-word; }
+      pre, table, .ink-content img { max-width: 100%; overflow-x: auto; }
+      .dialogue-prompt { padding: 1rem; }
+      .ink-meta { flex-wrap: wrap; gap: 0.5rem; }
+    }
+    
+    /* PRINT MEDIA */
+    @media print {
+      .ink-sidebar, .ink-mobile-nav { display: none !important; }
+      .ink-main-wrapper { padding: 0; }
+      .ink-content { max-width: 100%; }
+      body { font-size: 12pt; color: #000; background: #fff; }
+      a { text-decoration: none; color: #000; }
+      h1, h2, h3 { page-break-after: avoid; }
+      img { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MOBILE NAV -->
+  <div class="ink-mobile-nav">
+    <a href="#" class="ink-brand">VIDEO DOCS</a>
+    <button class="ink-menu-btn" onclick="document.querySelector('.ink-sidebar').classList.add('is-open'); document.querySelector('.ink-overlay').classList.add('is-open');">MỤC LỤC</button>
+  </div>
+
+  <!-- MOBILE OVERLAY -->
+  <div class="ink-overlay" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); this.classList.remove('is-open');"></div>
+
+  <!-- SIDEBAR TOC -->
+  <aside class="ink-sidebar">
+    <div class="ink-sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <a href="#" class="ink-brand">VIDEO DOCS</a>
+      <button class="ink-close-btn" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); document.querySelector('.ink-overlay').classList.remove('is-open');">✕</button>
+    </div>
+    
+    <div class="ink-toc-title">MỤC LỤC</div>
+    <ul class="ink-toc-list">
+      <!-- MẪU RÁP TOC:
+      <li>
+        <a href="#sec-1" class="ink-toc-link">1. Khái niệm cốt lõi</a>
+        <ul class="ink-toc-list ink-toc-nested">
+          <li><a href="#sec-1-1" class="ink-toc-link">1.1. Chi tiết A</a></li>
+        </ul>
+      </li>
+      -->
+      <li><a href="#1-tom-tat-v3-khac-v2-o-5-diem" class="ink-toc-link">1. Tóm tắt: v3 khác v2 ở 5 điểm</a></li>
+<li><a href="#2-12-loi-cua-phuong-an-vong-2" class="ink-toc-link">2. 12 lỗi của phương án vòng 2</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#21-loi-1-webhook-chan-khi-thieu-khoa-se-chan-ca-don-that" class="ink-toc-link">2.1. Lỗi 1: Webhook chặn khi thiếu khóa sẽ chặn cả đơn thật</a></li>
+<li><a href="#22-loi-2-chong-trung-theo-txid-tren-so-trang-thai-khong-co-so-nao" class="ink-toc-link">2.2. Lỗi 2: &quot;Chống trùng theo txId trên sổ trạng thái&quot; không có sổ nào</a></li>
+<li><a href="#23-loi-3-lap-lai-loi-hua-thu-chua-co" class="ink-toc-link">2.3. Lỗi 3: Lặp lại lỗi hứa thứ chưa có</a></li>
+<li><a href="#24-loi-4-uu-dai-tru-tien-khi-len-k5-la-doi-khuyen-mai-production" class="ink-toc-link">2.4. Lỗi 4: Ưu đãi trừ tiền khi lên K5 là đổi khuyến mãi production</a></li>
+<li><a href="#25-loi-5-doi-ntfy-topic-mot-minh-se-gay-moi-skool" class="ink-toc-link">2.5. Lỗi 5: Dời ntfy topic một mình sẽ gãy mời Skool</a></li>
+<li><a href="#26-loi-6-khan-hiem-gia-50-nguoi-dau-tien" class="ink-toc-link">2.6. Lỗi 6: Khan hiếm giả &quot;50 người đầu tiên&quot;</a></li>
+<li><a href="#27-loi-7-hero-dua-vao-video-3045-giay-chua-co-tep" class="ink-toc-link">2.7. Lỗi 7: Hero dựa vào video 30–45 giây chưa có tệp</a></li>
+<li><a href="#28-loi-8-form-chuyen-trang-lam-roi-khach" class="ink-toc-link">2.8. Lỗi 8: Form chuyển trang làm rơi khách</a></li>
+<li><a href="#29-loi-9-hieu-sai-rui-ro-cua-302-cho-30ngayviral" class="ink-toc-link">2.9. Lỗi 9: Hiểu sai rủi ro của 302 cho 30ngayviral</a></li>
+<li><a href="#210-loi-10-lead-khong-mang-nguon" class="ink-toc-link">2.10. Lỗi 10: Lead không mang nguồn</a></li>
+<li><a href="#211-loi-11-token-cung-trong-ma-nguon" class="ink-toc-link">2.11. Lỗi 11: Token cứng trong mã nguồn</a></li>
+<li><a href="#212-loi-12-hai-chinh-sach-hoan-tien-khac-nhau" class="ink-toc-link">2.12. Lỗi 12: Hai chính sách hoàn tiền khác nhau</a></li>
+</ul></li>
+<li><a href="#3-phuong-an-chot-v3-1-trang-sang-videofeduvn-13-khoi" class="ink-toc-link">3. Phương án chốt v3: 1 trang sáng video.fedu.vn, 13 khối</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#31-bo-chon-5-dinh-dang" class="ink-toc-link">3.1. Bộ chọn 5 định dạng</a></li>
+<li><a href="#32-dung-ai-hua-dung-phan-ai-cung-lam-duoc" class="ink-toc-link">3.2. Dựng AI: hứa đúng phần ai cũng làm được</a></li>
+<li><a href="#33-lo-trinh-4-chang" class="ink-toc-link">3.3. Lộ trình 4 chặng</a></li>
+</ul></li>
+<li><a href="#4-backend-v3" class="ink-toc-link">4. Backend v3</a></li>
+<li><a href="#5-duong-dan-cu-ban-toi-cu-dong-bang" class="ink-toc-link">5. Đường dẫn /cu: bản tối cũ đóng băng</a></li>
+<li><a href="#6-30ngayviralfeduvn-chuyen-ve-trang-chung" class="ink-toc-link">6. 30ngayviral.fedu.vn: chuyển về trang chung</a></li>
+<li><a href="#7-thu-tu-trien-khai" class="ink-toc-link">7. Thứ tự triển khai</a></li>
+<li><a href="#8-bang-quyet-dinh-cho-anh-viet" class="ink-toc-link">8. Bảng quyết định chờ anh Việt</a></li>
+<li><a href="#ket-qua-trien-khai" class="ink-toc-link">9. Kết quả triển khai và kiểm thử production</a></li>
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="ink-main-wrapper">
+    <!-- CẦN THAY THẾ CLASS THEO MODE: ink-mode-article | ink-mode-dialogue | ink-mode-reference -->
+    <article class="ink-content ink-mode-article">
+      
+      <div class="ink-meta">
+        <span class="ink-badge">TÀI LIỆU</span>
+        <span>Anh Việt</span>
+        <span>•</span>
+        <span>12 phút đọc</span>
+      </div>
+
+      <h1 class="is-short" id="top">Phương án v3 video.fedu.vn: bản Claude Opus thẩm định</h1>
+      
+      <!-- NỘI DUNG CHÍNH -->
+      <p>Phương án vòng 2 đúng hướng gộp 1 trang, nhưng có 12 chỗ sẽ gãy khi deploy thật. Bản v3 sửa đủ 12 chỗ đó dựa trên mã nguồn <code>video.fedu.vn</code> và phép đo production ngày 11/12/2026. Mốc quay lui: tag git <code>pre-v3-snapshot</code> (<code>5fb553e</code>) và bản Vercel <code>video-landing-a8lidy6of</code> (20/11).</p>
+<blockquote><strong>Tài liệu đối chiếu:</strong> <a href="./phuong-an-tai-cau-truc-khoa-online-va-web-video.html">Phương án vòng 2</a> và <a href="./tong-quan-san-pham-va-du-lieu-video-skool.html">Tổng quan sản phẩm và dữ liệu Video Skool</a>.</blockquote>
+<h2 id="1-tom-tat-v3-khac-v2-o-5-diem">1. Tóm tắt: v3 khác v2 ở 5 điểm</h2>
+<ul>
+<li><strong>Thanh toán:</strong> v2 đòi chặn webhook khi thiếu <code>SEPAY_WEBHOOK_KEY</code>. Env production chưa có khóa này, nên chặn là mất 100% đơn tự động. v3 lấy đối soát ngược SePay API làm cổng thật, khóa header chỉ bắt buộc khi đã cấu hình.</li>
+<li><strong>Chống trùng:</strong> v2 nói "sổ trạng thái" nhưng hệ thống không có KV. v3 gom webhook và confirm vào 1 hàm <code>_fulfill.ts</code>, chống trùng bằng cờ <code>alreadyPaid</code> của Google Sheet cộng bộ nhớ txId trong instance.</li>
+<li><strong>Lời hứa:</strong> v2 hứa 14 bài mới chưa quay. v3 chỉ bán thứ đang có: 142 bài Skool, lộ trình 4 chặng xếp lại từ bài sẵn có, bài đọc trên kenh.fedu.vn. Bài quay mới ghi "bổ sung dần".</li>
+<li><strong>Khuyến mãi và quảng cáo:</strong> v2 đưa "trừ 999.000đ khi lên K5" và giữ khối "50 người đầu tiên". v3 bỏ khan hiếm giả, ưu đãi K5 chờ anh Việt duyệt, redirect 30ngayviral chuẩn bị sẵn nhưng chưa bật.</li>
+<li><strong>Trang bán:</strong> v3 giữ form và mã QR trong cùng 1 trang, hero đổi theo <code>?v=30ngay</code> hoặc <code>?v=video</code>, lead mang theo <code>v</code>, UTM, <code>fbclid</code> để đo được luồng nào ra đơn.</li>
+</ul>
+<h2 id="2-12-loi-cua-phuong-an-vong-2">2. 12 lỗi của phương án vòng 2</h2>
+<p>Mỗi lỗi ghi theo thứ tự: bằng chứng, hậu quả, cách sửa trong v3.</p>
+<h3 id="21-loi-1-webhook-chan-khi-thieu-khoa-se-chan-ca-don-that">2.1. Lỗi 1: Webhook chặn khi thiếu khóa sẽ chặn cả đơn thật</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>api/payment/webhook.ts:169-173</code> chỉ kiểm header khi <code>SEPAY_WEBHOOK_KEY</code> có giá trị. Vercel env của <code>video-landing</code> không có biến này. POST rỗng vào <code>/api/payment/webhook</code> production trả <code>200</code> kèm câu "Amount below threshold ignored" (dòng <code>178-179</code>).</li>
+<li><strong>Hậu quả:</strong> Làm đúng chữ v2 ("fail-closed khi thiếu khóa") thì mọi webhook SePay thật bị từ chối. Khách chuyển khoản xong đóng tab là mất đơn, chỉ còn trông vào polling confirm.</li>
+<li><strong>Sửa trong v3:</strong> Payload webhook luôn coi là không tin cậy. Cổng thật là đối soát ngược qua <code>_sepay.ts</code> (gọi SePay API, đúng số tiền 999.000đ, đúng nội dung <code>VIDEO <SĐT></code>), bước này fail-closed. Khóa header bắt buộc khi đã cấu hình, so bằng <code>timingSafeEqual</code>, kiểm ngay đầu hàm. Payload sai trả <code>401</code> chung chung, không lộ logic ngưỡng tiền.</li>
+</ul>
+<h3 id="22-loi-2-chong-trung-theo-txid-tren-so-trang-thai-khong-co-so-nao">2.2. Lỗi 2: "Chống trùng theo txId trên sổ trạng thái" không có sổ nào</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>webhook.ts:250</code> có kiểm <code>alreadyPaid</code>, nhưng <code>confirm.ts</code> không có dòng kiểm nào. <code>confirm.ts:121</code>, <code>:126</code>, <code>:141</code> gửi Telegram, Resend, ntfy thẳng. Dự án không dùng KV hay cơ sở dữ liệu riêng.</li>
+<li><strong>Hậu quả:</strong> Webhook và polling confirm cùng chạy cho 1 đơn thì khách nhận 2 email, Skool nhận 2 lệnh mời, Telegram nổ 2 tin.</li>
+<li><strong>Sửa trong v3:</strong> Tạo <code>api/payment/_fulfill.ts</code> dùng chung cho webhook và confirm. Thứ tự: đối soát SePay → ghi Google Sheet và đọc cờ <code>alreadyPaid</code> → kiểm txId trong bộ nhớ instance → chỉ đơn mới mới gửi email, ntfy, Telegram.</li>
+</ul>
+<h3 id="23-loi-3-lap-lai-loi-hua-thu-chua-co">2.3. Lỗi 3: Lặp lại lỗi hứa thứ chưa có</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> Skool hiện có 142 bài cũ (CapCut kỹ xảo, 3 cảnh, cỡ cảnh, chuyển cảnh và insert shot, talking head 2 cam, Miss Video Ads, Vlog, Idea, AI Gemini edit, kho nhạc MasterClass, mẫu chữ). Chưa có module "6 quy tắc cảnh trám" hay "5 định dạng". Khung 14 bài mới mới nằm trên giấy.</li>
+<li><strong>Hậu quả:</strong> Khách mua theo trang mới, vào Skool không thấy bài đã hứa. Đây đúng là lỗi "hứa 2 đèn" mà v2 tự chẩn đoán.</li>
+<li><strong>Sửa trong v3:</strong> Trang bán chỉ hứa kho Skool hiện tại, lộ trình 4 chặng xếp lại từ bài sẵn có, và bài đọc 5 định dạng cùng 6 quy tắc đang có trên kenh.fedu.vn. Bài quay mới ghi rõ "bổ sung dần, mua một lần nhận hết".</li>
+</ul>
+<h3 id="24-loi-4-uu-dai-tru-tien-khi-len-k5-la-doi-khuyen-mai-production">2.4. Lỗi 4: Ưu đãi trừ tiền khi lên K5 là đổi khuyến mãi production</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> v2 mục 3 đưa câu "trừ 999.000đ khi lên K5 trong 60 ngày" lên trang bán.</li>
+<li><strong>Hậu quả:</strong> Đổi giá và khuyến mãi production thuộc Ranh giới đỏ số 1. Đăng khi chưa duyệt là cam kết tiền thật với khách.</li>
+<li><strong>Sửa trong v3:</strong> Không đưa lên trang. Đưa vào bảng quyết định ở mục 8, mặc định là không hiển thị.</li>
+</ul>
+<h3 id="25-loi-5-doi-ntfy-topic-mot-minh-se-gay-moi-skool">2.5. Lỗi 5: Dời ntfy topic một mình sẽ gãy mời Skool</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>webhook.ts:303</code> và <code>confirm.ts:141</code> gọi topic cố định <code>fedu_skool_auto_invite_vietmac_tpbank888041</code>. Bên nghe là HuggingFace Worker tự mời vào Skool.</li>
+<li><strong>Hậu quả:</strong> Đổi topic sang env và thêm token mà Worker chưa đổi theo thì lệnh mời rơi vào topic không ai nghe. Khách trả tiền nhưng không được mời.</li>
+<li><strong>Sửa trong v3:</strong> Pha 1 giữ nguyên topic cũ. Dời topic sang env cộng token là 1 việc cặp với sửa Worker, làm ở pha 2.</li>
+</ul>
+<h3 id="26-loi-6-khan-hiem-gia-50-nguoi-dau-tien">2.6. Lỗi 6: Khan hiếm giả "50 người đầu tiên"</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>src/Checkout.tsx:662</code>: "Ưu đãi ... chỉ dành riêng cho 50 người đầu tiên ... giá sẽ trở về 3.250.000".</li>
+<li><strong>Hậu quả:</strong> Trái giọng thật của anh Việt. Đây cũng là dạng nội dung Meta hay soi khi duyệt quảng cáo.</li>
+<li><strong>Sửa trong v3:</strong> Bỏ khối này. Giá ghi một con số 999.000đ, không neo giá ảo.</li>
+</ul>
+<h3 id="27-loi-7-hero-dua-vao-video-3045-giay-chua-co-tep">2.7. Lỗi 7: Hero dựa vào video 30–45 giây chưa có tệp</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> v2 đặt hero là "video 30–45 giây" dựng mới. Kho hiện chưa có tệp này.</li>
+<li><strong>Hậu quả:</strong> Trang chờ dựng video mới lên được, hoặc lên với khung trống.</li>
+<li><strong>Sửa trong v3:</strong> Dùng clip thật đã có: walktalk, voiceover, talkinghead và clip học viên. Clip dựng mới nếu có sẽ thay sau, không chặn ngày lên trang.</li>
+</ul>
+<h3 id="28-loi-8-form-chuyen-trang-lam-roi-khach">2.8. Lỗi 8: Form chuyển trang làm rơi khách</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> Luồng cũ là form trên trang bán, bấm gửi rồi chuyển sang <code>/checkout</code> mới hiện mã QR.</li>
+<li><strong>Hậu quả:</strong> Khách rơi ở bước tải trang thứ hai, nhất là trên mạng di động.</li>
+<li><strong>Sửa trong v3:</strong> Form và VietQR nằm trong cùng 1 khung, không đổi trang. Vẫn giữ <code>/checkout</code> cho link cũ trong email.</li>
+</ul>
+<h3 id="29-loi-9-hieu-sai-rui-ro-cua-302-cho-30ngayviral">2.9. Lỗi 9: Hiểu sai rủi ro của 302 cho 30ngayviral</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> Hai web dùng chung Pixel <code>1308452894697686</code>, chung TPBank <code>88804101986</code>, chung tiền tố <code>VIDEO <SĐT></code>, chung giá 999.000đ. Cookie <code>_fbp</code>, <code>_fbc</code> đặt ở <code>.fedu.vn</code>.</li>
+<li><strong>Hậu quả:</strong> Tracking không gãy khi giữ nguyên query và <code>fbclid</code>. Rủi ro thật là đổi trải nghiệm của quảng cáo đang chạy.</li>
+<li><strong>Sửa trong v3:</strong> Cấu hình 302 chuẩn bị sẵn, chỉ bật khi anh Việt duyệt, vì sát Ranh giới đỏ số 1 về Meta Ads.</li>
+</ul>
+<h3 id="210-loi-10-lead-khong-mang-nguon">2.10. Lỗi 10: Lead không mang nguồn</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>api/lead/register.ts:78</code> chỉ đọc <code>name</code>, <code>phone</code>, <code>email</code>, <code>occupation</code>, <code>reason</code>, <code>url</code>. Không có trường <code>v</code> hay UTM tách riêng.</li>
+<li><strong>Hậu quả:</strong> Sau 14 ngày chạy 302 không biết đơn đến từ 30ngay hay video. Không đo được thì không quyết được bước 301.</li>
+<li><strong>Sửa trong v3:</strong> Lead nhận thêm <code>v</code>, <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>fbclid</code>. Thêm chế độ test để kiểm thử production không ghi sổ cái.</li>
+</ul>
+<h3 id="211-loi-11-token-cung-trong-ma-nguon">2.11. Lỗi 11: Token cứng trong mã nguồn</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> Mã có FB Page token, 2 Telegram bot token, URL Google Script và PIN stu phía server. Tất cả đã nằm trong lịch sử git.</li>
+<li><strong>Hậu quả:</strong> Ai đọc được repo là dùng được. Xóa khỏi mã hiện tại không xóa được lịch sử.</li>
+<li><strong>Sửa trong v3:</strong> Xoay token là Ranh giới đỏ số 5, nên v3 chỉ báo và chuyển dần sang env. Việc xoay nằm trong bảng quyết định.</li>
+</ul>
+<h3 id="212-loi-12-hai-chinh-sach-hoan-tien-khac-nhau">2.12. Lỗi 12: Hai chính sách hoàn tiền khác nhau</h3>
+<ul>
+<li><strong>Bằng chứng:</strong> <code>30ngayviral/index.html:9</code> hứa hoàn tiền trong 7 ngày. <code>video.fedu.vn</code> không có câu này.</li>
+<li><strong>Hậu quả:</strong> Gộp 1 trang buộc phải chọn 1 chính sách. Tự thêm hoặc tự bỏ đều là đổi cam kết với khách.</li>
+<li><strong>Sửa trong v3:</strong> Mặc định giữ đúng câu đang chạy công khai cho từng luồng, không thêm cam kết mới. Anh Việt chọn bản cuối ở mục 8.</li>
+</ul>
+<h2 id="3-phuong-an-chot-v3-1-trang-sang-videofeduvn-13-khoi">3. Phương án chốt v3: 1 trang sáng video.fedu.vn, 13 khối</h2>
+<p>Một trang nền sáng, 1 sản phẩm, 999.000đ. Trục nội dung đi từ cảnh trám, sang cảnh chính, sang 5 định dạng, rồi dựng nhanh bằng AI.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>#</th>
+<th>Khối</th>
+<th>Nội dung</th>
+<th>Nguồn có sẵn</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hero</td>
+<td>Đổi tiêu đề theo <code>?v=30ngay</code> (người mới làm kênh) hoặc <code>?v=video</code> (người đã quay, muốn video nghề trông thật)</td>
+<td>Clip walktalk, voiceover, talkinghead</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3 chỗ vấp</td>
+<td>Bật máy là cứng. Quay xong không biết cắt. Ra 2 bài rồi bỏ</td>
+<td>Logic K5</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cảnh trám</td>
+<td>6 quy tắc theo thứ tự Giờ → Sáng → Đường → Tĩnh → Động → Vào</td>
+<td>Bài đọc kenh.fedu.vn</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Cảnh chính</td>
+<td>Nói trước máy như trả lời khách ở quầy, vấp câu nào nói lại câu đó</td>
+<td>Bài Skool talking head</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Bộ chọn 5 định dạng</td>
+<td>Chọn theo mức ngại lên hình, xem mục 3.1</td>
+<td>Bài đọc kenh.fedu.vn</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Dựng AI trên điện thoại hoặc web</td>
+<td>AI chỉ chỗ cắt trong khoảng 5 phút, bấm cắt trong CapCut khoảng 15 phút</td>
+<td>Bài AI Gemini edit</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Lộ trình 4 chặng</td>
+<td>Xếp lại từ kho bài sẵn có, bài mới bổ sung dần</td>
+<td>142 bài Skool</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Học viên</td>
+<td>Clip và kênh thật của học viên</td>
+<td>Kho học viên</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Giảng viên</td>
+<td>Anh Việt, cách làm thường ngày, không kể thành tích</td>
+<td>Ảnh thật</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Quà</td>
+<td>nhac.fedu.vn, tuimu.fedu.vn, Edit Video Lite</td>
+<td>3 công cụ đang chạy</td>
+</tr>
+<tr>
+<td>11</td>
+<td>So sánh với K5</td>
+<td>Online tự học và Offline 2 ngày quay thật, không ghi học phí hay ưu đãi</td>
+<td>k5.fedu.vn</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Hỏi đáp</td>
+<td>Cần máy gì, vào Skool thế nào, chuyển khoản lỗi thì sao</td>
+<td>Câu hỏi đang có</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Đăng ký và VietQR</td>
+<td>Form và mã QR cùng 1 khung, không đổi trang</td>
+<td><code>_sepay.ts</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="31-bo-chon-5-dinh-dang">3.1. Bộ chọn 5 định dạng</h3>
+<p>Thứ tự đi từ ít lộ mặt nhất đến tự do nhất. Người xem chọn ô hợp với mình, trang hiện bài đọc và clip mẫu tương ứng.</p>
+<ul>
+<li><strong>Tay + thu âm đè:</strong> 0% mặt. Quay đôi tay làm nghề, thu giọng sau.</li>
+<li><strong>Vừa đi vừa nói (YAP):</strong> Cầm máy bước đi, nói như kể với người quen.</li>
+<li><strong>Ngồi bàn 20/80:</strong> 20% thời lượng là mặt, 80% là cảnh trám minh họa.</li>
+<li><strong>Lát cắt 5 giây:</strong> Chuỗi cảnh ngắn, mỗi cảnh một ý.</li>
+<li><strong>Không kịch bản:</strong> Bật máy nói thẳng, cắt lại sau.</li>
+</ul>
+<h3 id="32-dung-ai-hua-dung-phan-ai-cung-lam-duoc">3.2. Dựng AI: hứa đúng phần ai cũng làm được</h3>
+<ul>
+<li><strong>Lời hứa trên trang:</strong> AI chỉ chỗ cắt trong khoảng 5 phút, anh chị bấm cắt trong CapCut khoảng 15 phút. Làm được ngay trên điện thoại hoặc web.</li>
+<li><strong>Edit Video Lite:</strong> Nằm ở khối quà, ghi rõ cần cài đặt (Python riêng, <code>faster_whisper</code>, <code>ffmpeg</code>, một ứng dụng Agent). Không đưa lên hero.</li>
+<li><strong>Bản dựng may đo riêng:</strong> Chỉ xem trước, dẫn sang K5.</li>
+</ul>
+<h3 id="33-lo-trinh-4-chang">3.3. Lộ trình 4 chặng</h3>
+<p>Bốn chặng nằm trên cùng một trục: video tự quay ra được bao nhiêu phần đăng được.</p>
+<ul>
+<li><strong>Chặng 1, quay cảnh trám:</strong> Bài 3 cảnh, cỡ cảnh trong kho cũ, cộng bài đọc 6 quy tắc.</li>
+<li><strong>Chặng 2, nói trước máy:</strong> Bài talking head, 2 cam và ngồi bàn.</li>
+<li><strong>Chặng 3, chọn định dạng:</strong> Bài Vlog, Idea, Miss Video Ads xếp theo 5 định dạng.</li>
+<li><strong>Chặng 4, dựng nhanh:</strong> Bài AI Gemini edit, kho nhạc, mẫu chữ CapCut.</li>
+</ul>
+<p>Bài quay mới cho từng chặng ghi "bổ sung dần, mua một lần nhận hết".</p>
+<h2 id="4-backend-v3">4. Backend v3</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Phần</th>
+<th>Việc làm</th>
+<th>Lý do</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Webhook</td>
+<td>Kiểm khóa header ngay đầu hàm bằng so sánh timing-safe khi <code>SEPAY_WEBHOOK_KEY</code> đã cấu hình. Luôn đối soát ngược SePay API, bước này fail-closed</td>
+<td>Env production chưa có khóa, chặn cứng là mất đơn thật</td>
+</tr>
+<tr>
+<td><code>_fulfill.ts</code></td>
+<td>1 hàm cấp quyền dùng chung cho webhook và confirm. Chống trùng bằng <code>alreadyPaid</code> trên Google Sheet cộng txId trong bộ nhớ instance</td>
+<td><code>confirm.ts</code> hiện không kiểm <code>alreadyPaid</code></td>
+</tr>
+<tr>
+<td>stu và led</td>
+<td>Đồng bộ <code>stu.fedu.vn</code> và led sau bước chống trùng</td>
+<td><code>webhook.ts:231</code> đang đẩy stu trước bước kiểm ở dòng <code>250</code></td>
+</tr>
+<tr>
+<td>Lead</td>
+<td>Nhận <code>v</code>, UTM, <code>fbclid</code>. Có chế độ test không ghi sổ cái</td>
+<td>Đo luồng nào ra đơn, kiểm thử production không làm bẩn số</td>
+</tr>
+<tr>
+<td>ntfy</td>
+<td>Giữ topic cũ ở pha 1. Dời sang env cộng token cùng lúc sửa HuggingFace Worker ở pha 2</td>
+<td>Đổi một phía là gãy mời Skool</td>
+</tr>
+</tbody>
+</table></div>
+<p>Thứ tự trong <code>_fulfill.ts</code>:</p>
+<ul>
+<li><strong>Bước 1:</strong> Đối soát SePay API. Sai số tiền hoặc sai nội dung thì dừng.</li>
+<li><strong>Bước 2:</strong> Ghi Google Sheet, đọc cờ <code>alreadyPaid</code>. Đã trả thì dừng.</li>
+<li><strong>Bước 3:</strong> Kiểm txId trong bộ nhớ instance. Đã xử lý thì dừng.</li>
+<li><strong>Bước 4:</strong> Gửi email Resend, lệnh ntfy mời Skool, tin Telegram.</li>
+<li><strong>Bước 5:</strong> Đồng bộ stu và led.</li>
+</ul>
+<h2 id="5-duong-dan-cu-ban-toi-cu-dong-bang">5. Đường dẫn /cu: bản tối cũ đóng băng</h2>
+<ul>
+<li><strong>Nội dung:</strong> Bản tối cũ của video.fedu.vn giữ nguyên, không sửa thêm giao diện.</li>
+<li><strong>Đường dẫn:</strong> Build với base <code>/cu/</code> để tài nguyên không lẫn với trang mới.</li>
+<li><strong>Chặn index:</strong> Thêm thẻ meta <code>robots noindex</code> và header <code>X-Robots-Tag: noindex, nofollow</code>.</li>
+<li><strong>Sửa lỗi:</strong> Fallback nội dung chuyển khoản <code>VIDEO 599K</code> ở <code>Checkout.tsx:708</code> đổi thành <code>VIDEO</code>.</li>
+<li><strong>API:</strong> Gọi chung <code>/api</code> với trang mới, không có backend riêng.</li>
+</ul>
+<h2 id="6-30ngayviralfeduvn-chuyen-ve-trang-chung">6. 30ngayviral.fedu.vn: chuyển về trang chung</h2>
+<ul>
+<li><strong>Chuyển hướng:</strong> 302 giữ nguyên query về <code>video.fedu.vn/?v=30ngay</code>.</li>
+<li><strong>API cũ:</strong> <code>/api</code> của 30ngayviral sống thêm 30 ngày cho khách đang dở thanh toán.</li>
+<li><strong>Tracking:</strong> Chung Pixel, cookie ở <code>.fedu.vn</code>, giữ <code>fbclid</code> nên không gãy.</li>
+<li><strong>Bật khi nào:</strong> Cấu hình chuẩn bị sẵn, chỉ bật khi anh Việt duyệt, vì sát Ranh giới đỏ Meta Ads.</li>
+<li><strong>302 sang 301:</strong> Sau 14 ngày, đọc số lead theo <code>v</code>. Ổn thì đổi sang 301.</li>
+</ul>
+<h2 id="7-thu-tu-trien-khai">7. Thứ tự triển khai</h2>
+<ul>
+<li><strong>Pha 1 (làm ngay, đảo ngược được):</strong> <code>_fulfill.ts</code>, webhook chặn sớm, lead nhận nguồn, trang sáng 13 khối, <code>/cu</code> noindex và sửa 599K.</li>
+<li><strong>Pha 2 (cần làm cặp):</strong> ntfy topic sang env cộng token cùng sửa HuggingFace Worker.</li>
+<li><strong>Chờ duyệt:</strong> Các dòng ở mục 8.</li>
+<li><strong>Quay lui:</strong> <code>vercel promote video-landing-a8lidy6of</code> và tag git <code>pre-v3-snapshot</code>.</li>
+</ul>
+<h2 id="8-bang-quyet-dinh-cho-anh-viet">8. Bảng quyết định chờ anh Việt</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Quyết định</th>
+<th>Mặc định an toàn khi chưa duyệt</th>
+<th>Ghi chú</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Ưu đãi trừ tiền khi lên K5</td>
+<td>Không hiển thị trên trang</td>
+<td>Ranh giới đỏ số 1</td>
+</tr>
+<tr>
+<td>Chính sách hoàn tiền 7 ngày</td>
+<td>Giữ đúng câu đang chạy công khai, không thêm cam kết mới</td>
+<td>Hiện chỉ 30ngayviral có câu này</td>
+</tr>
+<tr>
+<td>Bật <code>SEPAY_WEBHOOK_KEY</code></td>
+<td>Chưa bật, đối soát SePay API vẫn chặn đơn giả</td>
+<td>Phải cấu hình cùng lúc trên Vercel và SePay</td>
+</tr>
+<tr>
+<td>Xoay token đã lộ trong git</td>
+<td>Chưa xoay, chỉ chuyển dần sang env</td>
+<td>Ranh giới đỏ số 5</td>
+</tr>
+<tr>
+<td>Quay bộ bài mới cho Skool</td>
+<td>Bán kho hiện tại, ghi "bổ sung dần"</td>
+<td>Không chặn ngày lên trang</td>
+</tr>
+<tr>
+<td>Bật redirect 30ngayviral</td>
+<td>Chưa bật, cấu hình để sẵn</td>
+<td>Sát Ranh giới đỏ Meta Ads</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ket-qua-trien-khai">9. Kết quả triển khai và kiểm thử production</h2>
+<p>Đang cập nhật sau khi deploy.</p>
+
+    </article>
+  </main>
+
+  <!-- SCROLLSPY SCRIPT (ZERO ANIMATION) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. ScrollSpy functionality
+      const headings = document.querySelectorAll('h2[id], h3[id]');
+      const tocLinks = document.querySelectorAll('.ink-toc-link');
+      
+      if(headings.length > 0 && "IntersectionObserver" in window) {
+        const observerOptions = {
+          root: null,
+          rootMargin: '0px 0px -80% 0px', // Trigger when heading is in top 20% of viewport
+          threshold: 0
+        };
+        
+        // Track the currently active section to avoid unnecessary DOM updates
+        let activeId = null;
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('id');
+              if (id !== activeId) {
+                // Remove active from all
+                tocLinks.forEach(link => link.classList.remove('is-active'));
+                
+                // Add active to current
+                const activeLink = document.querySelector(`.ink-toc-link[href="#${id}"]`);
+                if (activeLink) {
+                  activeLink.classList.add('is-active');
+                }
+                activeId = id;
+              }
+            }
+          });
+        }, observerOptions);
+
+        headings.forEach(heading => observer.observe(heading));
+      }
+
+      // 2. Mobile Menu auto-close on click
+      tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.ink-sidebar').classList.remove('is-open');
+          const overlay = document.querySelector('.ink-overlay');
+          if(overlay) overlay.classList.remove('is-open');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
