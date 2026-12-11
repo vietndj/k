@@ -25,6 +25,7 @@ Cách dùng:
 import os
 import re
 import sys
+import html
 import json
 import argparse
 import subprocess
@@ -173,7 +174,7 @@ def extract_db_from_html(html_path: Path = BANNER_HTML_PATH, db_path: Path = BAN
                 is_ref = "ref-item" in classes
                 img_el = item.find("img")
                 ov_el = item.find("div", class_="overlay")
-                items_data.append({
+                item_obj = {
                     "is_ref": is_ref,
                     "src": img_el.get("src", "") if img_el else "",
                     "alt": img_el.get("alt") if img_el and img_el.has_attr("alt") else None,
@@ -181,14 +182,24 @@ def extract_db_from_html(html_path: Path = BANNER_HTML_PATH, db_path: Path = BAN
                     "img_style": img_el.get("style") if img_el and img_el.has_attr("style") else None,
                     "overlay_html": ov_el.decode_contents() if ov_el else "",
                     "overlay_style": ov_el.get("style") if ov_el and ov_el.has_attr("style") else None,
-                })
+                }
+                if img_el and img_el.has_attr("data-prompt"):
+                    item_obj["prompt"] = img_el.get("data-prompt")
+                items_data.append(item_obj)
 
-        cards_data.append({
+        card_obj = {
             "id": card_id,
             "title_html": title_html,
             "desc_html": desc_html,
             "items": items_data,
-        })
+        }
+        if card.has_attr("data-group"):
+            card_obj["group_id"] = card.get("data-group")
+        if card.has_attr("data-code"):
+            card_obj["code"] = card.get("data-code")
+        if card.get("data-yik") == "1":
+            card_obj["is_yik"] = True
+        cards_data.append(card_obj)
 
     # Trích xuất từ điển các kiểu bố cục từ header_html
     header_soup = BeautifulSoup(header_html, "html.parser")
@@ -215,8 +226,9 @@ def render_card_html(card: Dict[str, Any]) -> str:
     id_attr = f' id="{card["id"]}"' if card.get("id") else ""
     grp_attr = f' data-group="{card["group_id"]}"' if card.get("group_id") else ""
     code_attr = f' data-code="{card["code"]}"' if card.get("code") else ""
+    yik_attr = ' data-yik="1"' if card.get("is_yik") or str(card.get("data_yik", "")) == "1" else ""
     lines = [
-        f'<div class="batch-card"{id_attr}{grp_attr}{code_attr}>',
+        f'<div class="batch-card"{id_attr}{grp_attr}{code_attr}{yik_attr}>',
         '  <div class="batch-header">',
         f'    <h3>{card.get("title_html", "")}</h3>',
         f'    <p>{card.get("desc_html", "")}</p>',
@@ -232,6 +244,9 @@ def render_card_html(card: Dict[str, Any]) -> str:
             img_attrs.append(f'alt="{it["alt"]}"')
         if it.get("img_style"):
             img_attrs.append(f'style="{it["img_style"]}"')
+        if it.get("prompt"):
+            esc_p = html.escape(str(it["prompt"]), quote=True).replace("\r\n", "\n").replace("\n", "&#10;")
+            img_attrs.append(f'data-prompt="{esc_p}"')
         img_tag = f'<img {" ".join(img_attrs)}>'
         ov_style = f' style="{it["overlay_style"]}"' if it.get("overlay_style") else ""
         ov_tag = f'<div class="overlay"{ov_style}>{it.get("overlay_html", "")}</div>'
@@ -315,7 +330,7 @@ def resolve_natural_query(query: str, db_path: Path = BANNER_DB_PATH) -> Dict[st
         s_num = int(num_match[0])
         for c in cards:
             if c.get("kind") == "style" and c.get("style_number") == s_num:
-                matched_styles.append({
+                match_entry = {
                     "match_type": "EXACT_NUMBER",
                     "score": 100,
                     "style_number": c.get("style_number"),
@@ -325,7 +340,10 @@ def resolve_natural_query(query: str, db_path: Path = BANNER_DB_PATH) -> Dict[st
                     "variants": c.get("variants"),
                     "spirit": c.get("spirit"),
                     "sample_images": [it["src"] for it in c.get("items", [])],
-                })
+                }
+                if c.get("prompt_vi"):
+                    match_entry["prompt_vi"] = c.get("prompt_vi")
+                matched_styles.append(match_entry)
 
     # 2. Chấm điểm ngữ nghĩa theo short_name, aliases, variants, spirit
     scored = []
