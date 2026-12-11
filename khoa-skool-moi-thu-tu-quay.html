@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống khóa học Skool mới và thứ tự các video cần quay trước</title>
+  
+  <!-- FAVICON SVG INLINE: CHUẨN BRAND.HTML (FD ANGUITA SANS BLACK + SIGNATURE DOT) -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M7.1%2053Q6%2053%206%2051.9V15.8Q6%2014.7%207.1%2014.7H13.5Q14.6%2014.7%2014.6%2015.8V30H18V15.8Q18%2014.7%2019.1%2014.7H25.5Q26.6%2014.7%2026.6%2015.8V51.9Q26.6%2053%2025.5%2053H19.1Q18%2053%2018%2051.9V37.2H14.6V51.9Q14.6%2053%2013.5%2053ZM34.8%2053Q33.7%2053%2033.7%2051.9V21.9H30.6Q29.5%2021.9%2029.5%2020.8V15.8Q29.5%2014.7%2030.6%2014.7H45.4Q46.5%2014.7%2046.5%2015.8V20.8Q46.5%2021.9%2045.4%2021.9H42.3V51.9Q42.3%2053%2041.2%2053Z'%20fill='%23FB923C'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%23FB923C'/%3E%3C/svg%3E">
+
+  <!-- FONTS: Fedu CDN -->
+  <style>
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikMedium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikRegular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap');
+  </style>
+
+  <style>
+    /* ==========================================================================
+       INKDOC CSS - ZERO ANIMATION, SLATE MONOCHROME
+       ========================================================================== */
+    :root {
+      /* Colors: Slate Grayscale */
+      --ink-bg: #ffffff;
+      --ink-sidebar: #f8fafc;
+      --ink-text: #0f172a;
+      --ink-muted: #64748b;
+      --ink-border: #e2e8f0;
+      --ink-hover: #f1f5f9;
+      --ink-accent: #0f172a; /* Neutral accent instead of colors */
+      --ink-dialogue-bg: #f8fafc;
+      
+      /* Typography */
+      --font-display: 'FD Aeonik Extended', -apple-system, sans-serif;
+      --font-heading: 'FD Aeonik', -apple-system, sans-serif;
+      --font-body: 'Tiempos Text', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      /* Layout Config */
+      --sidebar-width: 260px;
+      --content-max-width: 720px; /* Default for Article */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; font-size: 16px; }
+    body {
+      background-color: var(--ink-bg);
+      color: var(--ink-text);
+      font-family: var(--font-body);
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* TYPOGRAPHY */
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--ink-text);
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-heading);
+    }
+    
+    /* Short Titles (<8 words) use Extended */
+    h1.is-short, .title-short {
+      font-family: var(--font-display);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+    }
+    
+    h1:not(.is-short) { font-size: clamp(24px, 3.5vw, 34px); font-weight: 600; }
+    h2 { font-size: clamp(20px, 2.5vw, 24px); border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; margin-top: 3rem; }
+    h3 { font-size: 1.15rem; }
+    
+    p, ul, ol, blockquote, pre, table { margin-bottom: 1.5rem; font-size: 1.125rem; /* 18px */ }
+    ul, ol { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    
+    a { color: var(--ink-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-muted); transition: text-decoration-color 0.2s; }
+    a:hover { text-decoration-color: var(--ink-accent); }
+    
+    blockquote {
+      border-left: 3px solid var(--ink-border);
+      padding-left: 1.25rem;
+      font-style: italic;
+      color: var(--ink-text);
+      font-weight: 500;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background-color: var(--ink-hover);
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+    }
+    pre {
+      background-color: var(--ink-sidebar);
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--ink-border);
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; font-size: 0.9em; }
+
+    /* GIỮ LUỒNG ĐỌC (FOCUS MODE) TRÊN DESKTOP */
+    @media (hover: hover) and (pointer: fine) {
+      .ink-content p, .ink-content li {
+        transition: background-color 0.2s ease, opacity 0.2s ease;
+        padding: 4px 8px;
+        margin-left: -8px;
+        margin-right: -8px;
+        border-radius: 6px;
+      }
+      .ink-content:hover p:not(:hover), .ink-content:hover li:not(:hover) {
+        opacity: 0.45;
+      }
+      .ink-content p:hover, .ink-content li:hover {
+        background-color: var(--ink-hover);
+        opacity: 1 !important;
+      }
+    }
+
+    hr { border: 0; border-top: 1px solid var(--ink-border); margin: 3rem 0; }
+
+    /* Bảng biểu */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-family: var(--font-heading); font-size: 0.95rem; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--ink-border); text-align: left; }
+    th { font-weight: 600; color: var(--ink-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; border-bottom: 2px solid var(--ink-border); }
+
+    /* LAYOUT: SIDEBAR */
+    .ink-sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background-color: var(--ink-sidebar);
+      border-right: 1px solid var(--ink-border);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+      padding: 2rem 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .ink-sidebar-header { margin-bottom: 2rem; }
+    .ink-brand { font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 1px; color: var(--ink-text); text-decoration: none; text-transform: uppercase;}
+    
+    .ink-toc-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+    }
+    
+    .ink-toc-list { list-style: none; padding: 0; margin: 0; }
+    .ink-toc-list li { margin-bottom: 0.25rem; }
+    .ink-toc-link {
+      display: block;
+      padding: 0.4rem 0.75rem;
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ink-toc-link:hover { background-color: var(--ink-hover); color: var(--ink-text); }
+    .ink-toc-link.is-active {
+      background-color: var(--ink-hover);
+      color: var(--ink-text);
+      font-weight: 600;
+    }
+    .ink-toc-nested { padding-left: 1rem; margin-top: 0.25rem; display: none; }
+    .ink-toc-link.is-active + .ink-toc-nested, .ink-toc-nested:has(.is-active) { display: block; } /* Auto expand nested TOC */
+
+    /* LAYOUT: CONTENT */
+    .ink-main-wrapper {
+      flex-grow: 1;
+      padding: 4rem 3rem;
+      display: flex;
+      justify-content: center;
+    }
+    .ink-content {
+      width: 100%;
+      max-width: var(--content-max-width);
+    }
+    
+    .ink-meta {
+      display: flex;
+      gap: 1rem;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      margin-bottom: 2.5rem;
+      align-items: center;
+    }
+    .ink-badge {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border: 1px solid var(--ink-border);
+      border-radius: 99px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-text);
+    }
+
+    /* ==========================================================================
+       MODE 1: ARTICLE (Default)
+       ========================================================================== */
+    .ink-mode-article {
+      --content-max-width: 720px;
+    }
+
+    /* ==========================================================================
+       MODE 2: DIALOGUE (Chat/Q&A)
+       ========================================================================== */
+    .ink-mode-dialogue {
+      --content-max-width: 760px;
+    }
+    .dialogue-turn { margin-bottom: 2.5rem; }
+    .dialogue-prompt {
+      background-color: var(--ink-dialogue-bg);
+      border: 1px solid var(--ink-border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      font-family: var(--font-heading);
+    }
+    .dialogue-prompt summary {
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--ink-text);
+      list-style-position: inside;
+    }
+    .dialogue-prompt summary::-webkit-details-marker { display: none; } /* Hide default arrow */
+    .dialogue-prompt summary::before { content: 'Q: '; color: var(--ink-muted); font-family: var(--font-mono); font-size: 0.85em; }
+    .dialogue-prompt[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--ink-border); padding-bottom: 0.5rem; }
+    .dialogue-response {
+      padding-left: 1rem;
+      border-left: 2px solid var(--ink-border);
+    }
+
+    /* ==========================================================================
+       MODE 3: REFERENCE (Wiki/Doc)
+       ========================================================================== */
+    .ink-mode-reference {
+      --content-max-width: 800px;
+    }
+    /* Right aligned InfoBox typical of Wikipedia */
+    .ink-infobox {
+      float: right;
+      width: 280px;
+      margin: 0 0 1.5rem 2rem;
+      border: 1px solid var(--ink-border);
+      background-color: var(--ink-sidebar);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+    }
+    .ink-infobox-title { font-weight: 700; text-align: center; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink-border); }
+    .ink-infobox dl { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+    .ink-infobox dt { font-weight: 600; color: var(--ink-muted); }
+    .ink-infobox dd { margin: 0; color: var(--ink-text); }
+
+    /* MOBILE MENU TOGGLE & OVERLAY */
+    .ink-mobile-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      background: var(--ink-bg);
+      border-bottom: 1px solid var(--ink-border);
+      padding: 1rem;
+      z-index: 100;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ink-menu-btn {
+      background: none; border: 1px solid var(--ink-border); border-radius: 4px;
+      padding: 0.5rem; cursor: pointer; font-family: var(--font-heading);
+    }
+    .ink-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(2px);
+    }
+    .ink-overlay.is-open {
+      display: block;
+      opacity: 1;
+    }
+    .ink-close-btn {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      font-size: 1.25rem; color: var(--ink-text);
+      padding: 0.25rem;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 992px) {
+      body { flex-direction: column; }
+      .ink-mobile-nav { display: flex; }
+      .ink-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: -100%;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1000;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+        max-width: 320px;
+        width: 85vw;
+      }
+      .ink-sidebar.is-open { left: 0; }
+      .ink-close-btn { display: block; }
+      
+      .ink-main-wrapper { padding: 2rem 1.25rem; }
+      .ink-infobox { float: none; width: 100%; margin: 0 0 2rem 0; }
+    }
+    
+    @media (max-width: 768px) {
+      .ink-main-wrapper { padding: 1.5rem 1rem; }
+      
+      /* Typography adjustments for Mobile */
+      h1.is-short, .title-short { font-size: clamp(24px, 7vw, 32px); }
+      h1:not(.is-short) { font-size: clamp(22px, 6vw, 28px); }
+      h2 { font-size: clamp(18px, 5.5vw, 22px); margin-top: 2rem; }
+      h3 { font-size: 1.1rem; }
+      
+      p, ul, ol, blockquote, pre, table { font-size: 1rem; margin-bottom: 1.25rem; line-height: 1.6; }
+      
+      /* Avoid horizontal overflow */
+      .ink-content { width: 100%; max-width: 100vw; overflow-wrap: break-word; }
+      pre, table, .ink-content img { max-width: 100%; overflow-x: auto; }
+      .dialogue-prompt { padding: 1rem; }
+      .ink-meta { flex-wrap: wrap; gap: 0.5rem; }
+    }
+    
+    /* PRINT MEDIA */
+    @media print {
+      .ink-sidebar, .ink-mobile-nav { display: none !important; }
+      .ink-main-wrapper { padding: 0; }
+      .ink-content { max-width: 100%; }
+      body { font-size: 12pt; color: #000; background: #fff; }
+      a { text-decoration: none; color: #000; }
+      h1, h2, h3 { page-break-after: avoid; }
+      img { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MOBILE NAV -->
+  <div class="ink-mobile-nav">
+    <a href="#" class="ink-brand">VIDEO DOCS</a>
+    <button class="ink-menu-btn" onclick="document.querySelector('.ink-sidebar').classList.add('is-open'); document.querySelector('.ink-overlay').classList.add('is-open');">MỤC LỤC</button>
+  </div>
+
+  <!-- MOBILE OVERLAY -->
+  <div class="ink-overlay" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); this.classList.remove('is-open');"></div>
+
+  <!-- SIDEBAR TOC -->
+  <aside class="ink-sidebar">
+    <div class="ink-sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <a href="#" class="ink-brand">VIDEO DOCS</a>
+      <button class="ink-close-btn" onclick="document.querySelector('.ink-sidebar').classList.remove('is-open'); document.querySelector('.ink-overlay').classList.remove('is-open');">✕</button>
+    </div>
+    
+    <div class="ink-toc-title">MỤC LỤC</div>
+    <ul class="ink-toc-list">
+      <!-- MẪU RÁP TOC:
+      <li>
+        <a href="#sec-1" class="ink-toc-link">1. Khái niệm cốt lõi</a>
+        <ul class="ink-toc-list ink-toc-nested">
+          <li><a href="#sec-1-1" class="ink-toc-link">1.1. Chi tiết A</a></li>
+        </ul>
+      </li>
+      -->
+      <li><a href="#1-voi-logic-lam-kenh-moi-danh-muc-tren-skool-can-nhung-gi-va-thay-doi-nhung-gi" class="ink-toc-link">1. Với logic làm kênh mới, danh mục trên Skool cần những gì và thay đổi những gì?</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#11-bon-thay-doi-cot-loi-so-voi-kho-cu-va-khung-14-bai-truoc-do" class="ink-toc-link">1.1. Bốn thay đổi cốt lõi so với kho cũ và khung 14 bài trước đó</a></li>
+<li><a href="#12-cach-xep-dat-tren-trang-classroom-cua-skool-mo-khoa-moi-so-1-giu-nguyen-kho-cu-lam-thu-vien" class="ink-toc-link">1.2. Cách xếp đặt trên trang Classroom của Skool: Mở khóa mới số 1, giữ nguyên kho cũ làm thư viện</a></li>
+</ul></li>
+<li><a href="#2-cau-truc-chi-tiet-12-bai-trong-khoa-skool-moi-moi-bai-1-dau-ra-gan-voi-muc-tieu-co-khach" class="ink-toc-link">2. Cấu trúc chi tiết 12 bài trong khóa Skool mới (Mỗi bài 1 đầu ra gắn với mục tiêu có khách)</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#21-chang-1-mo-cua-don-khach-quay-canh-tram-dau-vao-va-noi-ong-dung-ai-3-bai" class="ink-toc-link">2.1. Chặng 1 — Mở cửa đón khách, quay cảnh trám đầu vào và nối ống dựng AI (3 bài)</a></li>
+<li><a href="#22-chang-2-dua-giong-noi-va-guong-mat-that-vao-video-theo-tung-nac-tu-nhien-4-bai" class="ink-toc-link">2.2. Chặng 2 — Đưa giọng nói và gương mặt thật vào video theo từng nấc tự nhiên (4 bài)</a></li>
+<li><a href="#23-chang-3-sua-nhanh-theo-y-muon-va-nang-cap-phong-cach-dung-theo-nguoi-lam-va-san-pham-3-bai" class="ink-toc-link">2.3. Chặng 3 — Sửa nhanh theo ý muốn và nâng cấp phong cách dựng theo người làm và sản phẩm (3 bài)</a></li>
+<li><a href="#24-chang-4-tu-cham-bai-trong-60-giay-va-thu-vien-sua-bai-lon-len-moi-tuan-2-bai" class="ink-toc-link">2.4. Chặng 4 — Tự chấm bài trong 60 giây và thư viện sửa bài lớn lên mỗi tuần (2 bài)</a></li>
+</ul></li>
+<li><a href="#3-bang-thu-tu-cac-video-anh-viet-can-quay-truoc-dau-tien" class="ink-toc-link">3. Bảng thứ tự các video anh Việt cần quay trước đầu tiên</a>
+<ul class="ink-toc-list ink-toc-nested">
+<li><a href="#31-bang-xep-hang-uu-tien-quay-tu-so-1-den-so-12" class="ink-toc-link">3.1. Bảng xếp hạng ưu tiên quay từ số 1 đến số 12</a></li>
+<li><a href="#32-lich-gom-bam-may-gon-trong-3-dot-cho-anh-viet" class="ink-toc-link">3.2. Lịch gom bấm máy gọn trong 3 đợt cho anh Việt</a></li>
+</ul></li>
+<li><a href="#4-diem-noi-dong-bo-giua-khoa-skool-moi-trang-ban-videofeduvn-va-lop-truc-tiep-k5" class="ink-toc-link">4. Điểm nối đồng bộ giữa khóa Skool mới, trang bán video.fedu.vn và lớp trực tiếp K5</a></li>
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="ink-main-wrapper">
+    <!-- CẦN THAY THẾ CLASS THEO MODE: ink-mode-article | ink-mode-dialogue | ink-mode-reference -->
+    <article class="ink-content ink-mode-reference">
+      
+      <div class="ink-meta">
+        <span class="ink-badge">TÀI LIỆU</span>
+        <span>Anh Việt</span>
+        <span>•</span>
+        <span>25 phút đọc</span>
+      </div>
+
+      <h1 class="is-short" id="top">Hệ thống khóa học Skool mới và thứ tự các video cần quay trước</h1>
+      
+      <!-- NỘI DUNG CHÍNH -->
+      <p>Khóa học Online trên Skool không còn là nơi dạy học viên làm thợ cắt ghép trên phần mềm, mà là đường dẫn ngắn nhất giúp người làm nghề tự quay cảnh việc thật và nhắn bộ dựng AI xuất thẳng ra video đăng được, mang khách thật về cơ sở.</p>
+<p>Khi khâu cắt câu nói vấp, ghép cảnh minh họa, lên chữ phụ đề, lót nhạc nền và đóng màn kết đã được bộ dựng AI làm trọn gói chỉ sau một tin nhắn, toàn bộ danh mục bài giảng trên Skool cần đổi trục: bỏ sạch tên gọi kỹ thuật điện ảnh, giữ lại đúng những việc con người không thể giao cho máy là <strong>con mắt chọn cảnh tại chỗ làm</strong>, <strong>cách nói chuyện thật với khách</strong> và <strong>gu chọn nhịp dựng hợp với mặt hàng mình bán</strong>.</p>
+<h2 id="1-voi-logic-lam-kenh-moi-danh-muc-tren-skool-can-nhung-gi-va-thay-doi-nhung-gi">1. Với logic làm kênh mới, danh mục trên Skool cần những gì và thay đổi những gì?</h2>
+<p>Đặt tư duy làm kênh ngày 11/12/2026 cạnh kho 142 bài cũ trên Skool và khung 14 bài của phương án trước, cấu trúc lớp học thay đổi tận gốc ở bốn điểm lớn dưới đây.</p>
+<h3 id="11-bon-thay-doi-cot-loi-so-voi-kho-cu-va-khung-14-bai-truoc-do">1.1. Bốn thay đổi cốt lõi so với kho cũ và khung 14 bài trước đó</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Trục thay đổi</th>
+<th>Kho cũ trên Skool và khung trước đó</th>
+<th>Cấu trúc mới chốt ngày 11/12/2026</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>Cách gọi tên và chia bài</strong></td>
+<td>Chia theo thao tác nút bấm phần mềm hoặc gắn nhiều thuật ngữ chuyên môn, tỷ lệ khung hình cứng và công thức ghi nhớ dài.</td>
+<td>Mỗi bài gọi thẳng bằng <strong>1 kết quả nhìn thấy được bằng mắt</strong>. Người ngoài nghề đọc tiêu đề một lần hiểu ngay học xong cầm về video gì.</td>
+</tr>
+<tr>
+<td><strong>Vai trò của cảnh trám</strong></td>
+<td>Dạy như bài tập chuyển cảnh biểu diễn hoặc bắt học thuộc danh sách lý thuyết bố cục trước khi bấm máy.</td>
+<td>Cảnh trám là <strong>nguyên liệu đầu vào cho bộ dựng AI</strong>. Học viên chỉ cần thấy rõ video trước và sau khi có cảnh trám khác nhau thế nào, rồi bấm <code>2x</code> gọt sạch bốn góc theo các cặp mẫu trên <code>kenh.fedu.vn</code>.</td>
+</tr>
+<tr>
+<td><strong>Khâu cắt dựng video</strong></td>
+<td>Kho cũ dạy tự cắt tay hàng chục phút; phương án trước vẫn dừng ở mức AI chỉ mốc thời gian rồi người học tự mở CapCut bấm cắt 15 phút.</td>
+<td><strong>Bộ dựng AI làm trọn gói từ đầu đến cuối</strong>. Quay xong thả video vào thư mục hoặc gửi qua tin nhắn điện thoại, nhắn bảo dựng hoặc bảo sửa là nhận ngay video hoàn chỉnh đăng được luôn.</td>
+</tr>
+<tr>
+<td><strong>Phong cách bản dựng</strong></td>
+<td>Áp một khung chữ và một kiểu cắt giống nhau cho mọi ngành, dễ tạo cảm giác video làm hàng loạt.</td>
+<td>Đi từ lõi để <strong>mỗi người tự nâng cấp phong cách dựng theo tính cách và sản phẩm của mình</strong>: nhịp trò chuyện của cô Bình khác nhịp đi thực địa bất động sản, tự sự đời sống hay cơ sở spa.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-cach-xep-dat-tren-trang-classroom-cua-skool-mo-khoa-moi-so-1-giu-nguyen-kho-cu-lam-thu-vien">1.2. Cách xếp đặt trên trang Classroom của Skool: Mở khóa mới số 1, giữ nguyên kho cũ làm thư viện</h3>
+<p>Trên <code>skool.com/nguyenducviet-8640/classroom</code>, hiện có hơn 720 học viên đã mua và quen tra cứu bốn khóa học cũ. Để học viên mới vào đi thẳng một mạch không lạc vào rừng nút bấm, đồng thời người học cũ không bị mất bất kỳ bài quen thuộc nào, mặt trang lớp học được quy hoạch thành hai tầng rõ rệt:</p>
+<ul>
+<li><strong>Tầng trên cùng (Ghim vị trí số 1 — Trục học chính duy nhất):</strong> Mở khóa học mới gồm <strong>12 bài ngắn (3–6 phút/bài) chia làm 4 chặng đầu ra</strong>, mang tên: <strong>Quay việc thật, nhắn AI dựng thành video có khách</strong>. Học viên mới chỉ cần đi tuần tự từ Bài 01 đến Bài 12 là có đủ bộ video hoàn chỉnh trên kênh và bộ dựng AI chạy theo đúng nhịp nghề của mình.</li>
+<li><strong>Tầng bên dưới (Đổi nhãn thành Thư viện cũ để tra cứu tự chọn):</strong> Giữ nguyên toàn bộ bốn khóa học hiện có với 132 bài (cùng hai khóa phụ cho nhóm học riêng), chỉ gắn thêm tiền tố <code>[Thư viện cũ]</code> ở đầu tên khóa để phân biệt rõ với lộ trình mới.</li>
+<li><strong>Ba chỉnh sửa vệ sinh nhỏ trong Thư viện cũ:</strong> Xóa bỏ 2 trang <code>New page</code> đang bị bỏ trống hoàn toàn không có chữ và hình; đổi lại tên Mục 05 của Khóa 2 cũ về đúng nội dung ngồi nói chuyện tại bàn (bỏ chữ ghi nhầm về đèn); đổi tiêu đề hiển thị bên ngoài của Khóa 3 cũ sang <em>Cấu trúc kịch bản và câu chuyện nghề</em> để mặt lớp đồng bộ hoàn toàn với định hướng tích lũy niềm tin.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Thứ tự hiển thị trên Skool</th>
+<th>Tên khóa học trên Classroom</th>
+<th>Số lượng bài</th>
+<th>Vai trò đối với người học</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>Vị trí số 01 (Mới)</strong></td>
+<td><strong>Quay việc thật, nhắn AI dựng thành video có khách</strong></td>
+<td><strong>12 bài mới</strong> (cập nhật thêm ca sửa bài hàng tuần ở Bài 12)</td>
+<td>Lộ trình bắt buộc duy nhất cho người mới: cài bộ dựng AI, quay cảnh trám <code>2x</code>, nói tự nhiên không học thuộc và rèn phong cách dựng riêng.</td>
+</tr>
+<tr>
+<td><strong>Vị trí số 02</strong></td>
+<td><code>[Thư viện cũ]</code> Thao tác cắt ghép thủ công trên CapCut</td>
+<td>76 bài sẵn có (đã bỏ 1 trang trống)</td>
+<td>Kho tra cứu phụ cho người muốn tự tay chỉnh phần mềm, làm hiệu ứng chữ lẻ hoặc tự vẽ đường ranh giới lô đất trên máy tính.</td>
+</tr>
+<tr>
+<td><strong>Vị trí số 03</strong></td>
+<td><code>[Thư viện cũ]</code> Bài tập quay chuyển cảnh và ngồi nói hai máy</td>
+<td>44 bài sẵn có</td>
+<td>Kho xem thêm các bài tập cầm máy ngoài phố đông người, nối cử động tay chân và cách đặt hai điện thoại quay cùng lúc.</td>
+</tr>
+<tr>
+<td><strong>Vị trí số 04</strong></td>
+<td><code>[Thư viện cũ]</code> Cấu trúc kịch bản và câu chuyện nghề</td>
+<td>5 bài sẵn có</td>
+<td>Tài liệu tham khảo thêm về cách phân tích cấu trúc một bài nói dài.</td>
+</tr>
+<tr>
+<td><strong>Vị trí số 05</strong></td>
+<td><code>[Thư viện cũ]</code> Tạo ảnh sản phẩm và thiết kế bằng AI</td>
+<td>6 bài sẵn có</td>
+<td>Tài liệu phụ cho người cần ghép nền ảnh mặt hàng hoặc làm ảnh bìa tĩnh.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-cau-truc-chi-tiet-12-bai-trong-khoa-skool-moi-moi-bai-1-dau-ra-gan-voi-muc-tieu-co-khach">2. Cấu trúc chi tiết 12 bài trong khóa Skool mới (Mỗi bài 1 đầu ra gắn với mục tiêu có khách)</h2>
+<p>Mười hai bài học nằm trên cùng một trục tiến triển của thành phẩm: đi từ lúc thiết lập xong bộ dựng AI và có rổ cảnh trám sạch, sang các cách ghi âm lời nói từ chưa lộ mặt đến lộ mặt tự nhiên, rồi nâng cấp lên phong cách dựng riêng cho từng mặt hàng trước khi khóa nhịp làm việc nhẹ nhàng mỗi tuần.</p>
+<h3 id="21-chang-1-mo-cua-don-khach-quay-canh-tram-dau-vao-va-noi-ong-dung-ai-3-bai">2.1. Chặng 1 — Mở cửa đón khách, quay cảnh trám đầu vào và nối ống dựng AI (3 bài)</h3>
+<p>Chặng mở đầu giải quyết ngay nỗi sợ phần mềm ngay trong ngày thứ nhất: học viên chưa phải ngồi nói câu nào trước ống kính nhưng đã tự tay quay được chùm cảnh nghề sạch sẽ, gửi qua bộ dựng AI và cầm về video hoàn chỉnh đầu tiên.</p>
+<ul>
+<li><strong>Bài 01 · Video mang khách về khác video câu lượt xem ở chỗ nào</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Chỉnh xong phần đầu trang cá nhân ghi rõ mình làm nghề gì, ở đâu, gắn sẵn chỗ bấm nhắn Zalo riêng; viết ra giấy 3 câu khách thật vừa hỏi trong tuần qua.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Khoảng 90% khách mua sản phẩm hoặc dịch vụ nhiều tiền chỉ xem im lặng rồi gửi đường dẫn qua Zalo bàn riêng với người nhà; mặt trang rõ nghề và đề tài lấy từ câu hỏi thật giúp khách biết ngay chỗ nhắn đặt lịch thay vì xem vui rồi lướt mất.</li>
+<li><strong>Bài 02 · Cảnh trám làm đầu vào cho AI: trước và sau khi có cảnh bằng chứng</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Quay được 15 cảnh thật tại chỗ làm (đôi tay thao tác, đồ nghề, sản phẩm, không gian tiếp khách) bằng thao tác tắt góc rộng <code>0.5x</code>, bấm <code>2x</code> gạt sạch đồ bừa ở rìa, giữ thẳng lưng máy đứng yên 6–8 giây đón một chuyển động thật.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Đặt hai bản cạnh nhau để thấy bản chỉ có khuôn mặt ngồi nói dễ bị nghi là nói suông, còn bản có cảnh tay làm thật hiện ra đúng lúc đang nói thì khách tự tin vào tay nghề trước khi hỏi giá.</li>
+<li><strong>Bài 03 · Cài bộ dựng AI và gửi cảnh quay đầu tiên qua điện thoại hoặc thư mục</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Cài xong bộ dựng AI, thả 15 cảnh vừa quay vào thư mục (hoặc gửi qua tin nhắn điện thoại), nhắn câu yêu cầu dựng và nhận về <strong>Video hoàn chỉnh số 1</strong> đã tự chọn khung tĩnh đẹp, khớp phách nhạc nền và đóng màn kết tên cơ sở.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Bỏ hẳn cảnh buổi tối phải ngồi mò từng thanh cắt trên màn hình nhỏ; có ngay video chỉn chu đầu tay đăng lên báo hiệu cơ sở đang hoạt động đàng hoàng.</li>
+</ul>
+<h3 id="22-chang-2-dua-giong-noi-va-guong-mat-that-vao-video-theo-tung-nac-tu-nhien-4-bai">2.2. Chặng 2 — Đưa giọng nói và gương mặt thật vào video theo từng nấc tự nhiên (4 bài)</h3>
+<p>Sau khi đã có bộ dựng AI đỡ toàn bộ khâu cắt ghép ở Chặng 1, người học bước sang phần lời nói theo trình tự từ kín đáo nhất đến gần gũi nhất, vấp ở đâu cứ nói lại ngay ở đó vì máy đã tự gọt sạch lúc dựng.</p>
+<ul>
+<li><strong>Bài 04 · Quay đôi tay làm việc trước, thu giọng kể lại sau (Cho người chưa quen lộ mặt)</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Nhận và đăng được <strong>Video hoàn chỉnh số 2</strong> dài 35–45 giây: hình là đôi tay mình đang làm việc thật, tiếng là giọng mình ngồi phòng yên tĩnh kể lại chậm rãi, gửi bộ dựng AI tự cắt khoảng nghỉ và ghép khớp hình với lời.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Giúp chủ cơ sở còn ngại ống kính vẫn lên sóng được ngay trong tuần đầu bằng chính giọng nói thật và thao tác nghề thật của mình, tạo thiện cảm hơn hẳn các clip dùng giọng đọc máy.</li>
+<li><strong>Bài 05 · Trả lời câu hỏi của khách bằng giấy nhớ 4 dòng, vấp câu nào nói lại câu đó</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Rút gọn 1 câu khách hay băn khoăn thành mảnh giấy 4 dòng (mỗi dòng 3–5 chữ đặt cạnh máy) và bấm quay liền một mạch không tắt máy: lỡ vấp câu nào chỉ cần nghỉ 1 giây rồi nói lại câu đó để bộ dựng AI tự giữ bản nói trôi chảy cuối cùng.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Xóa sạch ánh mắt đờ đẫn của người đọc văn mẫu soạn sẵn; giữ nguyên giọng nói điềm tĩnh, thật thà như lúc đang ngồi giải thích trực tiếp cho khách ở bàn làm việc.</li>
+<li><strong>Bài 06 · Cầm máy vừa bước đi ở chỗ làm vừa chỉ vào việc thật, gửi AI nối mượt</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Nhận và đăng được <strong>Video hoàn chỉnh số 3</strong> dài 45–60 giây: cầm điện thoại ngang ngực bước đi trong không gian làm việc, xưởng hoặc công trình, mỗi chỗ dừng nói 1–2 câu rồi đổi hướng đứng, gửi AI tự nối khít nhịp bước chân, chèn cảnh trám, phụ đề và nhạc nền.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Dẫn khách ở xa đi thăm trực tiếp quy mô và con người thật tại cơ sở qua màn hình điện thoại, xóa bỏ mọi lo ngại về trang bán hàng ảo.</li>
+<li><strong>Bài 07 · Ngồi cạnh cửa sổ phân tích kỹ một ca khó kèm hình bằng chứng</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Nhận và đăng được <strong>Video hoàn chỉnh số 4</strong> dài 60–90 giây: đặt ghế cạnh cửa sổ sáng tự nhiên ban ngày, ngồi phân tích rõ một trường hợp khách hay hiểu sai (hoặc khuyên thật khách trường hợp nào chưa cần tốn tiền làm), gửi AI phủ cảnh cận bằng chứng lên phần lớn thời lượng nói.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Câu khuyên khách chưa cần làm luôn có sức nặng hơn mọi lời tự khen; định dạng này chốt uy tín chuyên môn cho những mặt hàng và dịch vụ giá trị cao cần người chủ đứng tên bảo đảm.</li>
+</ul>
+<h3 id="23-chang-3-sua-nhanh-theo-y-muon-va-nang-cap-phong-cach-dung-theo-nguoi-lam-va-san-pham-3-bai">2.3. Chặng 3 — Sửa nhanh theo ý muốn và nâng cấp phong cách dựng theo người làm và sản phẩm (3 bài)</h3>
+<p>Khi học viên đã làm ra video đều đặn, Chặng 3 hướng dẫn từ cái lõi để bản dựng không bị rập khuôn máy móc, mà mang đúng hơi thở, nhịp điệu và cá tính của chính chủ cơ sở cùng mặt hàng họ đang bán.</p>
+<ul>
+<li><strong>Bài 08 · Nhắn lời tự nhiên bảo AI sửa đúng một chỗ chưa ưng trong 30 giây</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Tự nhắn câu ngắn cho bộ dựng AI sửa riêng một chi tiết trên video vừa nhận (đổi dòng chữ mở đầu, thay một cảnh trám chưa khớp ý ở giây thứ 14, giảm nhỏ nhạc nền hoặc xen thêm một thẻ chữ đen ngắt đoạn) và nhận lại bản mới sau khoảng 30 giây mà không phải dựng lại cả bài.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Giữ trọn con mắt kiểm soát chất lượng của người làm nghề; loại bỏ ngay những khung hình hoặc chữ chạy lệch thực tế trước khi khách sành nhìn thấy.</li>
+<li><strong>Bài 09 · Từ lõi dựng nâng cấp thành phong cách riêng theo người làm và sản phẩm</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Hiểu rõ nguyên lý chọn nhịp cắt, mật độ cảnh trám, kiểu chữ và màu nhạc nền phù hợp với tính cách người nói cùng đặc thù mặt hàng qua bốn bản mẫu đối chiếu trực tiếp (nhịp trò chuyện gia đình của cô Bình, nhịp đi thực địa bất động sản, nhịp tự sự đời sống gần gũi và nhịp êm sạch của cơ sở spa), từ đó khóa bộ thông số riêng cho kênh của mình.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Khách lướt qua vài giây đã nhận ra nét riêng đàng hoàng của cơ sở mình giữa hàng trăm clip na ná nhau trên mạng, tạo cảm giác tin cậy lâu bền.</li>
+<li><strong>Bài 10 · Đóng gói bài ghim dưới 1 phút giới thiệu rõ sản phẩm và dịch vụ để gửi Zalo</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Xuất xong <strong>Video ghim đầu trang</strong> dài dưới 60 giây gom từ 4 nhóm cảnh thật đã có (cảnh mở đầu thu hút mắt nhất, cảnh cho thấy dịch vụ thật tại cơ sở, cảnh khách thật đã trải nghiệm và lời mời nhắn tư vấn rõ ràng).</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Đóng vai trò tấm danh thiếp sống nằm cố định đầu trang cá nhân, giúp khách cũ dễ dàng sao chép đường dẫn gửi qua Zalo cho người thân xem nhanh trước khi quyết định đặt mua.</li>
+</ul>
+<h3 id="24-chang-4-tu-cham-bai-trong-60-giay-va-thu-vien-sua-bai-lon-len-moi-tuan-2-bai">2.4. Chặng 4 — Tự chấm bài trong 60 giây và thư viện sửa bài lớn lên mỗi tuần (2 bài)</h3>
+<p>Chặng cuối khóa giúp chủ cơ sở bận rộn duy trì nhịp xuất hiện đều đặn suốt cả năm chỉ với một buổi sáng mỗi tuần, đồng thời học trực tiếp từ các ca sửa bài thực tế được đắp thêm hàng tuần.</p>
+<ul>
+<li><strong>Bài 11 · Ba phép thử trong 60 giây trước khi bấm đăng và nhịp gom quay một buổi sáng</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Tự rà bài dựng bằng 3 phép thử nhanh trong một phút (tắt tiếng xem cảnh trám có tự kể được việc đang làm không; bật tiếng nghe giọng nói có tách rõ khỏi nhạc nền không; chữ hiển thị có gọn trong vùng dễ đọc không) và xếp lịch cố định một buổi sáng mỗi tuần quay liền 2–3 bài.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Giữ kênh ra bài đều đặn để tích lũy đủ khoảng 7 giờ tiếp xúc tin cậy với khách hàng tiềm năng mà không làm gián đoạn công việc điều hành hằng ngày tại chỗ làm.</li>
+<li><strong>Bài 12 · Thư viện sửa bài Trước – Sau thực tế từ kênh học viên (Bổ sung ca mới mỗi tuần)</strong></li>
+<li><strong>Đầu ra nhìn thấy được:</strong> Xem trực diện cặp video Trước khi sửa và Sau khi sửa của các chủ cơ sở nhiều ngành nghề khác nhau để tự soi lại góc máy, câu mở đầu cùng cách đắp cảnh trám trên kênh mình, đồng thời biết cách gửi bài về lớp nhận góp ý.</li>
+<li><strong>Liên kết mục tiêu ra khách:</strong> Tránh lặp lại những lỗi làm tụt uy tín mà người đi trước đã vấp; mỗi tuần có thêm ví dụ thực tế từ các ngành gần với mình để mở rộng đề tài thu hút khách mới.</li>
+</ul>
+<h2 id="3-bang-thu-tu-cac-video-anh-viet-can-quay-truoc-dau-tien">3. Bảng thứ tự các video anh Việt cần quay trước đầu tiên</h2>
+<p>Thứ tự bấm máy không xếp theo số thứ tự từ 01 đến 12 trên mặt lớp, mà xếp theo <strong>mức độ mở khóa đầu ra nhanh nhất cho người học</strong> và <strong>tận dụng tối đa kho cảnh mẫu đã có sẵn trên máy Mac của anh Việt</strong>. Chỉ cần hoàn thành 4 video thuộc Đợt 1 (khoảng 18–20 phút thành phẩm) là đã đủ mở ngay khóa học mới trên Skool cho học viên bắt đầu gửi file chạy bộ dựng AI.</p>
+<h3 id="31-bang-xep-hang-uu-tien-quay-tu-so-1-den-so-12">3.1. Bảng xếp hạng ưu tiên quay từ số 1 đến số 12</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Ưu tiên quay</th>
+<th>Bài trên Skool</th>
+<th>Thời lượng ước tính</th>
+<th>Lý do phải quay bài này trước</th>
+<th>Cảnh quay và ví dụ thật cần chuẩn bị sẵn</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>Ưu tiên #1</strong></td>
+<td><strong>Bài 03</strong> · Cài bộ dựng AI và gửi video qua tin nhắn điện thoại hoặc thư mục</td>
+<td><code>5–6 phút</code> <em>(Quay màn hình máy tính + điện thoại)</em></td>
+<td>Nút mở khóa toàn bộ cách học mới. Có bài này đầu tiên thì ngay khi học viên (cả lớp Online lẫn người sắp đi lớp K5 ngày 21–22/12) quay xong bất kỳ đoạn thô nào, họ đều gửi cho máy chạy ra video hoàn chỉnh được ngay mà không tắc ở khâu phần mềm.</td>
+<td>• 1 đoạn nói thô còn vấp 2 chỗ và 1 thư mục 8–10 cảnh trám sẵn có. • Quay trực tiếp màn hình từ bước cài bộ dựng, gửi video qua tin nhắn điện thoại (hoặc bỏ vào thư mục), nhắn câu yêu cầu dựng cho tới lúc nhận file <code>.mp4</code> đủ cảnh trám, phụ đề, nhạc và màn kết.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #2</strong></td>
+<td><strong>Bài 02</strong> · Cảnh trám là đầu vào cho AI: trước–sau và cách bấm <code>2x</code> sạch góc</td>
+<td><code>4–5 phút</code> <em>(Anh Việt nói dẫn + ghép cặp mẫu)</em></td>
+<td>Máy dựng tự động nhưng trần chất lượng nằm ở nguyên liệu đầu vào. Học viên cần thấy ngay sự khác biệt trước và sau khi có cảnh trám, đồng thời bỏ ngay thói quen bật <code>0.5x</code> lia máy làm méo khung hình ngay từ buổi quay đầu tiên.</td>
+<td>• 1 cặp video cùng đoạn nói đặt song song: bên trái chỉ có mặt người nói, bên phải đã có cảnh trám bằng chứng. • Lấy thẳng 3–4 cặp cảnh <code>0.5x</code> sang <code>2x</code> anh Việt đã quay sẵn trên <code>kenh.fedu.vn</code> (Cổng chùa Vũ Thạch, Quán hồng phố đông, Công viên Võ Thị Sáu).</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #3</strong></td>
+<td><strong>Bài 05</strong> · Giấy nhớ 4 dòng từ câu khách hỏi thật, vấp câu nào nói lại câu đó</td>
+<td><code>3–4 phút</code> <em>(Quay trực tiếp bằng điện thoại)</em></td>
+<td>Sau khi đã biết quay cảnh trám (#2) và gửi AI dựng (#1), chỗ dễ vấp nhất còn lại là bật máy lên bị cứng miệng hoặc ngồi học thuộc văn mẫu. Bài này giúp người nói thả lỏng tự nhiên, khớp trực tiếp với khả năng tự cắt câu lặp của bộ dựng AI.</td>
+<td>• 1 mảnh giấy ghi 4 dòng ngắn (mỗi dòng 3–5 chữ từ câu khách hay hỏi). • Anh Việt quay liền 1 cú máy làm mẫu: đang nói cố tình vấp 1 câu, nghỉ đúng 1 giây rồi nói lại câu đó bình thường, nối ngay sang đoạn kết quả máy đã tự cắt sạch chỗ vấp.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #4</strong></td>
+<td><strong>Bài 01</strong> · Video mang khách về khác video câu lượt xem ở chỗ nào</td>
+<td><code>3–4 phút</code> <em>(Cầm máy đi bộ ngoài sân sáng)</em></td>
+<td>Khi 3 bài rường cột (#1, #2, #3) đã khớp trơn tru, anh Việt quay bài mở màn khóa học sẽ rất gọn và chắc: chỉ thẳng hành vi xem im lặng của khách giá cao, hướng dẫn sửa đầu trang cá nhân đón Zalo và dẫn học viên bấm sang Bài 02–03 làm luôn.</td>
+<td>• Ảnh chụp đối chiếu 2 mặt trang cá nhân: 1 trang nhìn vào không rõ bán gì, 1 trang ghim rõ nghề, địa chỉ cơ sở và chỗ nhắn Zalo. • Ví dụ thật về tin nhắn khách theo dõi im lặng một thời gian rồi tự nhắn đặt lịch.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #5</strong></td>
+<td><strong>Bài 04</strong> · Quay đôi tay làm việc trước, thu giọng kể lại sau</td>
+<td><code>3–4 phút</code> <em>(Nói dẫn ngắn + ví dụ mẫu)</em></td>
+<td>Mở lối đi an toàn nhất cho nhóm chủ cơ sở còn ngại đưa gương mặt lên mạng trong tuần đầu tiên, giúp tỷ lệ người học ra được video hoàn chỉnh ngay tuần đầu tăng cao.</td>
+<td>• Dùng bản mẫu mẻ bánh đêm khuya (<code>van_thu_0286_mizu_healthy_mau_k5.mp4</code>) hoặc cảnh đôi tay kiểm tra đồ nghề trên bàn sáng xiên, kèm đoạn thu âm giọng thật bằng điện thoại trong phòng yên tĩnh gửi cho AI ghép.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #6</strong></td>
+<td><strong>Bài 08</strong> · Nhắn lời tự nhiên bảo AI sửa đúng một chỗ chưa ưng trong 30 giây</td>
+<td><code>4 phút</code> <em>(Quay màn hình máy tính)</em></td>
+<td>Ngay khi học viên nhận các bản dựng đầu tay từ bộ AI, nhu cầu thực tế xuất hiện tức thì là muốn đổi vài chữ tiêu đề hoặc thay một cảnh trám chưa ưng. Quay sớm bài này giúp học viên tự nhắn máy sửa trong nửa phút thay vì hỏi trợ giảng.</td>
+<td>• Mở 1 bản dựng AI vừa chạy xong trên máy. • Gõ trực tiếp 3 tin nhắn ngắn: đổi câu tiêu đề mở đầu, thay cảnh trám ở giây 14 bằng cảnh cận tay khác, hạ nhỏ nhạc nền và mở khung đối chiếu kết quả trước–sau.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #7</strong></td>
+<td><strong>Bài 09</strong> · Từ lõi dựng nâng cấp thành phong cách riêng theo người làm và sản phẩm</td>
+<td><code>5–6 phút</code> <em>(Quay màn hình đối chiếu 4 bản + lời giải thích)</em></td>
+<td>Bài định hình chất riêng khác biệt hoàn toàn cho khóa học: chứng minh bộ dựng AI không ép mọi người vào một khuôn cứng, mà nâng cấp theo đúng cách ăn nói của từng người và mặt hàng đang kinh doanh.</td>
+<td>• Mở trực tiếp 4 video thật đã có sẵn trên máy Mac: (1) Bản cô Bình (<code>AnBinh_Freetalk02</code> — nhịp tâm sự gia đình thong thả); (2) Bản bất động sản (chị Hiền Hạ Long — nhịp hiện trường rõ số liệu); (3) Bản tự sự ngoài trời của anh Việt; (4) Bản cơ sở spa / chăm sóc sức khỏe (nhịp êm, cận thao tác sạch).</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #8</strong></td>
+<td><strong>Bài 06</strong> · Cầm máy vừa bước đi ở chỗ làm vừa chỉ vào việc thật</td>
+<td><code>4 phút</code> <em>(Làm mẫu trực tiếp ngoài hiện trường)</em></td>
+<td>Khi học viên đã quen miệng qua Bài 04 và Bài 05, bài này dẫn họ bước ra không gian thật của cơ sở, xưởng hoặc công trình để quay lối nói chuyện sinh động, có chiều sâu không gian nhất.</td>
+<td>• Anh Việt cầm điện thoại ngang ngực đi dọc lối cây hoặc hành lang sáng, dừng ở 3 vị trí lệch góc nhau, mỗi chỗ nói 1–2 câu chỉ vào cảnh thật rồi bước tiếp để bộ dựng AI tự nối mượt.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #9</strong></td>
+<td><strong>Bài 07</strong> · Ngồi cạnh cửa sổ phân tích kỹ một ca khó kèm hình bằng chứng</td>
+<td><code>4 phút</code> <em>(Quay mới đoạn đặt ghế cạnh cửa sổ + ghép mẫu)</em></td>
+<td>Đáp ứng nhu cầu của nhóm ngành tư vấn chuyên môn sâu (bác sĩ, dược sĩ, tài chính, chủ cơ sở dịch vụ giá cao) cần phân tích cặn kẽ những ca khách hay hiểu lầm mà không cần mua đèn phòng quay cầu kỳ.</td>
+<td>• 1 góc bàn đặt chéo cạnh cửa sổ ban ngày đón sáng tự nhiên. • Nối kèm trích đoạn bản dựng mẫu bác sĩ Thân Văn Sỹ hoặc dược sĩ Ngọc đã phủ cảnh bằng chứng sắc nét trên máy.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #10</strong></td>
+<td><strong>Bài 10</strong> · Đóng gói bài ghim dưới 1 phút giới thiệu rõ sản phẩm để gửi Zalo</td>
+<td><code>4 phút</code> <em>(Quay dẫn + mổ xẻ 4 đoạn cảnh)</em></td>
+<td>Khi trên kênh đã có vài bài chia sẻ nghề, người học cần đúng 1 bài ngắn gọn dưới 60 giây ghim trên đầu trang để khách mới ghé vào (hoặc người nhà nhận link qua Zalo) nắm trọn thông tin cơ sở.</td>
+<td>• Lấy 1 video đóng gói dịch vụ dưới 1 phút chia rõ 4 nhịp: mở đầu bằng cảnh cận đắt nhất → cảnh quy mô làm việc thật → cảnh khách thật trải nghiệm → màn kết rõ tên cơ sở và cách nhắn tin.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #11</strong></td>
+<td><strong>Bài 11</strong> · Ba phép thử tự chấm trong 60 giây và gom quay một buổi sáng mỗi tuần</td>
+<td><code>3–4 phút</code> <em>(Quay màn hình + lời dặn vận hành)</em></td>
+<td>Khóa lại nếp làm việc nhẹ nhàng lâu dài: chủ cơ sở gom toàn bộ việc bấm máy vào một buổi sáng đẹp trời mỗi tuần và tự kiểm tra nhanh bản dựng AI trong 60 giây trước khi đăng.</td>
+<td>• Mở 1 video thành phẩm trên máy, làm mẫu thao tác tắt tiếng xem thử 10 giây đầu để kiểm độ rõ của cảnh trám, sau đó bật tiếng kiểm tra giọng nói và chữ trên màn hình.</td>
+</tr>
+<tr>
+<td><strong>Ưu tiên #12</strong></td>
+<td><strong>Bài 12</strong> · Mở màn thư viện sửa bài Trước – Sau thực tế từ kênh học viên</td>
+<td><code>5 phút</code> <em>(Quay màn hình đôi Trước – Sau)</em></td>
+<td>Đặt nền móng cho học phần sống của khóa học; quay sau cùng để lấy luôn bài nộp thật của học viên vừa chạy qua luồng cảnh trám <code>2x</code> và bộ dựng AI mới, sau đó mỗi tuần đắp thêm 1 ca mới.</td>
+<td>• Đặt song song bản quay lần đầu (còn vướng đồ thừa ở rìa, nói dạo đầu dài) và bản làm lại sau khi bấm <code>2x</code> cùng bộ dựng AI của 2 chủ cơ sở thuộc hai nhóm ngành khác nhau.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-lich-gom-bam-may-gon-trong-3-dot-cho-anh-viet">3.2. Lịch gom bấm máy gọn trong 3 đợt cho anh Việt</h3>
+<p>Để anh Việt không bị dàn trải bối cảnh, 12 video trên được gom theo đúng môi trường ghi hình thành ba đợt ngắn:</p>
+<ul>
+<li><strong>Đợt 1 — Mở khóa ngay trục học mới (4 video: Ưu tiên #1, #2, #3, #4 · Tổng khoảng 18 phút thành phẩm):</strong> Gồm 1 buổi ngồi máy tính quay màn hình cài và gửi video cho bộ dựng AI (<strong>Bài 03</strong>) kèm ghép cặp mẫu cảnh trám trước–sau (<strong>Bài 02</strong>), cộng 1 buổi sáng cầm điện thoại nói ngoài sân thoáng cho bài giấy nhớ 4 dòng (<strong>Bài 05</strong>) và bài toàn cảnh mở màn (<strong>Bài 01</strong>). Xong Đợt 1 là đưa khóa mới lên vị trí số 1 trên Skool được ngay.</li>
+<li><strong>Đợt 2 — Mở rộng định dạng và cá nhân hóa phong cách dựng (4 video: Ưu tiên #5, #6, #7, #8 · Tổng khoảng 18 phút thành phẩm):</strong> Gồm 1 buổi quay màn hình sửa nhanh 30 giây (<strong>Bài 08</strong>) và mổ xẻ 4 phong cách dựng theo người làm cùng sản phẩm (<strong>Bài 09</strong>), cộng 1 buổi cầm điện thoại quay bài thu giọng sau (<strong>Bài 04</strong>) và bài vừa đi vừa chỉ việc thật (<strong>Bài 06</strong>).</li>
+<li><strong>Đợt 3 — Khép kín bài ghim và nuôi thư viện sửa bài hàng tuần (4 video: Ưu tiên #9, #10, #11, #12 · Tổng khoảng 17 phút thành phẩm):</strong> Quay nốt bài ngồi bàn cạnh cửa sổ (<strong>Bài 07</strong>), bài ghim dưới 1 phút gửi Zalo (<strong>Bài 10</strong>), bài 3 phép thử 60 giây (<strong>Bài 11</strong>) và ca mở màn thư viện sửa bài Trước–Sau (<strong>Bài 12</strong>).</li>
+</ul>
+<h2 id="4-diem-noi-dong-bo-giua-khoa-skool-moi-trang-ban-videofeduvn-va-lop-truc-tiep-k5">4. Điểm nối đồng bộ giữa khóa Skool mới, trang bán video.fedu.vn và lớp trực tiếp K5</h2>
+<p>Khi khóa Skool mới chuyển hẳn sang luồng <strong>quay cảnh thật làm đầu vào và nhắn bộ dựng AI xuất thẳng video hoàn chỉnh</strong>, hai điểm chạm kế cận trong hệ sinh thái cần giữ đúng nhịp ăn khớp sau:</p>
+<ul>
+<li><strong>Với trang bán <code>video.fedu.vn</code> bản v3 vừa triển khai:</strong> Giữ nguyên kỷ luật trung thực của bản v3 là không hứa trước những video khi chưa bấm máy xong. Ngay sau khi anh Việt quay xong <strong>4 video Đợt 1</strong> và đưa lên Skool, mặt trang <code>video.fedu.vn</code> sẽ cập nhật gọn phần mô tả khâu dựng và lộ trình bài học từ câu tạm thời hiện tại sang đúng trải nghiệm mới (bỏ hẳn cụm từ tự vào phần mềm bấm cắt 15 phút, đồng thời lược bỏ các thuật ngữ kỹ thuật cũ trên mặt trang cho đồng nhất 100% với ruột lớp Skool).</li>
+<li><strong>Với lớp học trực tiếp Offline K5 (<code>k5.fedu.vn</code>, ngày 21–22/12/2026):</strong> Khóa Online mới trên Skool trở thành bàn đạp chuẩn bị rất khớp trước ngày đến lớp và là kho tra cứu sau khi về nhà. Ở gói tự học Online, học viên tự cài bộ dựng theo hướng dẫn tại Bài 03 và tự luyện qua 12 bài; còn tại lớp trực tiếp K5, học viên được trợ giảng kiểm tra cài đặt tận máy ngay lúc đón tiếp buổi sáng, được anh Việt trực tiếp chỉnh tay từng góc đứng <code>2x</code> ngoài hiện trường, chỉnh giọng nói tại chỗ và đồng hành sửa bài liên tục 30 ngày trong nhóm Zalo riêng để ra 3–5 video mẫu sắc nét ngay tại lớp.</li>
+</ul>
+
+    </article>
+  </main>
+
+  <!-- SCROLLSPY SCRIPT (ZERO ANIMATION) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. ScrollSpy functionality
+      const headings = document.querySelectorAll('h2[id], h3[id]');
+      const tocLinks = document.querySelectorAll('.ink-toc-link');
+      
+      if(headings.length > 0 && "IntersectionObserver" in window) {
+        const observerOptions = {
+          root: null,
+          rootMargin: '0px 0px -80% 0px', // Trigger when heading is in top 20% of viewport
+          threshold: 0
+        };
+        
+        // Track the currently active section to avoid unnecessary DOM updates
+        let activeId = null;
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('id');
+              if (id !== activeId) {
+                // Remove active from all
+                tocLinks.forEach(link => link.classList.remove('is-active'));
+                
+                // Add active to current
+                const activeLink = document.querySelector(`.ink-toc-link[href="#${id}"]`);
+                if (activeLink) {
+                  activeLink.classList.add('is-active');
+                }
+                activeId = id;
+              }
+            }
+          });
+        }, observerOptions);
+
+        headings.forEach(heading => observer.observe(heading));
+      }
+
+      // 2. Mobile Menu auto-close on click
+      tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          document.querySelector('.ink-sidebar').classList.remove('is-open');
+          const overlay = document.querySelector('.ink-overlay');
+          if(overlay) overlay.classList.remove('is-open');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
