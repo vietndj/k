@@ -95,12 +95,46 @@ def _render_source_table(crm: dict, ev: dict, cfg: dict) -> str:
     """
 
 
+def _render_v4_quick_box(ev: dict, crm: dict) -> str:
+    s = crm["summary"]
+    ac = ev.get("active_cohort") or {"spend_lt": 0, "led_holds_lt": 0}
+    gate_line = (ev.get("campaign_gate") or {}).get("line") or ""
+    med3 = s.get("recent_3d_median_call_delay_minutes")
+    call_str = f"trung vị {med3:g} phút (3 ngày gần nhất)" if med3 is not None else "chưa có mẫu 3 ngày"
+    items = []
+    for a in (ev.get("ads") or []):
+        metrics_s = ""
+        if int(a.get("impressions_lt") or 0) > 0:
+            hk = f" · Hook {a['hook_pct_lt']:.0f}%" if a.get("hook_pct_lt") is not None else ""
+            metrics_s = f"{hk} · CTR {a['link_ctr_lt']:.2f}%"
+        v_txt = str(a.get("verdict_text") or a.get("status_tag") or "")
+        items.append(
+            f"<li><b>{_esc(a['label'])}</b> ({fmt_k(a.get('daily_budget_vnd', 0))}/ngày): "
+            f"tiêu <b>{_fmt_vnd_full(a['spend_lt'])}</b> → <b>{a['led_holds_lt']} khách LED</b>{metrics_s} → <b>{_esc(v_txt)}</b></li>"
+        )
+    if not items:
+        items.append("<li>Hiện không có nhóm quảng cáo nào đang bật.</li>")
+    items.append(
+        f"<li><b>Tổng V4 đang chạy:</b> tiêu <b>{_fmt_vnd_full(ac.get('spend_lt', 0))}</b> → <b>{ac.get('led_holds_lt', 0)} khách LED</b> · Tốc độ gọi: <b>{_esc(call_str)}</b></li>"
+    )
+    if gate_line:
+        items.append(f"<li><b>{_esc(gate_line)}</b></li>")
+    return (
+        '<div class="box" style="border-left:4px solid #047857;background:#f0fdf4">'
+        '<b>Đánh giá nhanh Đợt V4 (Pixel riêng 1308452894697686 · từ tối 07/12):</b>'
+        '<ul class="paid-list">' + "".join(items) + '</ul></div>'
+    )
+
+
 def _render_ads_table(ads: list[dict]) -> str:
+    if not ads:
+        return "<div class='box muted'>Chưa có bài quảng cáo nào trong mục này.</div>"
     rows = []
     for a in ads:
-        hook_str = f"{a['hook_pct_lt']:.1f}%" if a["hook_pct_lt"] is not None else "— (Ảnh)"
+        hook_str = (f"{a['hook_pct_lt']:.1f}%" if a["impressions_lt"] > 0 else "—") if a["hook_pct_lt"] is not None else "— (Ảnh)"
         cpl_str = _fmt_vnd_full(a["cpl"]) if a["forms_best"] > 0 else "—"
-        note_html = f'<div class="sub-note">{_esc(a["note"])}</div>' if a.get("note") else ""
+        verdict_txt = a.get("verdict_text") or a["status_tag"]
+        note_html = f'<div class="sub-note">{_esc(a["note"])}</div>' if a.get("note") and a.get("note") != verdict_txt else ""
         rows.append(
             f"<tr>"
             f"<td><b>{_esc(a['label'])}</b><div class='muted'>{_esc(a['kind'])} · {_esc(a['ad_name'])}</div></td>"
@@ -112,13 +146,13 @@ def _render_ads_table(ads: list[dict]) -> str:
             f"<td>{a['link_ctr_lt']:.2f}%</td>"
             f"<td>{a['lpv_lt']}</td>"
             f"<td>{a['frequency_7d']:.2f}</td>"
-            f"<td><b>{_esc(a['status_tag'])}</b>{note_html}</td>"
+            f"<td><b>{_esc(verdict_txt)}</b>{note_html}</td>"
             f"</tr>"
         )
     return (
         "<div class='table-wrap'><table><thead><tr>"
         "<th>Bài quảng cáo</th><th>Tiêu hôm nay</th><th>Tiêu lũy kế</th><th>Khách LED (Pixel)</th>"
-        "<th>Giá / khách</th><th>Hook 3s</th><th>Link CTR</th><th>Lượt mở trang</th><th>Tần suất 7d</th><th>Đánh giá</th>"
+        "<th>Giá / khách</th><th>Hook 3s</th><th>Link CTR</th><th>Lượt mở trang</th><th>Tần suất 7d</th><th>Phán quyết</th>"
         "</tr></thead><tbody>" + "\n".join(rows) + "</tbody></table></div>"
     )
 
@@ -219,6 +253,7 @@ th{{background:#f1f5f9;font-weight:700;white-space:nowrap}}td:first-child,th:fir
     <div class="kpi"><div class="lbl">Thực thu đã chuyển</div><div class="val">{fmt_tr(s['total_net_after_refund_vnd'])}</div><div class="sub">Chính sách hoàn tiền trước 12h trưa 20/12</div></div>
   </div>
 
+  {_render_v4_quick_box(ev, crm)}
   <div class="rec-box"><b>Khuyến nghị điều hành hôm nay:</b> {_esc(rec_text)}</div>
 
   <h2>1. Danh sách khách quảng cáo cần gọi nóng ngay ({s['uncalled_ads_count']} khách)</h2>
@@ -228,15 +263,16 @@ th{{background:#f1f5f9;font-weight:700;white-space:nowrap}}td:first-child,th:fir
   {_render_source_table(crm, ev, cfg)}
   <div class="box"><b>Danh sách học viên K5 đã chuyển khoản cọc / đủ ({s['total_enrolled_k5']} người = {_fmt_vnd_full(s['total_net_after_refund_vnd'])}):</b>{_render_enrolled_list(crm)}</div>
 
-  <h2>3. Hiệu quả từng bài quảng cáo (Chỉ tính CPL theo khách thật trên LED)</h2>
+  <h2>3. Hiệu quả các bài đang chạy (Tách khách theo đúng thời điểm bật bài)</h2>
   {_render_ads_table(ev['ads'])}
+  <details class="box" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Lịch sử đợt cũ đã dừng ({(ev.get('history') or {{}}).get('ads_count', 0)} bài _px479 · tổng {_fmt_vnd_full((ev.get('history') or {{}}).get('spend_lt', 0))} → {(ev.get('history') or {{}}).get('led_holds_lt', 0)} khách LED)</summary><div style="margin-top:10px">{_render_ads_table(ev.get('history_ads') or [])}</div></details>
 
-  <h2>4. Khung cắt lỗ 3 nấc &amp; mốc đối chiếu từ K4</h2>
+  <h2>4. Quy tắc đánh giá V4 &amp; mốc phán xử 12/12</h2>
   <div class="box">
-    • <b>Khẩu quyết cắt lỗ K5:</b> <b>“150 nhìn mắt · 350 nhìn khách · 600 nhìn giá — Chỉ tin khách thật trên LED”</b> (Pixel chỉ dùng phát hiện khách thiếu UTM).<br>
-    • <b>Nấc 1 (150.000đ):</b> 0 khách LED kèm <b>Hook 3s &lt; 18%</b> hoặc <b>Link CTR &lt; 1,0%</b> → báo tắt.<br>
-    • <b>Nấc 2 (350.000đ):</b> 0 khách thật trên LED (kể cả khi Pixel ghi form ảo) → báo tắt.<br>
-    • <b>Nấc 3 (600.000đ):</b> Giá mỗi khách LED <b>&gt; 300.000đ</b> hoặc đã gọi đủ <b>≥ 3 khách mà 0 người khá chốt</b> → báo tắt.<br>
+    • <b>Gán khách chuẩn theo thế hệ bài:</b> Khách LED được đối chiếu theo <code>created_time</code> của từng bài quảng cáo, không cộng nhầm khách đợt cũ vào bài V4 mới.<br>
+    • <b>Sửa/tắt sớm lỗi kỹ thuật (≥ 200.000đ &amp; ≥ 1.000 hiển thị):</b> 0 khách LED kèm <b>Hook 3s &lt; 15%</b> hoặc <b>Link CTR &lt; 0,8%</b> → báo sửa/tắt sớm.<br>
+    • <b>Đề nghị tắt khi đủ mẫu (≥ 550.000đ):</b> Khi số tiền đã tiêu vượt mốc kiểm chứng (với 0 khách là ~580.000đ, với 1 khách là ~930.000đ) mà khả năng đạt mức ≤ 250.000đ/khách xuống dưới 10% → báo tắt.<br>
+    • <b>Mốc xét chiến dịch 12/12:</b> Đã có người đóng tiền → chạy tiếp tới 18/12; 0 đóng tiền nhưng ≥ 6 khá chốt → dồn sức gọi chốt; 0 đóng tiền và ≤ 2 khá chốt → đề nghị cân nhắc dừng giữ ngân sách.<br>
     • <b>Mốc K4 đối chiếu:</b> Anh Việt tự chạy K4 tiêu {_fmt_vnd_full(bench.get('viet_self_run_spend_vnd', 4788322))} → 9 HV (<b>{_fmt_vnd_full(bench.get('viet_self_run_cac_vnd', 532036))}/HV</b>); đợt Agency tiêu {_fmt_vnd_full(bench.get('agency_linh_spend_vnd', 15540820))} → 4 đơn (<b>{_fmt_vnd_full(bench.get('agency_linh_cac_vnd', 3885205))}/đơn</b>). Trần CAC đóng tiền K5: <b>{_fmt_vnd_full(cfg.get('max_cac_paid_vnd', 1200000))}/HV</b>.
   </div>
 </div></body></html>"""

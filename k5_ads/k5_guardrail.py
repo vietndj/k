@@ -8,6 +8,7 @@ k5_guardrail.py — Bộ đánh giá & phân loại quảng cáo K5 (100% Read-O
 from __future__ import annotations
 
 import datetime as dt
+import math
 from k5_crm_meta import (
     CAMPAIGN_SPEND_CAP,
     K5_CLASS_DATE,
@@ -20,8 +21,88 @@ from k5_crm_meta import (
     is_image_ad,
     load_k5_config,
     parse_insight_row,
+    parse_vn_dt,
     short_ad_label,
 )
+
+
+def p_good(
+    k: int,
+    S: int | float,
+    a0: int = 2,
+    b0: int | float = 404_000,
+    target: int | float = 250_000,
+) -> float:
+    """Xác suất hậu nghiệm Gamma-Poisson để CPL thật <= target."""
+    a = max(1, int(a0) + max(0, int(k)))
+    x = max(0.0, float(b0 + float(S or 0)) / float(max(1, target)))
+    return math.exp(-x) * sum((x ** i) / math.factorial(i) for i in range(a))
+
+
+def extra_spend_to_decide(
+    k: int,
+    S: int | float,
+    a0: int = 2,
+    b0: int | float = 404_000,
+    target: int | float = 250_000,
+    cut_p: float = 0.10,
+    min_spend: int = 550_000,
+) -> int:
+    """Số tiền cần chạy thêm (nếu không có thêm khách) để đủ bằng chứng đề nghị tắt."""
+    cur_s = max(0, int(round(S or 0)))
+    test_s = cur_s
+    for _ in range(600):
+        if test_s >= min_spend and p_good(k, test_s, a0=a0, b0=b0, target=target) < cut_p:
+            return max(0, test_s - cur_s)
+        test_s += 10_000
+    return max(0, test_s - cur_s)
+
+
+def attribute_leads_by_ad_id(ads_all: list[dict], crm: dict) -> dict[str, dict]:
+    """Gán khách LED cho đúng thế hệ bài quảng cáo theo created_time gần nhất <= thời điểm đăng ký."""
+    today_iso = str(crm.get("today_iso") or "")
+    epoch_min = dt.datetime(2020, 1, 1, tzinfo=VN_TZ)
+    ads_by_name: dict[str, list[tuple[dt.datetime, str]]] = {}
+    for a in ads_all:
+        aid = str(a.get("id") or "")
+        aname = str(a.get("name") or "").strip()
+        if not aid or not aname:
+            continue
+        cdt = parse_vn_dt(a.get("created_time")) or epoch_min
+        ads_by_name.setdefault(aname, []).append((cdt, aid))
+    for aname in ads_by_name:
+        ads_by_name[aname].sort(key=lambda pair: pair[0])
+
+    by_ad_id: dict[str, dict] = {}
+    for item in (crm.get("groups", {}).get("ads_utm") or []):
+        u = str(item.get("utm_content") or "").strip()
+        cands = ads_by_name.get(u)
+        if not cands:
+            continue
+        ldt = parse_vn_dt(item.get("created_at"))
+        chosen_aid = cands[0][1]
+        if ldt is not None:
+            eligible = [aid for cdt, aid in cands if cdt <= ldt]
+            if eligible:
+                chosen_aid = eligible[-1]
+        b = by_ad_id.setdefault(
+            chosen_aid,
+            {"holds": 0, "holds_today": 0, "called": 0, "unqualified": 0, "negotiating": 0, "paid": 0, "paid_vnd": 0},
+        )
+        b["holds"] += 1
+        if item.get("created_date") == today_iso:
+            b["holds_today"] += 1
+        if item.get("is_called"):
+            b["called"] += 1
+        st = str(item.get("stage") or "").lower()
+        if st == "unqualified":
+            b["unqualified"] += 1
+        if st in ("negotiating", "enrolled"):
+            b["negotiating"] += 1
+        if item.get("is_paid"):
+            b["paid"] += 1
+            b["paid_vnd"] += int(item.get("net_after_refund_vnd") or 0)
+    return by_ad_id
 
 
 def fmt_k(vnd: int | float) -> str:
@@ -132,24 +213,39 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
         )
 
     cfg_min_hook = float(cfg.get("video_min_hook_pct", 18.0))
-    cfg_min_ctr = float(cfg.get("min_link_ctr_pct", 1.0))
     cfg_good_ctr = float(cfg.get("good_link_ctr_pct", 1.5))
-    cfg_n1 = int(cfg.get("video_cut_n1_vnd", 150_000))
-    cfg_n2 = int(cfg.get("video_cut_spend_zero_form_vnd", 350_000))
-    cfg_n3 = int(cfg.get("video_cut_n3_vnd", 600_000))
-    cfg_cpl_cut = int(cfg.get("cpl_cut_vnd", 300_000))
-    cfg_cpl_warn = int(cfg.get("cpl_warn_max_vnd", 250_000))
+    cfg_min_ctr = float(cfg.get("min_link_ctr_pct", 1.0))
     cfg_cpl_scale = int(cfg.get("scale_cpl_max_vnd", 200_000))
-    cfg_n3_called = int(cfg.get("n3_min_called", 3))
-    cfg_img_cut = int(cfg.get("image_cut_spend_zero_form_vnd", 150_000))
-    cfg_img_impr = int(cfg.get("image_cut_impr_low_ctr", 2000))
     cfg_freq_max = float(cfg.get("fatigue_max_freq_7d", 2.5))
     cfg_ctr_drop_max = float(cfg.get("fatigue_ctr_drop_pct", 30.0))
 
+    prior_a0 = int(cfg.get("v4_prior_alpha", 2))
+    prior_b0 = int(cfg.get("v4_prior_beta_vnd", 404_000))
+    target_cpl = int(cfg.get("v4_target_cpl_vnd", 250_000))
+    cut_prob = float(cfg.get("v4_cut_prob", 0.10))
+    cut_min_spend = int(cfg.get("v4_cut_min_spend_vnd", 550_000))
+    good_prob = float(cfg.get("v4_good_prob", 0.60))
+    good_min_leads = int(cfg.get("v4_good_min_leads", 2))
+    early_min_spend = int(cfg.get("early_cut_min_spend_vnd", 200_000))
+    early_min_impr = int(cfg.get("early_cut_min_impr", 1000))
+    early_hook = float(cfg.get("early_cut_hook_pct", 15.0))
+    early_ctr = float(cfg.get("early_cut_ctr_pct", 0.8))
+
+    adset_budget_map = {str(a.get("id")): int(a.get("daily_budget") or 0) for a in adsets}
+    active_count_by_adset: dict[str, int] = {}
+    for a in ads_all:
+        as_id = str(a.get("adset_id") or "")
+        if str(a.get("effective_status") or "PAUSED") == "ACTIVE" and adset_eff_map.get(as_id) == "ACTIVE" and camp_eff == "ACTIVE":
+            active_count_by_adset[as_id] = active_count_by_adset.get(as_id, 0) + 1
+
+    by_ad_id = attribute_leads_by_ad_id(ads_all, crm)
+
     eval_ads: list[dict] = []
+    history_ads: list[dict] = []
     cut_candidates: list[str] = []
     cut_records: list[dict] = []
     starved_ads: list[str] = []
+    stalled_ads: list[str] = []
     fatigued_ads: list[str] = []
     winners: list[str] = []
     pixel_led_mismatch: list[str] = []
@@ -157,32 +253,31 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
     for a in ads_all:
         aid = str(a.get("id") or "")
         aname = str(a.get("name") or aid)
+        as_id = str(a.get("adset_id") or K5_MAIN_ADSET_ID)
         eff = str(a.get("effective_status") or "PAUSED")
-        as_eff = adset_eff_map.get(str(a.get("adset_id") or K5_MAIN_ADSET_ID), "PAUSED")
+        as_eff = adset_eff_map.get(as_id, "PAUSED")
         active = (eff == "ACTIVE" and as_eff == "ACTIVE" and camp_eff == "ACTIVE")
         m_lt = ins_lt_map.get(aid) or {}
         m_td = ins_td_map.get(aid) or {}
         m_7d = ins_7d_map.get(aid) or {}
-        if not active and int(m_lt.get("spend") or 0) <= 0:
-            continue
-        if eff in ("DISAPPROVED", "WITH_ISSUES"):
+        if eff in ("DISAPPROVED", "WITH_ISSUES") and as_eff == "ACTIVE":
             urgent_issues.append(f"Bài {short_ad_label(aname)} bị từ chối hoặc lỗi duyệt ({eff}).")
 
         img = is_image_ad(aname, a.get("creative"))
-        crm_b = crm["by_utm"].get(aname) or {}
+        crm_b = by_ad_id.get(aid) or {}
         led_holds = int(crm_b.get("holds") or 0)
         led_holds_td = int(crm_b.get("holds_today") or 0)
         led_called = int(crm_b.get("called") or 0)
         led_neg = int(crm_b.get("negotiating") or 0)
         led_paid = int(crm_b.get("paid") or 0)
         px_lt = int(m_lt.get("pixel_forms") or 0)
-        # NGUYÊN TẮC CHỐT: Chỉ tin khách thật trên LED (forms_truth = led_holds); Pixel chỉ báo lệch UTM
         forms_truth = led_holds
-        if px_lt > led_holds:
-            pixel_led_mismatch.append(f"{short_ad_label(aname)} (Pixel {px_lt} > LED {led_holds} — kiểm khách thiếu UTM)")
 
         sp_lt = int(m_lt.get("spend") or 0)
         sp_td = int(m_td.get("spend") or 0)
+        if not active and sp_lt <= 0 and led_holds <= 0:
+            continue
+
         impr_lt = int(m_lt.get("impressions") or 0)
         ctr_lt = float(m_lt.get("link_ctr") or 0.0)
         ctr_td = float(m_td.get("link_ctr") or 0.0)
@@ -193,11 +288,10 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
         ad_cpl = round(sp_lt / forms_truth) if forms_truth > 0 else 0
         spend_share_td = round(sp_td / c_td["spend"] * 100.0, 1) if c_td["spend"] > 0 else 0.0
 
-        # Chẩn đoán 4 ô (Hook x CTR — đồng bộ 100% với k5_config.json)
         if img:
             diag_4box = "Ảnh CTR tốt" if ctr_lt >= cfg_good_ctr else ("Ảnh CTR thấp" if impr_lt >= 500 and ctr_lt < cfg_min_ctr else "Đang lấy mẫu")
         else:
-            hi_hook = (hook_lt or 0) >= cfg_min_hook
+            hi_hook = (hook_lt or 0.0) >= cfg_min_hook
             hi_ctr = ctr_lt >= cfg_good_ctr
             if hi_hook and hi_ctr and forms_truth == 0 and lpv_lt >= 20:
                 diag_4box = "Lệch trang đích / lời mời"
@@ -208,84 +302,164 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
             elif not hi_hook and hi_ctr:
                 diag_4box = "Cần sửa 3 giây đầu"
             else:
-                diag_4box = "Cả mở đầu & CTR yếu"
+                diag_4box = "Đang lấy mẫu" if impr_lt < 300 else "Cả mở đầu & CTR yếu"
 
         qual_after_call = (
             f"{led_paid} đóng tiền" if led_paid > 0 else
-            (f"{led_neg} khá chốt/đang chăm" if led_neg > 0 else
+            (f"{led_neg} khá chốt" if led_neg > 0 else
              (f"Đã gọi {led_called}/{led_holds}, 0 khá chốt" if led_called > 0 else "Chưa có dữ liệu gọi"))
         )
 
-        # Cầu chì cắt lỗ 3 nấc ("150 nhìn mắt · 350 nhìn khách · 600 nhìn giá — Chỉ tin LED")
-        status_tag = "⏳ Đang phân phối"
-        note = diag_4box
+        prob_val = round(p_good(forms_truth, sp_lt, a0=prior_a0, b0=prior_b0, target=target_cpl), 4)
+        extra_vnd = extra_spend_to_decide(forms_truth, sp_lt, a0=prior_a0, b0=prior_b0, target=target_cpl, cut_p=cut_prob, min_spend=cut_min_spend)
+
+        if not active:
+            history_ads.append({
+                "ad_id": aid, "ad_name": aname, "label": short_ad_label(aname), "kind": "Ảnh tĩnh" if img else "Video",
+                "active": False, "adset_id": as_id, "daily_budget_vnd": adset_budget_map.get(as_id, 0),
+                "spend_today": sp_td, "spend_lt": sp_lt, "spend_share_td_pct": spend_share_td,
+                "impressions_lt": impr_lt, "lpv_lt": lpv_lt, "link_ctr_lt": ctr_lt, "link_ctr_td": ctr_td,
+                "hook_pct_lt": hook_lt, "frequency_7d": freq_7d, "led_holds_td": led_holds_td,
+                "led_holds_lt": led_holds, "pixel_forms_lt": px_lt, "forms_best": forms_truth, "forms_truth": forms_truth,
+                "led_paid": led_paid, "led_negotiating": led_neg, "cpl": ad_cpl,
+                "p_good": prob_val, "extra_spend_to_decide_vnd": 0,
+                "diag_4box": diag_4box, "qual_after_call": qual_after_call,
+                "status_tag": "⏸️ Đã dừng", "cut_tier": "", "note": f"Đợt cũ · {qual_after_call}",
+                "verdict_text": "⏸️ Đã dừng",
+            })
+            continue
+
+        if px_lt > led_holds:
+            pixel_led_mismatch.append(f"{short_ad_label(aname)} (Pixel {px_lt} > LED {led_holds} — kiểm khách thiếu UTM)")
+
+        ctr_drop = round((ctr_7d - ctr_td) / ctr_7d * 100.0, 1) if (ctr_7d >= 1.0 and int(m_td.get("impressions") or 0) >= 300 and ctr_td < ctr_7d) else 0.0
+        is_fatigued = (not img) and (freq_7d > cfg_freq_max or ctr_drop >= cfg_ctr_drop_max)
+
         cut_tier = ""
-        if img:
-            if forms_truth == 0 and (sp_lt >= cfg_img_cut or (impr_lt >= cfg_img_impr and ctr_lt < cfg_min_ctr)):
-                status_tag = "🔴 Cắt Ảnh (150k)"
-                cut_tier = "IMG_150K"
-                note = f"Tiêu {fmt_k(sp_lt)}, 0 khách LED (CTR {ctr_lt:.2f}%)"
-                if active:
-                    cut_candidates.append(f"{short_ad_label(aname)} ({fmt_k(sp_lt)}, 0 khách LED)")
-                    cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
-            elif forms_truth > 0 and ad_cpl <= cfg_cpl_warn:
-                status_tag = "🟢 Đang ra khách"
-                winners.append(short_ad_label(aname))
+        low_hook = (not img) and ((hook_lt or 0.0) < early_hook)
+        low_ctr = ctr_lt < early_ctr
+        if sp_lt >= early_min_spend and forms_truth == 0 and impr_lt >= early_min_impr and (low_hook or low_ctr):
+            status_tag = "🔴 Sửa/tắt sớm"
+            cut_tier = "EARLY_TECH"
+            reason_tech = f"Hook {hook_lt:.0f}% (<{early_hook:.0f}%)" if low_hook else f"CTR {ctr_lt:.2f}% (<{early_ctr:.1f}%)"
+            note = f"Tiêu {fmt_k(sp_lt)}, {impr_lt} hiển thị, 0 khách · lỗi {reason_tech}"
+            verdict_text = f"🔴 Sửa/tắt sớm (lỗi {'video 3s đầu' if low_hook else 'chữ mở bài'} · {reason_tech})"
+            cut_candidates.append(f"{short_ad_label(aname)} (Cắt sớm: {fmt_k(sp_lt)}, 0 khách, {reason_tech})")
+            cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
+        elif sp_lt >= cut_min_spend and prob_val < cut_prob:
+            status_tag = "🔴 Đề nghị TẮT"
+            cut_tier = "PROB_CUT"
+            note = f"Tiêu {fmt_k(sp_lt)} → {forms_truth} khách LED · khó về ≤{fmt_k(target_cpl)}/khách"
+            verdict_text = f"🔴 Đề nghị TẮT (khó về được ≤{fmt_k(target_cpl)}/khách)"
+            cut_candidates.append(f"{short_ad_label(aname)} (Đã tiêu {fmt_k(sp_lt)} → {forms_truth} khách, khó về ≤{fmt_k(target_cpl)}/khách)")
+            cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
+        elif prob_val >= good_prob and forms_truth >= good_min_leads:
+            status_tag = "🟢 Đang ra khách tốt"
+            winners.append(short_ad_label(aname))
+            if is_fatigued:
+                note = f"Mỏi bài (Tần suất {freq_7d:.2f}, CTR giảm {ctr_drop:.0f}%)"
+                fatigued_ads.append(f"{short_ad_label(aname)} ({note})")
+            elif ad_cpl <= cfg_cpl_scale and (led_neg >= 1 or led_paid >= 1):
+                note = f"Đạt chuẩn giữ/tăng nhẹ +20% ({qual_after_call})"
+            else:
+                note = f"CPL {fmt_k(ad_cpl)} · {qual_after_call}"
+            verdict_text = f"🟢 Đang ra khách tốt (CPL {fmt_k(ad_cpl)} · {qual_after_call})"
         else:
-            ctr_drop = round((ctr_7d - ctr_td) / ctr_7d * 100.0, 1) if (ctr_7d >= 1.0 and int(m_td.get("impressions") or 0) >= 300 and ctr_td < ctr_7d) else 0.0
-            is_fatigued = freq_7d > cfg_freq_max or ctr_drop >= cfg_ctr_drop_max
-            if sp_lt >= cfg_n1 and forms_truth == 0 and ((hook_lt or 0) < cfg_min_hook or ctr_lt < cfg_min_ctr):
-                status_tag = "🔴 Cắt Nấc 1 (150k)"
-                cut_tier = "N1_150K"
-                note = f"0 khách LED · Hook {hook_lt:.0f}% (<{cfg_min_hook:.0f}%) hoặc CTR {ctr_lt:.2f}% (<{cfg_min_ctr:.1f}%)"
-                if active:
-                    cut_candidates.append(f"{short_ad_label(aname)} (Nấc 1: {fmt_k(sp_lt)}, Hook {hook_lt:.0f}%, CTR {ctr_lt:.2f}%)")
-                    cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
-            elif sp_lt >= cfg_n2 and forms_truth == 0:
-                status_tag = "🔴 Cắt Nấc 2 (350k)"
-                cut_tier = "N2_350K"
-                px_hint = f" (Pixel ghi {px_lt} nhưng 0 LED)" if px_lt > 0 else ""
-                note = f"Tiêu {fmt_k(sp_lt)}, 0 khách thật trên LED{px_hint}"
-                if active:
-                    cut_candidates.append(f"{short_ad_label(aname)} (Nấc 2: {fmt_k(sp_lt)}, 0 khách LED{px_hint})")
-                    cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
-            elif sp_lt >= cfg_n3 and (forms_truth == 0 or ad_cpl > cfg_cpl_cut or (led_called >= cfg_n3_called and led_neg == 0 and led_paid == 0)):
-                status_tag = "🔴 Cắt Nấc 3 (600k)"
-                cut_tier = "N3_600K"
-                note = f"CPL LED {fmt_k(ad_cpl)} (>{fmt_k(cfg_cpl_cut)})" if ad_cpl > cfg_cpl_cut else f"Đã gọi {led_called} khách, 0 khá chốt"
-                if active:
-                    cut_candidates.append(f"{short_ad_label(aname)} (Nấc 3: {note})")
-                    cut_records.append({"ad_id": aid, "tier": cut_tier, "summary": cut_candidates[-1]})
-            elif active and sp_td == 0 and c_td["spend"] >= 150_000 and sp_lt >= 100_000 and (ctr_lt >= 2.0 or forms_truth >= 1 or px_lt >= 1):
-                status_tag = "⚪ Bị bỏ đói 0đ"
-                note = f"CTR {ctr_lt:.2f}%, {led_holds} LED (Pixel {px_lt}) nhưng nay 0đ"
-                starved_ads.append(short_ad_label(aname))
-            elif forms_truth > 0 and ad_cpl <= cfg_cpl_warn:
-                status_tag = "🟢 Đang thắng"
-                winners.append(short_ad_label(aname))
-                if is_fatigued:
-                    note = f"Mỏi bài (Tần suất {freq_7d:.2f}, CTR giảm {ctr_drop:.0f}%)"
-                    fatigued_ads.append(f"{short_ad_label(aname)} ({note})")
-                elif forms_truth >= 2 and ad_cpl <= cfg_cpl_scale and (led_neg >= 1 or led_paid >= 1):
-                    note = f"Đạt chuẩn tăng +20%/48h ({qual_after_call})"
+            siblings_active = active_count_by_adset.get(as_id, 1)
+            if sp_td == 0 and c_td["spend"] >= 150_000 and now_vn.hour >= 12:
+                if siblings_active <= 1:
+                    status_tag = "⚪ Kẹt phân phối 0đ"
+                    note = f"Nhóm riêng nhưng nay 0đ · cần chạy thêm ~{fmt_k(extra_vnd)} để xét"
+                    verdict_text = f"⚪ Kẹt phân phối 0đ hôm nay (chạy thêm ~{fmt_k(extra_vnd)} để đủ mẫu)"
+                    stalled_ads.append(short_ad_label(aname))
+                elif sp_lt >= 100_000 and (ctr_lt >= 2.0 or forms_truth >= 1 or px_lt >= 1):
+                    status_tag = "⚪ Bị bỏ đói 0đ"
+                    note = f"CTR {ctr_lt:.2f}%, {led_holds} LED nhưng nay 0đ"
+                    verdict_text = f"⚪ Bị bỏ đói 0đ trong nhóm nhiều bài"
+                    starved_ads.append(short_ad_label(aname))
                 else:
-                    note = f"{diag_4box} · {qual_after_call}"
+                    status_tag = "🟡 Chưa đủ mẫu"
+                    note = f"Chạy thêm ~{fmt_k(extra_vnd)}, vẫn 0 thêm khách thì đề nghị tắt"
+                    verdict_text = f"🟡 Chưa đủ mẫu: chạy thêm ~{fmt_k(extra_vnd)}, vẫn không thêm khách thì đề nghị tắt"
+            else:
+                status_tag = "🟡 Chưa đủ mẫu"
+                note = f"Chạy thêm ~{fmt_k(extra_vnd)}, vẫn không thêm khách thì đề nghị tắt"
+                verdict_text = f"🟡 Chưa đủ mẫu: chạy thêm ~{fmt_k(extra_vnd)}, vẫn không thêm khách thì đề nghị tắt"
 
         eval_ads.append({
             "ad_id": aid, "ad_name": aname, "label": short_ad_label(aname), "kind": "Ảnh tĩnh" if img else "Video",
-            "active": active, "spend_today": sp_td, "spend_lt": sp_lt, "spend_share_td_pct": spend_share_td,
+            "active": True, "adset_id": as_id, "daily_budget_vnd": adset_budget_map.get(as_id, 0),
+            "spend_today": sp_td, "spend_lt": sp_lt, "spend_share_td_pct": spend_share_td,
             "impressions_lt": impr_lt, "lpv_lt": lpv_lt, "link_ctr_lt": ctr_lt, "link_ctr_td": ctr_td,
             "hook_pct_lt": hook_lt, "frequency_7d": freq_7d, "led_holds_td": led_holds_td,
             "led_holds_lt": led_holds, "pixel_forms_lt": px_lt, "forms_best": forms_truth, "forms_truth": forms_truth,
             "led_paid": led_paid, "led_negotiating": led_neg, "cpl": ad_cpl,
+            "p_good": prob_val, "extra_spend_to_decide_vnd": extra_vnd,
             "diag_4box": diag_4box, "qual_after_call": qual_after_call,
             "status_tag": status_tag, "cut_tier": cut_tier, "note": note,
+            "verdict_text": verdict_text,
         })
 
     eval_ads.sort(
-        key=lambda x: (1 if x["status_tag"] != "⏳ Đang phân phối" else 0, x["forms_truth"], x["spend_lt"], x["spend_today"]),
+        key=lambda x: (1 if x["cut_tier"] else 0, x["forms_truth"], x["daily_budget_vnd"], x["spend_lt"]),
         reverse=True,
     )
+    history_ads.sort(key=lambda x: (x["forms_truth"], x["spend_lt"]), reverse=True)
+
+    hist_spend = sum(x["spend_lt"] for x in history_ads)
+    hist_holds = sum(x["led_holds_lt"] for x in history_ads)
+    history_summary = {
+        "ads_count": len(history_ads),
+        "spend_lt": hist_spend,
+        "led_holds_lt": hist_holds,
+        "led_paid": sum(x["led_paid"] for x in history_ads),
+        "cpl": round(hist_spend / hist_holds) if hist_holds > 0 else 0,
+    }
+
+    act_spend_lt = sum(x["spend_lt"] for x in eval_ads)
+    act_spend_td = sum(x["spend_today"] for x in eval_ads)
+    act_holds_lt = sum(x["led_holds_lt"] for x in eval_ads)
+    act_holds_td = sum(x["led_holds_td"] for x in eval_ads)
+    active_cohort = {
+        "ads_count": len(eval_ads),
+        "spend_today": act_spend_td,
+        "spend_lt": act_spend_lt,
+        "led_holds_today": act_holds_td,
+        "led_holds_lt": act_holds_lt,
+        "cpl_lt": round(act_spend_lt / act_holds_lt) if act_holds_lt > 0 else 0,
+    }
+
+    rev_date = dt.date.fromisoformat(str(cfg.get("campaign_review_date", "2026-12-12")))
+    neg_close_th = int(cfg.get("review_neg_close_problem", 6))
+    neg_wrong_th = int(cfg.get("review_neg_wrong_people", 2))
+    total_ads_paid = s_ads["paid_count"] + s_no_utm["paid_count"]
+    total_ads_neg = s_ads["negotiating_count"] + s_no_utm["negotiating_count"]
+    rev_lbl = rev_date.strftime("%d/%m")
+    if today < rev_date:
+        gate_verdict = "COUNTDOWN"
+        gate_line = f"Mốc xét {rev_lbl}: hiện {total_ads_neg} khá chốt · {total_ads_paid} đóng tiền"
+    elif total_ads_paid >= 1:
+        gate_verdict = "CONTINUE_PAID"
+        gate_line = f"Mốc xét {rev_lbl} ({total_ads_neg} khá chốt · {total_ads_paid} đóng tiền): Quảng cáo đã ra tiền → chạy tiếp tới 18/12"
+    elif total_ads_neg >= neg_close_th:
+        gate_verdict = "FOCUS_CLOSING"
+        gate_line = f"Mốc xét {rev_lbl} ({total_ads_neg} khá chốt · 0 đóng tiền): Khách đúng nhưng chưa chốt → dồn sức gọi chốt, giữ quảng cáo"
+    elif total_ads_neg <= neg_wrong_th:
+        gate_verdict = "CONSIDER_STOP"
+        gate_line = f"Mốc xét {rev_lbl} ({total_ads_neg} khá chốt · 0 đóng tiền): Quảng cáo đang kéo nhầm người → đề nghị anh cân nhắc dừng, giữ lại {fmt_tr(budget_remaining)}"
+    else:
+        gate_verdict = "REVIEW_1512"
+        gate_line = f"Mốc xét {rev_lbl} ({total_ads_neg} khá chốt · 0 đóng tiền): Chạy tiếp, xét lại 15/12"
+
+    campaign_gate = {
+        "review_date": rev_date.isoformat(),
+        "is_due": today >= rev_date,
+        "ads_negotiating": total_ads_neg,
+        "ads_paid": total_ads_paid,
+        "verdict": gate_verdict,
+        "line": gate_line,
+    }
+
     return {
         "evaluated_at": now_vn.isoformat(timespec="seconds"),
         "account_balance_vnd": round(float(acc.get("balance") or 0)),
@@ -298,7 +472,13 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
         "today": {**c_td, "led_leads_strict": leads_td_strict, "led_leads_incl": leads_td_incl, "cpl": cpl_td, "cpl_badge": eval_cpl_badge(cpl_td, leads_td_incl, c_td["spend"], cfg)},
         "lifetime": {**c_lt, "led_leads_strict": leads_lt_strict, "led_leads_incl": leads_lt_incl, "cpl_strict": cpl_lt_strict, "cpl_incl": cpl_lt_incl, "cac_ads_strict": cac_ads_strict},
         "last_7d": c_7d,
-        "ads": eval_ads, "urgent_issues": urgent_issues, "cut_candidates": cut_candidates,
+        "active_cohort": active_cohort,
+        "ads": eval_ads,
+        "history": history_summary,
+        "history_ads": history_ads,
+        "campaign_gate": campaign_gate,
+        "urgent_issues": urgent_issues, "cut_candidates": cut_candidates,
         "cut_records": cut_records, "pixel_led_mismatch": pixel_led_mismatch,
-        "starved_ads": starved_ads, "fatigued_ads": fatigued_ads, "winners": winners,
+        "starved_ads": starved_ads, "stalled_ads": stalled_ads,
+        "fatigued_ads": fatigued_ads, "winners": winners,
     }

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -50,20 +51,37 @@ SHORT_AD_LABELS = {
     "K5_01_vid07_thue_ngoai": "Video 07 (Thuê ngoài)",
     "K5_02_vid05_bat_may_do": "Video 05 (Bật máy đơ)",
     "K5_03_reel_san_co_50s": "Reel 50s (Sân cỏ)",
+    "K5_04_vid08_cau_chao_1ngay": "Video 08 (Câu chào)",
+    "K5_05_vid05_bat_may_do_solo": "Bật máy đơ (V4)",
+    "K5_06_yap03c": "Yap 03c",
+    "K5_07_vid06_cau_tra_loi_1ngay": "Người thứ hai (V4)",
+    "k5_n5_vid07_thuengoai": "Thuê ngoài 15–30tr (N5 cũ)",
+    "k5_n5_img_kb12_baogia": "Ảnh Báo giá đã xem (N5 cũ)",
+    "k5_n5_img_kb24_10nam": "Ảnh Làm nghề 10 năm (N5 cũ)",
+    "k5_n5_vid07_clean_1012": "Thuê ngoài 15–30tr (N5)",
+    "k5_n5_img_kb12_clean_1012": "Ảnh Báo giá kèm video (N5)",
+    "k5_n5_img_kb24_pa1_1012": "Ảnh Khách quen vs Khách mới (N5)",
+    "k5_n5_img_kb24_pa3_1012": "Ảnh Người ngồi cạnh (N5 dự bị)",
+    "k5_a_full749_am": "YAP 7p49s tệp ấm (N4)",
+    "k5_b_show58_lanh": "Showcase 58s tệp lạnh (N1)",
 }
 
 
 def short_ad_label(ad_name: str) -> str:
     if ad_name in SHORT_AD_LABELS:
         return SHORT_AD_LABELS[ad_name]
-    if ad_name.startswith("K5_IMG_"):
+    low_map = {k.lower(): v for k, v in SHORT_AD_LABELS.items()}
+    if (ad_name or "").lower() in low_map:
+        return low_map[(ad_name or "").lower()]
+    if (ad_name or "").upper().startswith("K5_IMG_"):
         return "Ảnh " + ad_name[len("K5_IMG_"):][:16]
-    s = re.sub(r"^K5_\d+_", "", ad_name or "").strip("_")
+    s = re.sub(r"(?i)^k5_(?:\d+_|n\d+_)?", "", ad_name or "").strip("_")
     return s[:22] if s else (ad_name or "Bài QC")
 
 
 def is_image_ad(ad_name: str, creative: dict | None = None) -> bool:
-    if (ad_name or "").startswith("K5_IMG_"):
+    low_name = (ad_name or "").lower()
+    if low_name.startswith("k5_img_") or "_img_" in low_name:
         return True
     story = ((creative or {}).get("object_story_spec") or {})
     if story.get("video_data"):
@@ -147,33 +165,54 @@ def parse_insight_row(r: dict) -> dict:
 
 
 class MetaFetchError(RuntimeError):
-    def __init__(self, message: str, is_network_disconnect: bool = False, is_cookie_expired: bool = False):
+    def __init__(
+        self,
+        message: str,
+        is_network_disconnect: bool = False,
+        is_cookie_expired: bool = False,
+        is_rate_limited: bool = False,
+    ):
         super().__init__(message)
         self.is_network_disconnect = is_network_disconnect
         self.is_cookie_expired = is_cookie_expired
+        self.is_rate_limited = is_rate_limited
 
 
-def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 120, retries: int = 3, retry_sleep: int = 20) -> dict:
+def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 150, retries: int = 3, retry_sleep: int = 20) -> dict:
     last_err = ""
     net_disc = False
     cookie_exp = False
+    rate_lim = False
     for attempt in range(max(1, retries)):
         with tempfile.TemporaryDirectory(prefix="k5_meta_") as td:
             in_p = Path(td) / "eps.json"
             out_p = Path(td) / "res.json"
             in_p.write_text(json.dumps(endpoints, ensure_ascii=False), encoding="utf-8")
-            proc = subprocess.run(
-                [PYTHON_BIN, str(META_K5_SCRIPT), "multi", str(in_p), str(out_p)],
-                capture_output=True, text=True, timeout=timeout_sec, check=False,
-            )
+            try:
+                proc = subprocess.run(
+                    [PYTHON_BIN, str(META_K5_SCRIPT), "multi", str(in_p), str(out_p)],
+                    capture_output=True, text=True, timeout=timeout_sec, check=False,
+                )
+            except subprocess.TimeoutExpired as te:
+                net_disc = True
+                cookie_exp = False
+                last_err = f"Timeout {timeout_sec}s khi gọi Meta API (lần {attempt + 1}/{retries}): {te}"
+                if attempt < retries - 1:
+                    time.sleep(retry_sleep)
+                continue
             stdout_s = (proc.stdout or "").strip()
             stderr_s = (proc.stderr or "").strip()
             combined = f"{stdout_s}\n{stderr_s}"
             if "no_token" not in stdout_s and out_p.exists():
                 data = json.loads(out_p.read_text(encoding="utf-8"))
                 api_err = None
+                rate_lim = False
                 for k, val in data.items():
                     if isinstance(val, dict) and "error" in val:
+                        err_obj = val.get("error") or {}
+                        ecode = int(err_obj.get("code") or 0) if isinstance(err_obj, dict) else 0
+                        if ecode in (4, 17, 32, 613) or (isinstance(err_obj, dict) and err_obj.get("is_transient")):
+                            rate_lim = True
                         api_err = f"Meta API lỗi ở '{k}': {json.dumps(val['error'], ensure_ascii=False)[:240]}"
                         break
                 if not api_err:
@@ -185,7 +224,7 @@ def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 120, retries: i
                 last_err = f"Lỗi lấy Meta (lần {attempt + 1}/{retries}): out={stdout_s[-140:]} err={stderr_s[-220:]}"
         if attempt < retries - 1:
             time.sleep(retry_sleep)
-    raise MetaFetchError(last_err, is_network_disconnect=net_disc, is_cookie_expired=cookie_exp)
+    raise MetaFetchError(last_err, is_network_disconnect=net_disc, is_cookie_expired=cookie_exp, is_rate_limited=rate_lim)
 
 
 def quick_check_campaign() -> dict:
@@ -353,20 +392,43 @@ def _extract_call_timing(c: dict, notes_list: list, ov: dict, created_dt: dt.dat
     }
 
 
+def _fetch_led_contacts_raw(retries: int = 2, retry_sleep: float = 5.0) -> list[dict]:
+    last_exc: Exception | None = None
+    total_attempts = max(1, int(retries) + 1)
+    for attempt in range(total_attempts):
+        req = urllib.request.Request(
+            "https://led.fedu.vn/api/contacts?limit=800",
+            headers={"X-LED-PIN": LED_PIN, "User-Agent": "FEDU-K5Report/2.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return (json.loads(resp.read().decode("utf-8")) or {}).get("contacts") or []
+        except urllib.error.HTTPError as e:
+            last_exc = e
+            if e.code < 500 or attempt >= total_attempts - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            last_exc = e
+            if attempt >= total_attempts - 1:
+                raise
+        time.sleep(retry_sleep)
+    if last_exc:
+        raise last_exc
+    return []
+
+
 def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
     cfg = cfg or load_k5_config()
     launch_iso = cfg.get("campaign_launch_date", "2026-11-30")
     sla_min = int(cfg.get("call_sla_minutes", 60))
+    led_retries = int(cfg.get("led_fetch_retries", 2))
+    led_retry_sleep = float(cfg.get("led_fetch_retry_sleep_sec", 5))
     now_vn = dt.datetime.now(VN_TZ)
     today_iso = now_vn.date().isoformat()
     week_ago_iso = (now_vn.date() - dt.timedelta(days=7)).isoformat()
+    three_days_ago_iso = (now_vn.date() - dt.timedelta(days=3)).isoformat()
 
-    req = urllib.request.Request(
-        "https://led.fedu.vn/api/contacts?limit=800",
-        headers={"X-LED-PIN": LED_PIN, "User-Agent": "FEDU-K5Report/2.0"},
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        contacts = (json.loads(resp.read().decode("utf-8")) or {}).get("contacts") or []
+    contacts = _fetch_led_contacts_raw(retries=led_retries, retry_sleep=led_retry_sleep)
 
     def _sort_priority(c: dict) -> tuple:
         ov = _parse_json_safe(c.get("radar_override"), {})
@@ -410,7 +472,7 @@ def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
         utm_source = str(c.get("utm_source") or ov.get("utm_source") or _extract_utm_field(full_blob, "utm_source")).strip()
 
         is_ads_utm = created_date >= launch_iso and (
-            utm_campaign == "viet_chay_k5" or utm_content.startswith("K5_") or utm_source == "fb_ads"
+            utm_campaign == "viet_chay_k5" or utm_content.lower().startswith("k5_") or utm_source == "fb_ads"
         )
         is_form_no_utm = (not is_ads_utm) and created_date >= launch_iso and src == "offline.fedu.vn" and ("Offline 4" not in cls)
         is_page_after_camp = (
@@ -533,6 +595,22 @@ def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
     outcome_missing_leads = [x for x in (ads_leads_all + groups["page_after_camp"]) if x.get("outcome_missing")]
     hot_closing_leads = [x for g in ("ads_utm", "form_no_utm", "page_after_camp", "organic_carryover") for x in groups[g] if x["stage"] == "negotiating"]
     delays = [x["call_delay_minutes"] for x in ads_leads_all if x["call_delay_minutes"] is not None]
+    recent_3d_day_delays = sorted(
+        x["call_delay_minutes"]
+        for x in ads_leads_all
+        if x["call_delay_minutes"] is not None and x["created_date"] >= three_days_ago_iso and not x.get("is_overnight")
+    )
+    recent_3d_all_delays = sorted(
+        x["call_delay_minutes"]
+        for x in ads_leads_all
+        if x["call_delay_minutes"] is not None and x["created_date"] >= three_days_ago_iso
+    )
+    med_pool = recent_3d_day_delays or recent_3d_all_delays
+    if med_pool:
+        mid = len(med_pool) // 2
+        recent_3d_median = round(med_pool[mid] if len(med_pool) % 2 == 1 else (med_pool[mid - 1] + med_pool[mid]) / 2.0, 1)
+    else:
+        recent_3d_median = None
 
     return {
         "fetched_at": now_vn.isoformat(timespec="seconds"),
@@ -553,6 +631,7 @@ def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
             "max_wait_hours": max((x["wait_hours"] for x in uncalled_ads), default=0.0),
             "sla_breached_count": sum(1 for x in uncalled_ads if x["sla_breached"]),
             "avg_call_delay_minutes": round(sum(delays) / len(delays), 1) if delays else None,
+            "recent_3d_median_call_delay_minutes": recent_3d_median,
         },
         "uncalled_ads_leads": uncalled_ads,
         "outcome_missing_leads": outcome_missing_leads,

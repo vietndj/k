@@ -75,8 +75,12 @@ def get_git_file_times(repo_dir: Path) -> Dict[str, str]:
     """
     file_times: Dict[str, str] = {}
     try:
+        git_cmd = ["git", "-c", "core.quotepath=off", "log"]
+        if (repo_dir / ".git" / "shallow").exists():
+            git_cmd.append("--min-parents=1")
+        git_cmd.extend(["--name-only", "--format=COMMIT_DATE:%cI"])
         res = subprocess.run(
-            ["git", "-c", "core.quotepath=off", "log", "--name-only", "--format=COMMIT_DATE:%cI"],
+            git_cmd,
             cwd=str(repo_dir),
             capture_output=True,
             text=True,

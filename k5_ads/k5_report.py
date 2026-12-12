@@ -37,6 +37,13 @@ from k5_crm_meta import (
 from k5_guardrail import evaluate_k5_snapshot, fmt_k, fmt_tr
 from k5_nhi_nudge import run_nhi_gentle_nudges
 from k5_web_builder import deploy_ads_fedu, write_k5_web
+from k5_alert_actions import (
+    finalize_after_send,
+    prepare_alert_plan,
+    send_bot2_rich,
+    spawn_system_error_thread,
+    try_self_heal_meta_cookie,
+)
 
 SNAPSHOT_FILE = HERE / "k5_snapshot.json"
 LEAD_SEEN_FILE = HERE / "k5_lead_seen.json"
@@ -63,19 +70,15 @@ def _esc(s: object) -> str:
     return html.escape(str(s or ""))
 
 
-def send_bot2(msg: str, cfg: dict, silent: bool = False, dry_run: bool = False) -> bool:
-    safe_msg = msg[:3900]
-    bot = str(cfg.get("telegram_bot", "2"))
-    if dry_run:
-        print(f"\n=== [DRY-RUN BOT {bot} | silent={silent}] ===\n{safe_msg}\n===============================")
-        return True
-    cmd = [PYTHON_BIN, str(TELEGRAM_SCRIPT), "--bot", bot, "--force", "--msg", safe_msg]
-    cmd.append("--silent" if silent else "--loud")
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
-    return proc.returncode == 0
+def send_bot2(msg: str, cfg: dict, silent: bool = False, dry_run: bool = False, buttons: list | None = None) -> bool:
+    return send_bot2_rich(msg, cfg, buttons=buttons, silent=silent, dry_run=dry_run) > 0
 
 
 def alert_system_error(err_key: str, err_msg: str, cfg: dict, dry_run: bool = False) -> None:
+    if not dry_run and err_key in ("cookie_expired", "meta_fetch", "unexpected_meta"):
+        if try_self_heal_meta_cookie():
+            print(f"[k5_report] Đã tự làm mới cookie/token Meta từ Chrome thành công cho lỗi '{err_key}' -> bỏ qua báo lỗi.")
+            return
     st = _load_json(ERR_STATE_FILE, {})
     now_ts = time.time()
     cooldown = float(cfg.get("error_alert_cooldown_hours", 3.0)) * 3600.0
@@ -83,39 +86,80 @@ def alert_system_error(err_key: str, err_msg: str, cfg: dict, dry_run: bool = Fa
     if (now_ts - last_ts) < cooldown and not dry_run:
         print(f"[k5_report] Bỏ qua báo lặp lỗi '{err_key}' (còn trong thời gian chờ {cooldown/3600:.1f}h).")
         return
+    if err_key == "cookie_expired":
+        hint = "\n• Trạng thái: Cả token API lẫn cookie Meta trên Chrome đều hết hạn phiên."
+    else:
+        hint = "\n• Trạng thái: Đã thử làm mới kết nối nhưng vẫn lỗi."
     txt = (
         f"⚠️ <b>CẢNH BÁO HỆ THỐNG BÁO CÁO K5</b>\n"
-        f"• Sự cố: {_esc(err_msg[:320])}\n"
-        f"• Cách xử lý: Nếu báo mất phiên Facebook, anh Việt mở lại tab Ads Manager trên Chrome để làm mới phiên đăng nhập."
+        f"• Sự cố: {_esc(err_msg[:320])}"
+        f"{hint}\n"
+        f"🧠 <i>Đang tự mở luồng Antigravity kiểm tra &amp; đưa phương án xử lý ngay dưới tin này.</i>"
     )
-    send_bot2(txt, cfg, silent=False, dry_run=dry_run)
-    if not dry_run:
+    mid = send_bot2_rich(txt, cfg, silent=False, dry_run=dry_run)
+    if mid > 0 and not dry_run:
         st[err_key] = {"ts": now_ts, "at": dt.datetime.now(VN_TZ).isoformat(timespec="seconds"), "msg": err_msg[:250]}
         _save_json(ERR_STATE_FILE, st)
+        spawn_system_error_thread(mid, err_key, err_msg, cfg)
 
 
 def build_recommendation(ev: dict, crm: dict, cfg: dict) -> str:
     s = crm["summary"]
     parts = []
+    gate = ev.get("campaign_gate") or {}
     if s["uncalled_ads_count"] > 0:
         parts.append(
             f"Ưu tiên số 1 là gọi ngay {s['uncalled_ads_count']} khách mới đang chờ (lâu nhất {s['max_wait_hours']} giờ) và đổi trạng thái trên LED sau khi gọi."
         )
+    if gate.get("is_due") and gate.get("verdict") in ("CONSIDER_STOP", "FOCUS_CLOSING"):
+        parts.append(str(gate.get("line") or "") + ".")
+    if ev["cut_candidates"]:
+        parts.append(f"Đề nghị anh kiểm tra tắt: {', '.join(ev['cut_candidates'][:3])}.")
     if ev["winners"]:
-        parts.append(f"Bài {', '.join(ev['winners'][:2])} đang kéo khách tốt, giữ nguyên không chỉnh sửa.")
+        parts.append(f"Bài {', '.join(ev['winners'][:2])} đang ra khách tốt, giữ nguyên không chỉnh sửa.")
+    if ev.get("stalled_ads"):
+        parts.append(
+            f"Nhóm {', '.join(ev['stalled_ads'][:2])} đang bật riêng nhưng hôm nay kẹt 0đ phân phối; cần kiểm tra trạng thái duyệt bài và thẻ thanh toán."
+        )
     if ev["starved_ads"]:
         parts.append(
-            f"Bài {', '.join(ev['starved_ads'][:2])} có chỉ số tốt nhưng hôm nay bị bỏ đói 0đ; anh Việt có thể cân nhắc tách riêng 1 nhóm test 100k/ngày trong 3 ngày."
+            f"Bài {', '.join(ev['starved_ads'][:2])} có chỉ số tốt nhưng bị bài cùng nhóm giành ngân sách; có thể cân nhắc tách nhóm riêng."
         )
-    if ev["cut_candidates"]:
-        parts.append(f"Đề nghị anh kiểm tra tắt: {', '.join(ev['cut_candidates'][:2])}.")
     if ev.get("pixel_led_mismatch"):
         parts.append(f"Lệch số đo: {', '.join(ev['pixel_led_mismatch'][:2])}.")
-    if not ev["cut_candidates"] and ev["daily_budget_vnd"] < ev["pacing_needed_daily_vnd"] - 50_000 and s["uncalled_ads_count"] == 0:
-        parts.append(
-            f"Nhịp đặt ({fmt_k(ev['daily_budget_vnd'])}/ngày) đang thấp hơn nhịp tiêu hết trần tới 18/12 (~{fmt_k(ev['pacing_needed_daily_vnd'])}/ngày); khi khâu gọi khách thông suốt có thể mở nhóm test 100k/ngày."
+    if not parts:
+        if ev.get("ads") and all(a.get("status_tag") == "🟡 Chưa đủ mẫu" for a in ev["ads"]):
+            n_groups = len({a.get("adset_id") for a in ev["ads"] if a.get("adset_id")}) or len(ev["ads"])
+            return f"{n_groups} nhóm ({len(ev['ads'])} bài) trên Pixel riêng đang lấy mẫu ban đầu, giữ nguyên để chạy đủ mốc đánh giá."
+        return "Chiến dịch đang phân phối ổn định, tiếp tục giữ nguyên cấu hình."
+    return " ".join(parts)
+
+
+def build_v4_quick_block(ev: dict, crm: dict, cfg: dict) -> str:
+    s = crm["summary"]
+    ac = ev.get("active_cohort") or {"spend_lt": 0, "led_holds_lt": 0}
+    gate_line = (ev.get("campaign_gate") or {}).get("line") or ""
+    med3 = s.get("recent_3d_median_call_delay_minutes")
+    call_str = f"trung vị {med3:g}p (3 ngày gần nhất)" if med3 is not None else "chưa có mẫu 3 ngày"
+    lines = ["🎯 <b>ĐÁNH GIÁ NHANH V4 (Pixel riêng · từ 07/12)</b>"]
+    for a in (ev.get("ads") or []):
+        metrics_s = ""
+        if int(a.get("impressions_lt") or 0) > 0:
+            hk = f" · Hook {a['hook_pct_lt']:.0f}%" if a.get("hook_pct_lt") is not None else ""
+            ctr_vi = f"{a['link_ctr_lt']:.1f}%".replace(".", ",")
+            metrics_s = f"{hk} · CTR {ctr_vi}"
+        v_txt = str(a.get("verdict_text") or a.get("status_tag") or "")
+        lines.append(
+            f"• <b>{_esc(a['label'])}</b>: tiêu <b>{fmt_k(a['spend_lt'])}</b> → <b>{a['led_holds_lt']} khách</b>{metrics_s} → {_esc(v_txt)}"
         )
-    return " ".join(parts) if parts else "Chiến dịch đang phân phối ổn định, tiếp tục giữ nguyên cấu hình."
+    if not (ev.get("ads") or []):
+        lines.append("• Hiện không có nhóm quảng cáo nào đang bật.")
+    lines.append(
+        f"• <b>Tổng V4:</b> tiêu <b>{fmt_k(ac.get('spend_lt', 0))}</b> → <b>{ac.get('led_holds_lt', 0)} khách</b> · Gọi: {call_str}"
+    )
+    if gate_line:
+        lines.append(f"• {_esc(gate_line)}")
+    return "\n".join(lines)
 
 
 def _in_business_hours(now_vn: dt.datetime, cfg: dict) -> bool:
@@ -273,33 +317,36 @@ def _format_uncalled_lines(uncalled: list[dict], limit: int = 6) -> str:
     return "\n".join(lines)
 
 
+def build_quick_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
+    s = crm["summary"]
+    lt = ev["lifetime"]
+    v4_block = build_v4_quick_block(ev, crm, cfg)
+    return (
+        f"{v4_block}\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 <b>Trần chiến dịch:</b> {fmt_tr(lt['spend'])} / {fmt_tr(ev['spend_cap_vnd'])} (còn {fmt_tr(ev['budget_remaining_vnd'])} · {ev['days_to_class']} ngày tới lớp 20/12)\n"
+        f"📞 <b>Khách Ads chờ gọi:</b> {s['uncalled_ads_count']} người · <b>Sĩ số K5:</b> {s['total_enrolled_k5']}/{cfg.get('target_seats', 35)} chỗ\n"
+        f"💡 <b>Điều hành:</b> {_esc(rec)}"
+    )
+
+
 def build_noon_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
     s = crm["summary"]
     td = ev["today"]
     lt = ev["lifetime"]
     now_str = dt.datetime.now(VN_TZ).strftime("%d/%m/%Y")
     cpl_td_str = f"{td['cpl']:,}đ/khách".replace(",", ".") if td["led_leads_incl"] > 0 else "chưa ra khách"
-
-    ad_lines = []
-    for a in ev["ads"][:4]:
-        if a["spend_today"] <= 0 and a["status_tag"] != "⚪ Bị bỏ đói 0đ":
-            continue
-        cpl_s = f", CPL {fmt_k(a['cpl'])}" if a["forms_best"] > 0 else ""
-        ad_lines.append(
-            f"• {a['status_tag']} <b>{_esc(a['label'])}</b>: sáng tiêu {fmt_k(a['spend_today'])} "
-            f"(lũy kế {fmt_k(a['spend_lt'])}, {a['led_holds_lt']} khách LED{cpl_s})"
-        )
-    ads_block = "\n".join(ad_lines) if ad_lines else "• Chưa phát sinh chi tiêu đáng kể sáng nay."
+    v4_block = build_v4_quick_block(ev, crm, cfg)
 
     return (
-        f"📞 <b>Khách Ads chưa gọi: {s['uncalled_ads_count']} người</b> (lâu nhất {s['max_wait_hours']} giờ · chuẩn ≤ 60p)\n"
+        f"{v4_block}\n\n"
         f"☀️ <b>BÁO CÁO QUẢNG CÁO K5 — TRƯA 12:15 ({now_str})</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📞 <b>Khách Ads chưa gọi: {s['uncalled_ads_count']} người</b> (lâu nhất {s['max_wait_hours']} giờ · chuẩn ≤ 60p)\n"
         f"💰 <b>Sáng nay:</b> Tiêu <b>{fmt_k(td['spend'])}</b> → <b>{td['led_leads_incl']} khách thật</b> "
         f"(Ads UTM: {td['led_leads_strict']}, Pixel: {td['pixel_lead']} Lead/{td['pixel_purchase']} Purchase) · <b>{cpl_td_str}</b> ({td['cpl_badge']})\n"
         f"📊 <b>Lũy kế (Ngày #{ev['days_running']}):</b> {fmt_tr(lt['spend'])} / {fmt_tr(ev['spend_cap_vnd'])} "
         f"· Tổng {lt['led_leads_incl']} khách từ form · Còn {ev['days_to_class']} ngày tới lớp 20/12\n\n"
-        f"🎬 <b>Tình hình bài chạy:</b>\n{ads_block}\n\n"
         f"🔥 <b>Danh sách cần gọi ngay chiều nay:</b>\n{_format_uncalled_lines(crm['uncalled_ads_leads'])}\n\n"
         f"💡 <b>Điều hành:</b> {_esc(rec)}\n"
         f"🌐 Bảng đầy đủ: {cfg.get('dashboard_url', 'https://ads.fedu.vn/')}"
@@ -315,16 +362,23 @@ def build_night_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
     cpl_td_str = f"{fmt_k(td['cpl'])}/khách" if td["led_leads_incl"] > 0 else "0 khách"
     cpl_lt_str = f"{fmt_k(lt['cpl_strict'])}/khách" if lt["led_leads_strict"] > 0 else "—"
     cac_str = f"{fmt_tr(lt['cac_ads_strict'])}/HV" if a_s["paid_count"] > 0 else "0 đơn đóng tiền"
-    sla_avg = f"{s['avg_call_delay_minutes']} phút" if s["avg_call_delay_minutes"] is not None else "chưa có log gọi"
+    med3 = s.get("recent_3d_median_call_delay_minutes")
+    sla_avg = f"trung vị 3 ngày {med3:g}p" if med3 is not None else (f"{s['avg_call_delay_minutes']} phút" if s["avg_call_delay_minutes"] is not None else "chưa có log gọi")
+    v4_block = build_v4_quick_block(ev, crm, cfg)
 
     ad_lines = []
-    for a in ev["ads"][:6]:
-        if a["spend_lt"] < 15_000 and a["spend_today"] <= 0:
-            continue
-        hk = f", Hook {a['hook_pct_lt']:.0f}%" if a["hook_pct_lt"] is not None else f", {a['lpv_lt']} LPV"
+    for a in ev["ads"]:
+        hk = f", Hook {a['hook_pct_lt']:.0f}%" if (a["hook_pct_lt"] is not None and a["impressions_lt"] > 0) else (f", {a['lpv_lt']} LPV" if a["impressions_lt"] > 0 else "")
+        ctr_part = f", CTR {a['link_ctr_lt']:.2f}%" if a["impressions_lt"] > 0 else " (mới bật / chờ phân phối)"
         ad_lines.append(
-            f"• {a['status_tag']} <b>{_esc(a['label'])}</b>: nay {fmt_k(a['spend_today'])} | tổng {fmt_k(a['spend_lt'])} "
-            f"→ <b>{a['led_holds_lt']} khách</b>{hk}, CTR {a['link_ctr_lt']:.2f}%"
+            f"• {a['status_tag']} <b>{_esc(a['label'])}</b> ({fmt_k(a.get('daily_budget_vnd', 0))}/ngày): nay {fmt_k(a['spend_today'])} | tổng {fmt_k(a['spend_lt'])} "
+            f"→ <b>{a['led_holds_lt']} khách</b>{hk}{ctr_part}"
+        )
+    hist = ev.get("history") or {}
+    if int(hist.get("ads_count") or 0) > 0:
+        h_cpl = f", CPL {fmt_k(hist['cpl'])}/khách" if int(hist.get("led_holds_lt") or 0) > 0 else ""
+        ad_lines.append(
+            f"• ⏸️ <b>Đợt cũ đã dừng ({hist['ads_count']} bài _px479)</b>: tổng {fmt_tr(hist.get('spend_lt', 0))} → <b>{hist.get('led_holds_lt', 0)} khách</b>{h_cpl}"
         )
 
     s_p = s["page_after_camp"]
@@ -337,9 +391,10 @@ def build_night_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
     refund_tot = int(s.get("total_refunded_vnd") or 0)
     refund_note = f" (đã hoàn {fmt_tr(refund_tot)})" if refund_tot > 0 else ""
     return (
-        f"📞 <b>Khách Ads chưa gọi: {s['uncalled_ads_count']} người</b> (lâu nhất {s['max_wait_hours']}h · tốc độ gọi TB: {sla_avg})\n"
+        f"{v4_block}\n\n"
         f"🌙 <b>CHỐT SỔ QUẢNG CÁO K5 — TỐI 20:30 ({now_str})</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"📞 <b>Khách Ads chưa gọi: {s['uncalled_ads_count']} người</b> (lâu nhất {s['max_wait_hours']}h · gọi: {sla_avg})\n"
         f"1️⃣ <b>Tiền &amp; Nhịp tiêu:</b>\n"
         f"• Hôm nay: <b>{fmt_k(td['spend'])}</b> → <b>{td['led_leads_incl']} khách</b> ({cpl_td_str} · {td['cpl_badge']})\n"
         f"• Lũy kế: <b>{fmt_tr(lt['spend'])} / {fmt_tr(ev['spend_cap_vnd'])}</b> (thẻ {_esc(ev['payment_card'])}, dư nợ {fmt_k(ev['account_balance_vnd'])})\n"
@@ -357,13 +412,14 @@ def build_night_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
     )
 
 
-def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool = False, delayed_retry: bool = False) -> int:
+def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool = False, delayed_retry: bool = False, no_telegram: bool = False) -> int:
     now_vn = dt.datetime.now(VN_TZ)
     try:
         meta = fetch_meta_bundle(retries=3, retry_sleep=20)
     except MetaFetchError as e:
-        if e.is_network_disconnect and not delayed_retry and not dry_run:
-            print(f"[{now_vn:%H:%M}] Mạng gián đoạn tức thời -> hẹn 15 phút chạy lại mode={mode}.")
+        if (e.is_network_disconnect or getattr(e, "is_rate_limited", False)) and not delayed_retry and not dry_run:
+            reason_lbl = "Chạm giới hạn tần suất Meta API" if getattr(e, "is_rate_limited", False) else "Mạng gián đoạn tức thời"
+            print(f"[{now_vn:%H:%M}] {reason_lbl} -> hẹn 15 phút chạy lại mode={mode}.")
             subprocess.Popen(
                 ["/bin/zsh", "-c", f"sleep 900 && '{PYTHON_BIN}' '{HERE / 'k5_report.py'}' --{mode} --delayed-retry >> '{HERE / 'k5_report.log'}' 2>&1"],
                 start_new_session=True,
@@ -400,13 +456,27 @@ def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool
                 print(f"[{now_vn:%H:%M}] Chiến dịch K5 {ev['campaign_status']} sau ngày lớp -> bỏ qua báo cáo định kỳ.")
                 return 0
 
+    if mode == "quick":
+        msg = build_quick_message(ev, crm, rec, cfg)
+        if not no_telegram:
+            send_bot2(msg, cfg, silent=False, dry_run=dry_run)
+        return 0
+
     if mode in ("noon", "night"):
         write_k5_web(snapshot)
         if not dry_run and not no_deploy:
             ok, d_log = deploy_ads_fedu()
             print(f"[{now_vn:%Y-%m-%d %H:%M}] [deploy ads.fedu.vn] mode={mode} ok={ok} | {d_log[-160:]}")
         msg = build_noon_message(ev, crm, rec, cfg) if mode == "noon" else build_night_message(ev, crm, rec, cfg)
-        send_bot2(msg, cfg, silent=False, dry_run=dry_run)
+        plan = prepare_alert_plan(ev, crm, cfg, mode, dry_run=dry_run or no_telegram)
+        if plan["plan_lines"]:
+            msg += "\n\n⚡ <b>PHƯƠNG ÁN THỰC THI NGAY:</b>\n" + "\n".join(plan["plan_lines"])
+        if not no_telegram:
+            mid = send_bot2_rich(msg, cfg, buttons=plan["buttons"] or None, silent=False, dry_run=dry_run)
+            if mid > 0:
+                finalize_after_send(mid, plan, cfg, mode, dry_run=dry_run)
+        else:
+            print(msg)
         return 0
 
     if mode == "morning":
@@ -420,7 +490,12 @@ def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool
             blocks.append(f"🚨 {_esc(iss)}")
         if overnight_uncalled:
             blocks.append(f"📞 <b>Có {len(overnight_uncalled)} khách tồn cần gọi trước 09:30:</b>\n{_format_uncalled_lines(overnight_uncalled)}")
-        send_bot2("\n\n".join(blocks), cfg, silent=False, dry_run=dry_run)
+        plan = prepare_alert_plan(ev, crm, cfg, "morning", dry_run=dry_run)
+        if plan["plan_lines"]:
+            blocks.append("⚡ <b>PHƯƠNG ÁN XỬ LÝ:</b>\n" + "\n".join(plan["plan_lines"]))
+        mid = send_bot2_rich("\n\n".join(blocks), cfg, buttons=plan["buttons"] or None, silent=False, dry_run=dry_run)
+        if mid > 0:
+            finalize_after_send(mid, plan, cfg, "morning", dry_run=dry_run)
         return 0
 
     if mode == "watch":
@@ -433,26 +508,23 @@ def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool
         now_iso = now_vn.isoformat(timespec="seconds")
 
         fresh_cuts: list[str] = []
+        pending_cuts: dict[str, str] = {}
         for rec_c in ev.get("cut_records", []):
             ck = f"{rec_c['ad_id']}:{rec_c['tier']}"
             if ck not in rep_cuts:
                 fresh_cuts.append(f"Đề nghị tắt: {rec_c['summary']}")
-                if not dry_run:
-                    rep_cuts[ck] = now_iso
+                pending_cuts[ck] = now_iso
 
         fresh_mm: list[str] = []
+        pending_mm: dict[str, str] = {}
         for a in ev.get("ads", []):
             if a.get("pixel_forms_lt", 0) > a.get("led_holds_lt", 0):
                 mk = f"{a['ad_id']}:{a['pixel_forms_lt']}:{a['led_holds_lt']}"
                 if mk not in rep_mm:
                     fresh_mm.append(f"🟡 Lệch Pixel/LED ở {a['label']} (Pixel {a['pixel_forms_lt']} > LED {a['led_holds_lt']}) — kiểm khách thiếu UTM")
-                    if not dry_run:
-                        rep_mm[mk] = now_iso
+                    pending_mm[mk] = now_iso
 
         triggers = list(ev["urgent_issues"]) + fresh_cuts + fresh_mm
-        if not dry_run and (fresh_cuts or fresh_mm):
-            _save_json(WATCH_STATE_FILE, {"reported_cuts": rep_cuts, "reported_mismatch": rep_mm, "updated_at": now_iso})
-
         if not stale and not triggers:
             print(f"[{now_vn:%H:%M}] Canh gác chiều 16:30 êm (0 cảnh báo quảng cáo mới) -> im lặng với anh Việt.")
             return 0
@@ -461,7 +533,16 @@ def run_report_mode(mode: str, cfg: dict, dry_run: bool = False, no_deploy: bool
             blocks.append(f"📞 <b>Khách Ads chờ quá {warn_h:g} giờ chưa gọi ({len(stale)} người):</b>\n{_format_uncalled_lines(stale)}")
         for tr in triggers:
             blocks.append(f"⚠️ {_esc(tr)}")
-        send_bot2("\n\n".join(blocks), cfg, silent=False, dry_run=dry_run)
+        plan = prepare_alert_plan(ev, crm, cfg, "watch", dry_run=dry_run)
+        if plan["plan_lines"]:
+            blocks.append("⚡ <b>PHƯƠNG ÁN THỰC THI NGAY:</b>\n" + "\n".join(plan["plan_lines"]))
+        mid = send_bot2_rich("\n\n".join(blocks), cfg, buttons=plan["buttons"] or None, silent=False, dry_run=dry_run)
+        if mid > 0 and not dry_run:
+            if pending_cuts or pending_mm:
+                rep_cuts.update(pending_cuts)
+                rep_mm.update(pending_mm)
+                _save_json(WATCH_STATE_FILE, {"reported_cuts": rep_cuts, "reported_mismatch": rep_mm, "updated_at": now_iso})
+            finalize_after_send(mid, plan, cfg, "watch", dry_run=dry_run)
         return 0
     return 0
 
@@ -512,13 +593,22 @@ def main() -> None:
     ap.add_argument("--noon", action="store_true", help="Bản tin cố định trưa 12:15 + deploy web")
     ap.add_argument("--watch", action="store_true", help="Canh gác có điều kiện chiều 16:30")
     ap.add_argument("--night", action="store_true", help="Bản tin chốt sổ tối 20:30 + deploy web")
+    ap.add_argument("--quick", action="store_true", help="Gửi thẻ đánh giá nhanh V4 tức thì (không deploy web)")
     ap.add_argument("--auto-schedule", action="store_true", help="Tự chọn mode theo khung giờ hiện tại")
     ap.add_argument("--mark-called", nargs=2, metavar=("QUERY", "NOTE"), help="Ghi nhanh kết quả cuộc gọi 1 chạm")
     ap.add_argument("--dry", action="store_true", help="Chạy thử không bắn Telegram thật, không deploy")
     ap.add_argument("--no-deploy", action="store_true", help="Bỏ qua deploy Cloudflare Pages")
+    ap.add_argument("--no-telegram", action="store_true", help="Cập nhật snapshot & web thật nhưng không bắn tin Telegram")
     ap.add_argument("--delayed-retry", action="store_true", help="Cờ đánh dấu lần chạy lại sau gián đoạn mạng")
     args = ap.parse_args()
     cfg = load_k5_config()
+
+    handover_f = HERE / "pending_handover_1012.json"
+    if not args.dry and handover_f.exists() and not os.environ.get("ADS_ALERT_READONLY"):
+        try:
+            subprocess.run([PYTHON_BIN, str(HERE / "cap_nhat_n5_sach_1012.py"), "check-handover"], timeout=90, check=False)
+        except Exception as _ho_err:
+            print(f"[handover-1012] bỏ qua tạm thời: {_ho_err}")
 
     if args.mark_called:
         raise SystemExit(mark_called_quick(args.mark_called[0], args.mark_called[1]))
@@ -537,11 +627,13 @@ def main() -> None:
         mode = "watch"
     elif args.night:
         mode = "night"
+    elif args.quick:
+        mode = "quick"
     elif args.auto_schedule:
         h = dt.datetime.now(VN_TZ).hour
         mode = "morning" if h < 11 else ("noon" if h < 15 else ("watch" if h < 19 else "night"))
 
-    raise SystemExit(run_report_mode(mode, cfg, dry_run=args.dry, no_deploy=args.no_deploy, delayed_retry=args.delayed_retry))
+    raise SystemExit(run_report_mode(mode, cfg, dry_run=args.dry, no_deploy=args.no_deploy, delayed_retry=args.delayed_retry, no_telegram=args.no_telegram))
 
 
 if __name__ == "__main__":
