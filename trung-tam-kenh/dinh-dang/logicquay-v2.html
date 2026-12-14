@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<script id="kenh-mode-init">(function(){try{var u=new URLSearchParams(location.search);if(u.get("full")==="1"){sessionStorage.setItem("kenhFull","1");localStorage.setItem("kenhMode","admin");}if(u.get("mode")!=="student"||sessionStorage.getItem("kenhFull")==="1"){localStorage.setItem("kenhMode","admin");document.documentElement.classList.add("is-admin");}}catch(e){document.documentElement.classList.add("is-admin");}})();</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Logic quay vượt chuẩn (Bản trực quan) — Trung tâm Logic Xây Kênh</title>
+<link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Cpath%20d='M7%2053Q6%2053%206%2052V17.9Q6%2016.9%207%2016.9H13.1Q14.1%2016.9%2014.1%2017.9L14.1%2052Q14.1%2053%2013.1%2053ZM18.7%2053Q17.8%2053%2017.6%2052.1L14.6%2035.4Q14.5%2035%2014.4%2034.8Q14.4%2034.5%2014.5%2034.1L17.3%2017.8Q17.5%2016.9%2018.4%2016.9H25.2Q26.3%2016.9%2026.1%2018L21.8%2034.1Q21.7%2034.5%2021.7%2034.8Q21.8%2035.1%2021.9%2035.4L26.3%2051.9Q26.6%2053%2025.5%2053ZM29.7%2053Q28.7%2053%2028.7%2052V17.9Q28.7%2016.9%2029.7%2016.9H34Q34.8%2016.9%2035.1%2017.7L39.4%2034.8H39.7V17.9Q39.7%2017.4%2040%2017.1Q40.3%2016.9%2041.2%2016.9H45.5Q46.5%2016.9%2046.5%2017.9V52Q46.5%2053%2045.5%2053H41.2Q40.4%2053%2040.1%2052.2L35.6%2036.7H35.3V52Q35.3%2053%2034.3%2053Z'%20fill='%23F59E0B'/%3E%3Ccircle%20cx='52'%20cy='13'%20r='4.2'%20fill='%23F59E0B'/%3E%3C/svg%3E">
+<link href="../assets/style.css?v=20261206" rel="stylesheet"/>
+<style>
+  .tiers-v2{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:18px 0 24px}
+  .tiers-v2 a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;text-decoration:none!important;color:var(--ink2);transition:border-color .15s}
+  .tiers-v2 a b{display:block;font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#ea580c;margin-bottom:4px}
+  .tiers-v2 a strong{display:block;font:700 15px/1.3 var(--sans);color:#090d16;margin-bottom:4px}
+  .tiers-v2 a span{font:400 13px/1.45 var(--sans);color:var(--mute)}
+  .tiers-v2 a:hover{border-color:#ea580c}
+
+  .err-stack{display:flex;flex-direction:column;gap:24px;margin:18px 0 28px;max-width:760px}
+  .err-card{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .err-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .err-num{font:700 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#ea580c;background:#fff7ed;border:1px solid #fed7aa;padding:5px 9px;border-radius:6px}
+  .err-card h3{font:700 18px/1.35 var(--sans);margin:6px 0 0;color:#090d16;width:100%}
+
+  .pair-v2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:12px 0 14px}
+  .media-box{margin:0;position:relative;border-radius:11px;overflow:hidden;border:1px solid var(--line);background:#0f172a;aspect-ratio:9/16}
+  .media-box img,.media-box video{width:100%;height:100%;object-fit:cover;display:block}
+  .media-box a.zoom-link{display:block;width:100%;height:100%;text-decoration:none!important}
+  .v2-tag{position:absolute;top:9px;left:9px;z-index:3;font:700 12px/1 var(--sans);padding:5px 9px;border-radius:7px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+  .v2-tag.bad{background:#dc2626}
+  .v2-tag.ok{background:#16a34a}
+  .v2-tag.step{background:#0f172a}
+
+  .act-bridge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid var(--line2);text-align:center;max-width:112px}
+  .act-bridge b{font:700 11.5px/1.3 var(--sans);color:#0f172a}
+  .act-bridge span{font:700 15px/1 var(--sans);color:#16a34a}
+
+  .vid-toggle{position:absolute;right:9px;bottom:14px;z-index:4;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.78);color:#fff;font:600 11.5px/1 var(--sans);padding:6px 9px;border-radius:7px;cursor:pointer;backdrop-filter:blur(4px)}
+  .vid-toggle:hover{background:#0f172a}
+
+  .err-desc{font:400 15px/1.58 var(--sans)!important;color:var(--ink2)!important;margin:0!important;padding-top:10px;border-top:1px dashed var(--line)}
+  .err-desc strong{color:#090d16}
+
+  .shots-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 26px;max-width:760px}
+  .shot-col{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .shot-col h4{font:700 14.5px/1.35 var(--sans);margin:10px 0 4px;color:#090d16}
+  .shot-col p{font:400 13.5px/1.5 var(--sans)!important;margin:0!important;color:var(--ink3)!important}
+  .shot-q{display:inline-block;font:600 12px/1.3 var(--sans);color:#9a3412;background:#ffedd5;padding:3px 7px;border-radius:5px;margin-bottom:5px}
+
+  .pause-showcase{display:grid;grid-template-columns:minmax(240px,310px) minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;margin:16px 0 26px;max-width:760px}
+  .pause-steps{margin:0;padding-left:20px}
+  .pause-steps li{font:400 15px/1.55 var(--sans)!important;margin:8px 0!important}
+
+  .quiz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:16px 0 28px;max-width:760px}
+  .quiz-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column}
+  .quiz-card h4{font:700 15.5px/1.35 var(--sans);margin:0 0 10px;color:#090d16}
+  .quiz-card .media-box{cursor:pointer}
+  .quiz-btn{margin-top:10px;width:100%;border:1px solid var(--line2);background:#f8fafc;color:#0f172a;font:600 13.5px/1.2 var(--sans);padding:10px 12px;border-radius:9px;cursor:pointer;transition:all .15s}
+  .quiz-btn:hover{border-color:#0f172a;background:#f1f5f9}
+  .quiz-card.is-open .quiz-btn{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .quiz-ans{display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:#f8fafc;border-left:3px solid #dc2626;font:400 14px/1.52 var(--sans);color:var(--ink2)}
+  .quiz-card.is-open .quiz-ans{display:block}
+
+  details.industry-box{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 18px;margin:22px 0 26px;max-width:760px}
+  details.industry-box summary{font:700 16px/1.4 var(--sans);color:#090d16;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  details.industry-box summary::-webkit-details-marker{display:none}
+  details.industry-box summary::after{content:"▾";font-size:15px;color:var(--mute);transition:transform .2s}
+  details.industry-box[open] summary::after{transform:rotate(180deg)}
+  details.industry-box .ind-body{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+
+  .quote-v2{font:500 18px/1.55 var(--serif);border-left:3px solid #f59e0b;padding:6px 16px;margin:16px 0;color:#090d16;max-width:760px}
+
+  @media (max-width:680px){
+    .pair-v2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .act-bridge{grid-column:1 / -1;order:-1;flex-direction:row;max-width:none;width:100%;justify-content:center;padding:6px 10px;gap:8px}
+    .shots-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .shot-col{padding:7px}
+    .shot-col h4{font-size:13px}
+    .shot-col p{font-size:12px!important}
+    .pause-showcase{grid-template-columns:1fr}
+    .pause-showcase .media-box{max-width:300px;margin:0 auto}
+    .quiz-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body data-page="logic-quay">
+<main class="main" style="display:none">
+<div class="content">
+<h1>Logic quay bằng điện thoại: sửa 5 lỗi cầm máy là có cảnh sạch</h1>
+<div class="faq-conclusion">
+<p>Máy đã dựng hộ phần cắt ghép. Việc còn lại của người cầm máy là đứng đúng chỗ, giữ thẳng máy và mang về những cảnh quay tắt tiếng vẫn hiểu.</p>
+</div>
+<ul class="slide-list">
+<li><strong>Trần chất lượng nằm ngay lúc bấm nút quay:</strong> Cảnh bị méo tường, vướng thùng rác hay lia máy chao đảo thì khâu hậu kỳ khéo đến đâu cũng không cứu được. Cảnh thẳng trục, sạch bốn góc và có người làm việc thật thì ghép kiểu gì cũng ra video chỉn chu.</li>
+<li><strong>Quay cảnh trám là gom bằng chứng thật cho lời nói:</strong> Nói miệng "khu này thoáng, đường đi sạch, dịch vụ kỹ" không thuyết phục bằng 2 giây khung hình tĩnh cho người xem thấy tận mắt.</li>
+</ul>
+
+<div class="tiers-v2">
+<a href="#quay-de-hieu"><b>Chặng 1 · Gốc</b><strong>Đẹp để hiểu</strong><span>Tắt tiếng xem lại vẫn rõ thông tin.</span></a>
+<a href="#nam-loi-cam-may"><b>Chặng 2 · Sửa tay</b><strong>5 lỗi cầm máy</strong><span>Nhìn đối chiếu Trước – Sau trong nửa giây.</span></a>
+<a href="#chuoi-canh-va-cat-nhip"><b>Chặng 3 · Ghép mạch</b><strong>3 cỡ cảnh &amp; 70/30</strong><span>Đổi cỡ, cắt khi còn đà, xoay góc Pause.</span></a>
+<a href="#bai-tap-bat-loi"><b>Chặng 4 · Luyện mắt</b><strong>Bắt lỗi 3 giây</strong><span>Tự tìm chỗ hỏng trước khi mở đáp án.</span></a>
+</div>
+
+<h2 id="quay-de-hieu"><span class="num">01</span>Quay để ngắm hay quay để người xem hiểu</h2>
+<div class="tw" style="max-width:760px">
+<table class="t">
+<thead><tr><th>Tiêu chí</th><th>Quay theo thói quen cũ</th><th>Quay để người xem hiểu ngay</th></tr></thead>
+<tbody>
+<tr><td>Thứ đưa vào khung</td><td>Ôm hết cả sân rộng, dính hàng rào, biển báo và người lạ ở rìa</td><td>Mỗi cảnh chỉ đóng gói đúng 1 thông tin sạch, chủ thể chiếm 2/3 khung</td></tr>
+<tr><td>Người trong hình</td><td>Đứng thẳng nhìn ống kính cười cứng hoặc giơ tay tạo dáng</td><td>Tay bận làm một việc thật, mắt nhìn theo việc đang làm</td></tr>
+<tr><td>Thời lượng &amp; phép thử</td><td>Lia một cú dài 15 giây, phải nghe lời bình mới hiểu</td><td>Mỗi cảnh tĩnh 2–4 giây; tắt tiếng xem lại vẫn hiểu đang quay cái gì</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="nam-loi-cam-may"><span class="num">02</span>Năm lỗi cầm máy phổ biến và thao tác sửa ngay tại chỗ</h2>
+<p>Năm cặp đối chiếu dưới đây được ghi hình trực tiếp trên cùng một cụm bối cảnh đô thị. Quét mắt ngang từ khung <strong>Trước</strong> sang khung <strong>Sau</strong> để thấy một thao tác tay 2 giây thay đổi toàn bộ chất lượng khung hình.</p>
+
+<div class="err-stack">
+  <section class="err-card" id="loi-1">
+    <div class="err-head">
+      <span class="err-num">Lỗi 01 · Tiêu cự</span>
+      <h3>Bật góc rộng 0.5x ôm cả rác rìa → Đứng nguyên chỗ bấm 2x</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card1_05x.webp" target="_blank" rel="noopener">
+          <span class="v2-tag bad">✗ Trước</span>
+          <img loading="lazy" alt="Góc rộng dính rào sắt và gạch lát dư dưới chân" src="https://media.fedu.vn/images/logicquay-v2/card1_05x.webp"/>
+        </a>
+      </figure>
+      <div class="act-bridge"><span>→</span><b>Đứng yên bấm 2x</b></div>
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card1_2x.webp" target="_blank" rel="noopener">
+          <span class="v2-tag ok">✓ Sau</span>
+          <img loading="lazy" alt="Khung 2x khóa sạch đài phun nước và tòa nhà" src="https://media.fedu.vn/images/logicquay-v2/card1_2x.webp"/>
+        </a>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Vì sao hỏng:</strong> Góc rộng thu nhỏ vật chính ở tâm nhưng hốt trọn 40% gạch vỉa hè và rào sắt chắn ngang dưới đáy. <strong>Cách sửa:</strong> Khung <code>2x</code> gọn bằng một phần tư khung thường và bằng 1/16 diện tích <code>0.5x</code> — bấm <code>2x</code> là gạt sạch rác rìa mà chưa cần bước chân. Trong phòng thiếu sáng thì giữ <code>1x</code> rồi tự bước sát lại 35–40cm.</p>
+  </section>
+
+  <section class="err-card" id="loi-2">
+    <div class="err-head">
+      <span class="err-num">Lỗi 02 · Trục đứng</span>
+      <h3>Chúc hoặc ngửa cổ tay làm tòa nhà chụm đầu → Hạ tay ngang bụng, giữ máy thẳng 90°</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card2_skew.webp" target="_blank" rel="noopener">
+          <span class="v2-tag bad">✗ Trước</span>
+          <img loading="lazy" alt="Ngửa máy làm hai tòa nhà nghiêng chụm đầu vào nhau" src="https://media.fedu.vn/images/logicquay-v2/card2_skew.webp"/>
+        </a>
+      </figure>
+      <div class="act-bridge"><span>→</span><b>Hạ tay, dựng máy 90°</b></div>
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card2_straight.webp" target="_blank" rel="noopener">
+          <span class="v2-tag ok">✓ Sau</span>
+          <img loading="lazy" alt="Giữ lưng máy vuông góc mặt đất giúp hai tòa nhà thẳng song song" src="https://media.fedu.vn/images/logicquay-v2/card2_straight.webp"/>
+        </a>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Vì sao hỏng:</strong> Giơ máy rồi bẻ cổ tay ngửa lên hoặc chúc xuống làm các cạnh dọc chụm lại như nhà sắp đổ. <strong>Cách sửa:</strong> Bật lưới 9 ô, dựng lưng điện thoại vuông góc 90° với mặt đất để cạnh tòa nhà, cột cửa song song mép màn hình. Muốn quay vật thấp thì hạ cả cánh tay xuống ngang bụng (khoảng 1m) rồi nhìn thẳng.</p>
+  </section>
+  <section class="err-card" id="loi-3">
+    <div class="err-head">
+      <span class="err-num">Lỗi 03 · Rìa khung</span>
+      <h3>Vướng thùng rác, đuôi ô tô ở rìa → Bước ngang 1m, mượn thân cây che rìa</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card3_trash.webp" target="_blank" rel="noopener">
+          <span class="v2-tag bad">✗ Trước</span>
+          <img loading="lazy" alt="Vỉa hè vướng thùng rác inox và đuôi ô tô trắng ở mép trái" src="https://media.fedu.vn/images/logicquay-v2/card3_trash.webp"/>
+        </a>
+      </figure>
+      <div class="act-bridge"><span>→</span><b>Bước ngang, mượn cây</b></div>
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card3_clean.webp" target="_blank" rel="noopener">
+          <span class="v2-tag ok">✓ Sau</span>
+          <img loading="lazy" alt="Thân cây che gọn rìa trái, tường trắng dẫn theo hai bạn học sinh" src="https://media.fedu.vn/images/logicquay-v2/card3_clean.webp"/>
+        </a>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Vì sao hỏng:</strong> Mắt người bị hút ngay vào khối inox sáng loáng của thùng rác và đuôi xe trắng đỗ lề trước khi thấy con đường. <strong>Cách sửa:</strong> Bước ngang khoảng 1m ép máy gần thân cây và bấm <code>2x</code>. Thân cây chỉ giữ tối đa 1/5 mép trái để che toàn bộ dãy xe đỗ, nhường 4/5 khung sáng cho bức tường dẫn mắt.</p>
+  </section>
+
+  <section class="err-card" id="loi-4">
+    <div class="err-head">
+      <span class="err-num">Lỗi 04 · Chuyển động máy</span>
+      <h3>Cầm máy lia đi tìm cảnh → Tì máy đứng yên 5 giây, đợi 1 người đi vào</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <span class="v2-tag bad">✗ Trước</span>
+        <video class="v2-auto-vid" autoplay muted loop playsinline preload="metadata" poster="https://media.fedu.vn/images/logicquay-v2/vid4_pan_wrong_poster.webp" src="https://media.fedu.vn/videos/logicquay-v2/vid4_pan_wrong.mp4"></video>
+        <button type="button" class="vid-toggle" aria-label="Tạm dừng hoặc phát">⏸ Dừng</button>
+      </figure>
+      <div class="act-bridge"><span>→</span><b>Khóa tĩnh 5s đón người</b></div>
+      <figure class="media-box">
+        <span class="v2-tag ok">✓ Sau</span>
+        <video class="v2-auto-vid" autoplay muted loop playsinline preload="metadata" poster="https://media.fedu.vn/images/logicquay-v2/vid4_static_right_poster.webp" src="https://media.fedu.vn/videos/logicquay-v2/vid4_static_right.mp4"></video>
+        <button type="button" class="vid-toggle" aria-label="Tạm dừng hoặc phát">⏸ Dừng</button>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Vì sao hỏng:</strong> Người cầm máy biết trước tay sắp rẽ hướng nào nên không thấy chóng mặt, còn người xem thấy cả khung chao đảo rồi đập thẳng vào cây cột chắn hình. <strong>Cách sửa:</strong> Chọn xong khung mới bấm nút quay. Khép khuỷu tay vào sườn hoặc tì máy lên lan can giữ yên 5–8 giây, để khung đứng chờ một người bước vào.</p>
+  </section>
+
+  <section class="err-card" id="loi-5">
+    <div class="err-head">
+      <span class="err-num">Lỗi 05 · Người trong hình</span>
+      <h3>Đứng đơ nhìn ống kính tạo dáng → Tay làm 1 việc thật, mắt nhìn theo tay</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card5_pose.webp" target="_blank" rel="noopener">
+          <span class="v2-tag bad">✗ Trước</span>
+          <img loading="lazy" alt="Đứng thẳng nhìn ống kính giơ tay chữ V cười cứng" src="https://media.fedu.vn/images/logicquay-v2/card5_pose.webp"/>
+        </a>
+      </figure>
+      <div class="act-bridge"><span>→</span><b>Giao 1 việc thật</b></div>
+      <figure class="media-box">
+        <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/card5_real.webp" target="_blank" rel="noopener">
+          <span class="v2-tag ok">✓ Sau</span>
+          <img loading="lazy" alt="Nghiêng người đưa tay chạm bông hoa đỏ tự nhiên" src="https://media.fedu.vn/images/logicquay-v2/card5_real.webp"/>
+        </a>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Vì sao hỏng:</strong> Ảnh chụp chỉ bắt 1/100 giây nên đứng giơ tay chữ V vẫn ổn; còn video chạy 3 giây liên tục làm cơ miệng mỏi, hai vai cứng đơ như ảnh thẻ kéo dài. <strong>Cách sửa:</strong> Trước khi bấm máy hãy tự hỏi <em>"Không có camera ở đây thì mình làm gì?"</em> — cúi chạm nhành hoa, mở sách, nâng tách trà. Tay bận đúng công năng đồ vật thì gương mặt tự nhiên ngay.</p>
+  </section>
+</div>
+
+<h2 id="chuoi-canh-va-cat-nhip"><span class="num">03</span>Ghép thành câu chuyện: 3 cỡ cảnh, cắt ở 70% đà và xoay góc bằng nút Pause</h2>
+<div class="quote-v2">Một cảnh lẻ dù sạch cũng chưa kể được chuyện. Ba cỡ cảnh đi liền nhau mới trả lời trọn ba câu hỏi ngầm trong đầu người xem.</div>
+
+<div class="shots-3">
+  <div class="shot-col">
+    <figure class="media-box">
+      <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/shot_wide.webp" target="_blank" rel="noopener">
+        <span class="v2-tag step">① Toàn</span>
+        <img loading="lazy" alt="Toàn cảnh vườn hoa đỏ trước cụm tòa nhà" src="https://media.fedu.vn/images/logicquay-v2/shot_wide.webp"/>
+      </a>
+    </figure>
+    <h4>Cảnh Toàn (1x thẳng máy)</h4>
+    <span class="shot-q">Ở đâu? Có thoáng không?</span>
+    <p>Mở ra bối cảnh thật: luống hoa đỏ, quảng trường và cụm tòa nhà thẳng đứng phía sau.</p>
+  </div>
+  <div class="shot-col">
+    <figure class="media-box">
+      <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/shot_med.webp" target="_blank" rel="noopener">
+        <span class="v2-tag step">② Trung</span>
+        <img loading="lazy" alt="Trung cảnh người nghiêng xuống đưa tay chạm hoa đỏ" src="https://media.fedu.vn/images/logicquay-v2/shot_med.webp"/>
+      </a>
+    </figure>
+    <h4>Cảnh Trung (nửa thân)</h4>
+    <span class="shot-q">Ai đang làm gì?</span>
+    <p>Thấy rõ dáng người nghiêng xuống và bàn tay vươn chạm bông hoa, đo được tỉ lệ thật.</p>
+  </div>
+  <div class="shot-col">
+    <figure class="media-box">
+      <a class="zoom-link" href="https://media.fedu.vn/images/logicquay-v2/shot_close.webp" target="_blank" rel="noopener">
+        <span class="v2-tag ok">③ Cận</span>
+        <img loading="lazy" alt="Cận cảnh gương mặt ghé sát bông hoa đỏ" src="https://media.fedu.vn/images/logicquay-v2/shot_close.webp"/>
+      </a>
+    </figure>
+    <h4>Cảnh Cận (2x hoặc 35cm)</h4>
+    <span class="shot-q">Cảm xúc có thật không?</span>
+    <p>Chỉ đặc tả chỗ chạm, độ tươi hoặc nét mặt tập trung để truyền xúc giác trực tiếp.</p>
+  </div>
+</div>
+
+<div class="err-stack">
+  <section class="err-card" id="cat-7030">
+    <div class="err-head">
+      <span class="err-num">Quy tắc nối nhịp · 70 / 30</span>
+      <h3>Đợi dừng hẳn mới cắt bị khựng → Cắt ngay lúc tay và người đang đi được 70% đà</h3>
+    </div>
+    <div class="pair-v2">
+      <figure class="media-box">
+        <span class="v2-tag bad">✗ Trước</span>
+        <video class="v2-auto-vid" autoplay muted loop playsinline preload="metadata" poster="https://media.fedu.vn/images/logicquay-v2/vid_7030_wrong_poster.webp" src="https://media.fedu.vn/videos/logicquay-v2/vid_7030_wrong.mp4"></video>
+        <button type="button" class="vid-toggle" aria-label="Tạm dừng hoặc phát">⏸ Dừng</button>
+      </figure>
+      <div class="act-bridge"><span>✂</span><b>Cắt ở 70% đà đang đi</b></div>
+      <figure class="media-box">
+        <span class="v2-tag ok">✓ Sau</span>
+        <video class="v2-auto-vid" autoplay muted loop playsinline preload="metadata" poster="https://media.fedu.vn/images/logicquay-v2/vid_7030_right_poster.webp" src="https://media.fedu.vn/videos/logicquay-v2/vid_7030_right.mp4"></video>
+        <button type="button" class="vid-toggle" aria-label="Tạm dừng hoặc phát">⏸ Dừng</button>
+      </figure>
+    </div>
+    <p class="err-desc"><strong>Nhìn thanh tiến trình dưới đáy video:</strong> Ở khung trái, cảnh 1 chờ người cúi xong đứng im 1,2 giây mới cắt nên mạch hình bị chết khựng. Ở khung phải, vết cắt đặt đúng lúc lưng đang cúi dở ở <strong>70% quãng đường</strong> và nối thẳng vào <strong>30% đà chạm hoa</strong> ở góc trung — mắt người xem trượt qua vết cắt êm như một cú máy liền.</p>
+  </section>
+</div>
+
+<div class="pause-showcase" id="pause-xoay-goc">
+  <figure class="media-box">
+    <span class="v2-tag ok">✓ 4 góc Pause ≥ 30°</span>
+    <video class="v2-auto-vid" autoplay muted loop playsinline preload="metadata" poster="https://media.fedu.vn/images/logicquay-v2/vid_pause_angles_poster.webp" src="https://media.fedu.vn/videos/logicquay-v2/vid_pause_angles.mp4"></video>
+    <button type="button" class="vid-toggle" aria-label="Tạm dừng hoặc phát">⏸ Dừng</button>
+  </figure>
+  <div>
+    <span class="err-num">Kỹ thuật 1 file ăn liền</span>
+    <h3 style="margin:10px 0 8px;font:700 18.5px/1.35 var(--sans);color:#090d16">Chủ thể ngồi yên một chỗ: bấm nút Pause đi vòng lấy 4–7 góc</h3>
+    <ul class="pause-steps">
+      <li><strong>Nhắm mắt khi dời chân:</strong> Quay xong 2 giây góc Toàn trên sân cỏ, bấm <strong>Pause</strong> (tạm dừng), bước vòng sang bên ít nhất 30° (tương đương 1 múi giờ đồng hồ) và hạ thấp tay rồi mới bấm quay tiếp.</li>
+      <li><strong>Không nối hai cảnh cùng cỡ sát nhau:</strong> Toàn sân cỏ → Qua vai thấy màn hình → Cận hai bàn tay thao tác → Chính diện góc thấp.</li>
+      <li><strong>Lợi ích thực tế:</strong> Người ngồi học hay làm việc không phải diễn lại nhiều lần, còn máy xuất ra đúng 1 file video đã nối sẵn nhịp.</li>
+    </ul>
+  </div>
+</div>
+<h2 id="bai-tap-bat-loi"><span class="num">04</span>Bài tập bắt lỗi trong 3 giây</h2>
+<p>Nhìn từng khung hình gốc trong 3 giây và tự gọi tên chỗ hỏng trước khi bấm vào ảnh hoặc nút bên dưới để lật sang bản khoanh đỏ.</p>
+
+<div class="quiz-grid">
+  <article class="quiz-card" data-raw="https://media.fedu.vn/images/logicquay-v2/quiz_01_raw.webp" data-ans="https://media.fedu.vn/images/logicquay-v2/quiz_01_ans.webp">
+    <h4>Câu 01 · Hất máy góc rộng giữa ngõ nhỏ</h4>
+    <figure class="media-box">
+      <span class="v2-tag step quiz-badge">Thử mắt 3s</span>
+      <img class="quiz-img" loading="lazy" alt="Bài tập bắt lỗi khung hình số 1" src="https://media.fedu.vn/images/logicquay-v2/quiz_01_raw.webp"/>
+    </figure>
+    <button type="button" class="quiz-btn">🔍 Xem chỗ hỏng &amp; cách sửa</button>
+    <div class="quiz-ans"><strong>Chỗ hỏng:</strong> Búi dây điện chéo, mái tôn cũ chiếm nửa trên và ngón tay người quay lọt vào góc dưới phải.<br/><strong>Cách sửa:</strong> Hạ máy ngang tầm mắt, chuyển sang <code>2x</code> khóa gọn vào biển hiệu và khung cửa tầng một.</div>
+  </article>
+
+  <article class="quiz-card" data-raw="https://media.fedu.vn/images/logicquay-v2/quiz_02_raw.webp" data-ans="https://media.fedu.vn/images/logicquay-v2/quiz_02_ans.webp">
+    <h4>Câu 02 · Giơ máy bấm ngay trên vỉa hè</h4>
+    <figure class="media-box">
+      <span class="v2-tag step quiz-badge">Thử mắt 3s</span>
+      <img class="quiz-img" loading="lazy" alt="Bài tập bắt lỗi khung hình số 2" src="https://media.fedu.vn/images/logicquay-v2/quiz_02_raw.webp"/>
+    </figure>
+    <button type="button" class="quiz-btn">🔍 Xem chỗ hỏng &amp; cách sửa</button>
+    <div class="quiz-ans"><strong>Chỗ hỏng:</strong> Đầu xe máy đen choán trọn 1/3 dưới khung hình, phía trước lại bị ô tô đen chắn kín tâm đường.<br/><strong>Cách sửa:</strong> Bước vượt qua đầu xe máy đỗ khoảng 2m rồi bấm <code>2x</code> lấy vòm cây và lối vỉa hè thoáng.</div>
+  </article>
+
+  <article class="quiz-card" data-raw="https://media.fedu.vn/images/logicquay-v2/quiz_03_raw.webp" data-ans="https://media.fedu.vn/images/logicquay-v2/quiz_03_ans.webp">
+    <h4>Câu 03 · Đứng trên bờ hồ bấm vội</h4>
+    <figure class="media-box">
+      <span class="v2-tag step quiz-badge">Thử mắt 3s</span>
+      <img class="quiz-img" loading="lazy" alt="Bài tập bắt lỗi khung hình số 3" src="https://media.fedu.vn/images/logicquay-v2/quiz_03_raw.webp"/>
+    </figure>
+    <button type="button" class="quiz-btn">🔍 Xem chỗ hỏng &amp; cách sửa</button>
+    <div class="quiz-ans"><strong>Chỗ hỏng:</strong> Mặt nước xám trống trải chiếm tới 70% diện tích, trong khi mũi thuyền là vật chính lại bị cắt cụt sát rìa phải.<br/><strong>Cách sửa:</strong> Khóa khung lấy tán liễu ở 1/3 trên rồi giữ yên máy chờ con thuyền trôi hẳn vào điểm 1/3 khung.</div>
+  </article>
+
+  <article class="quiz-card" data-raw="https://media.fedu.vn/images/logicquay-v2/quiz_04_raw.webp" data-ans="https://media.fedu.vn/images/logicquay-v2/quiz_04_ans.webp">
+    <h4>Câu 04 · Quay người đang làm việc dưới bến</h4>
+    <figure class="media-box">
+      <span class="v2-tag step quiz-badge">Thử mắt 3s</span>
+      <img class="quiz-img" loading="lazy" alt="Bài tập bắt lỗi khung hình số 4" src="https://media.fedu.vn/images/logicquay-v2/quiz_04_raw.webp"/>
+    </figure>
+    <button type="button" class="quiz-btn">🔍 Xem chỗ hỏng &amp; cách sửa</button>
+    <div class="quiz-ans"><strong>Chỗ hỏng:</strong> Hai thanh cọc sắt tiền cảnh đâm thẳng qua mặt và che mất nửa người chèo thuyền.<br/><strong>Cách sửa:</strong> Chỉ cần bước nhích sang trái 30cm là tách rời hoàn toàn chủ thể khỏi cây cọc sắt.</div>
+  </article>
+</div>
+
+<details class="industry-box" id="goi-y-4-nganh">
+  <summary>Gợi ý 4–5 cảnh trả lời câu hỏi khách hàng theo 4 ngành (Quán ăn · Spa · Căn hộ · Lớp học)</summary>
+  <div class="ind-body">
+    <p style="margin-bottom:10px">Trước khi bước vào bất kỳ không gian nào, viết nhanh 4 câu khách muốn kiểm chứng nhưng ngại hỏi, rồi dùng nút <strong>Pause</strong> nhặt mỗi câu một cảnh sạch:</p>
+    <div class="tw">
+      <table class="t">
+        <thead><tr><th>Ngành</th><th>Câu hỏi ngầm trong đầu khách</th><th>Chuỗi 4–5 cảnh quay bằng nút Pause</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Quán ăn · Cà phê</strong></td><td>Đồ ăn có nóng tươi không? Chỗ ngồi thoáng không? Ai pha chế?</td><td>① Cận <code>2x</code> khói bốc hoặc dòng nước sốt đang rót · ② Toàn <code>1x</code> góc chéo quán có khách ngồi · ③ Trung đôi tay người làm đang trụng hoặc pha · ④ Cận tay khách nâng ly bên ô cửa sáng.</td></tr>
+          <tr><td><strong>Spa · Phòng khám</strong></td><td>Khăn và dụng cụ có sạch không? Có riêng tư không? Tay nghề thế nào?</td><td>① Cận khay dụng cụ xếp thẳng dưới ánh đèn xiên · ② Toàn phòng <code>1x</code> lưng tựa sát góc tường · ③ Trung người làm đang thao tác thật · ④ Cận khăn ấm hoặc đầu ngón tay chạm nhẹ · ⑤ Trung khách nằm thả lỏng.</td></tr>
+          <tr><td><strong>Căn hộ · Phòng lưu trú</strong></td><td>Phòng rộng thật hay ảnh ảo? Nhà tắm khô ráo không? Cửa sổ nhìn ra đâu?</td><td>① Cận <code>1x</code> tay mở khóa cửa · ② Toàn <code>1x</code> ngang bụng từ góc phòng thấy giường và lối đi · ③ Trung đứng ngoài ngưỡng nhìn vào nhà tắm sàn khô · ④ Cận tay ấn nhẹ nệm gối · ⑤ Khung cửa sổ hoặc ban công đón nắng.</td></tr>
+          <tr><td><strong>Lớp học · Đào tạo</strong></td><td>Học thực hành cái gì? Người hướng dẫn có sát sao không? Không khí ra sao?</td><td>① Cận bàn tay học viên đang ghi chép hoặc thao tác máy · ② Toàn phòng <code>1x</code> thẳng tường có đủ người · ③ Trung người dạy đang chỉ trực tiếp trên bài · ④ Cận gương mặt chăm chú lắng nghe · ⑤ Góc chéo cả nhóm trao đổi sôi nổi.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+
+<div class="actions">
+  <a class="btn" href="chuyencanh2.0.html">Chuyển cảnh 2.0: cỡ cảnh, góc máy</a>
+  <a class="btn" href="bocucquay.html">Bố cục khung hình sạch</a>
+  <a class="btn" href="../05-dinh-dang-2.0.html">Quay lại 5 Định dạng video</a>
+</div>
+
+<script>
+(function(){
+  // 1. Nút Bật / Tắt tạm dừng video & IntersectionObserver tự phát khi vào khung nhìn
+  var vids = document.querySelectorAll('.v2-auto-vid');
+  vids.forEach(function(v){
+    var btn = v.parentElement ? v.parentElement.querySelector('.vid-toggle') : null;
+    if (btn) {
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        if (v.paused) {
+          v.dataset.userPaused = '0';
+          v.play().catch(function(){});
+          btn.textContent = '⏸ Dừng';
+        } else {
+          v.dataset.userPaused = '1';
+          v.pause();
+          btn.textContent = '▶ Phát';
+        }
+      });
+    }
+  });
+  if ('IntersectionObserver' in window && vids.length) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        var v = en.target;
+        var btn = v.parentElement ? v.parentElement.querySelector('.vid-toggle') : null;
+        if (en.isIntersecting) {
+          if (v.dataset.userPaused !== '1') {
+            v.play().catch(function(){});
+            if (btn) btn.textContent = '⏸ Dừng';
+          }
+        } else {
+          if (!v.paused) v.pause();
+        }
+      });
+    }, { threshold: 0.35 });
+    vids.forEach(function(v){ io.observe(v); });
+  }
+
+  // 2. Lightbox 1 chạm cho ảnh Trước - Sau & 3 cỡ cảnh
+  document.querySelectorAll('.media-box a.zoom-link').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var lb = document.getElementById('tl-lightbox');
+      var lbImg = document.getElementById('tl-lightbox-img');
+      var lbCap = document.getElementById('tl-lightbox-cap');
+      if (!lb || !lbImg) return;
+      e.preventDefault();
+      var img = a.querySelector('img');
+      lbImg.src = a.getAttribute('href');
+      if (lbCap) lbCap.textContent = img ? img.alt : '';
+      lb.style.display = 'flex';
+    });
+  });
+
+  // 3. Lật đáp án 4 câu Bài tập bắt lỗi 3 giây
+  document.querySelectorAll('.quiz-card').forEach(function(card){
+    var img = card.querySelector('.quiz-img');
+    var btn = card.querySelector('.quiz-btn');
+    var badge = card.querySelector('.quiz-badge');
+    var box = card.querySelector('.media-box');
+    function toggleQuiz(){
+      var open = card.classList.toggle('is-open');
+      if (img) img.src = open ? card.getAttribute('data-ans') : card.getAttribute('data-raw');
+      if (btn) btn.textContent = open ? '↺ Ẩn đáp án để nhìn lại ảnh gốc' : '🔍 Xem chỗ hỏng & cách sửa';
+      if (badge) {
+        badge.textContent = open ? '✗ Chỗ hỏng' : 'Thử mắt 3s';
+        badge.className = 'v2-tag quiz-badge ' + (open ? 'bad' : 'step');
+      }
+    }
+    if (btn) btn.addEventListener('click', toggleQuiz);
+    if (box) box.addEventListener('click', toggleQuiz);
+  });
+})();
+</script>
+</div>
+</main>
+<script src="../assets/manifest.js?v=20261214"></script>
+<script src="../assets/hub.js?v=20261210"></script>
+</body>
+</html>
