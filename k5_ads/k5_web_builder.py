@@ -241,7 +241,7 @@ th{{background:#f1f5f9;font-weight:700;white-space:nowrap}}td:first-child,th:fir
 <div class="wrap">
   <div class="hero">
     <h1>Bảng điều hành quảng cáo K5 — Lớp Chủ nhật 20/12/2026</h1>
-    <p>Cập nhật lúc {upd_str} · Tài khoản {_esc(cfg.get('account_name'))} ({_esc(ev['payment_card'])}, dư nợ {_fmt_vnd_full(ev['account_balance_vnd'])}) · Ngày chạy thứ {ev['days_running']} · Còn {ev['days_to_class']} ngày tới khai giảng</p>
+    <p>Cập nhật lúc {upd_str} · Tài khoản {_esc(cfg.get('account_name'))} ({_esc(ev['payment_card'])}, dư nợ {_fmt_vnd_full(ev['account_balance_vnd']) if ev.get('account_balance_vnd') is not None else 'n/a (timeout)'}) · Ngày chạy thứ {ev['days_running']} · Còn {ev['days_to_class']} ngày tới khai giảng</p>
   </div>
 
   <div class="kpi-grid">

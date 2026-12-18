@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nói chân thành mà sắc — Mình cùng · Mình đang · Mình nhờ</title>
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='16'%20fill='%2307090E'/%3E%3Ctext%20x='30'%20y='43'%20text-anchor='middle'%20font-family='sans-serif'%20font-weight='800'%20font-size='26'%20fill='%2310B981'%3ENC%3C/text%3E%3Ccircle%20cx='52'%20cy='14'%20r='4.2'%20fill='%23F97316'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://font.fedu.vn/cdn/core.css" crossorigin="anonymous">
+  <style>
+    @font-face { font-family: 'FD Aeonik Extended'; src: url('https://fedu.vn/k/fonts/FDAeonikExtended-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikMedium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'FD Aeonik'; src: url('https://fedu.vn/k/fonts/FDAeonikRegular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Tiempos Text'; src: url('https://fedu.vn/k/fonts/FDTiemposText-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+
+    :root {
+      --ink-bg: #ffffff;
+      --ink-sidebar: #f8fafc;
+      --ink-text: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --ink-border: #e2e8f0;
+      --ink-hover: #f1f5f9;
+      --c1-bg: #ecfdf5; --c1-bd: #34d399; --c1-st: #059669; --c1-tx: #064e3b;
+      --c2-bg: #fff7ed; --c2-bd: #fb923c; --c2-st: #ea580c; --c2-tx: #7c2d12;
+      --c3-bg: #eff6ff; --c3-bd: #60a5fa; --c3-st: #2563eb; --c3-tx: #1e3a8a;
+      --font-display: 'FD Aeonik Extended', 'FD Aeonik', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-heading: 'FD Aeonik', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+      --font-body: 'Tiempos Text', 'FD Tiempos', Georgia, serif;
+      --sidebar-width: 272px;
+      --content-max-width: 760px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--ink-bg);
+      color: var(--ink-text);
+      font-family: var(--font-body);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* THANH TIẾN ĐỘ CUỘN */
+    .reading-progress {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px;
+      background: rgba(226, 232, 240, 0.85); z-index: 1300;
+    }
+    .reading-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--c1-st) 0%, var(--c2-st) 52%, var(--c3-st) 100%);
+    }
+
+    /* SIDEBAR DESKTOP (INKDOC STICKY TOC) */
+    .ink-sidebar {
+      width: var(--sidebar-width); flex-shrink: 0;
+      background: var(--ink-sidebar); border-right: 1px solid var(--ink-border);
+      height: 100vh; position: sticky; top: 0; overflow-y: auto;
+      padding: 1.75rem 1.25rem; font-family: var(--font-heading);
+    }
+    .ink-sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+    .ink-brand { font-family: var(--font-heading); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.04em; color: var(--ink-text); text-decoration: none; text-transform: uppercase; }
+    .ink-toc-title { font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.06em; margin-bottom: 0.65rem; }
+    .ink-toc-list { list-style: none; padding: 0; margin: 0; }
+    .ink-toc-list li { margin-bottom: 0.2rem; }
+    .ink-toc-link {
+      display: block; padding: 0.38rem 0.65rem; color: var(--ink-muted);
+      text-decoration: none; font-size: 0.85rem; line-height: 1.38; border-radius: 6px;
+    }
+    .ink-toc-link:hover, .ink-toc-link.is-active { background: var(--ink-hover); color: var(--ink-text); font-weight: 600; }
+    .ink-toc-nested { padding-left: 0.85rem; margin-top: 0.15rem; }
+    .ink-toc-nested .ink-toc-link { font-size: 0.8rem; color: var(--ink-soft); padding: 0.28rem 0.55rem; }
+
+    /* MOBILE TOP BAR */
+    .ink-mobile-nav {
+      display: none; position: sticky; top: 4px;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--ink-border);
+      padding: 0.65rem 0.95rem; z-index: 1100;
+      align-items: center; justify-content: space-between; gap: 0.5rem;
+      font-family: var(--font-heading);
+    }
+    .mobile-stage-now { font-size: 0.82rem; font-weight: 600; color: var(--ink-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ink-menu-btn {
+      background: var(--ink-sidebar); border: 1px solid var(--ink-border); border-radius: 6px;
+      padding: 0.36rem 0.68rem; font-size: 0.78rem; font-weight: 600; color: var(--ink-text);
+      cursor: pointer; font-family: var(--font-heading); flex-shrink: 0;
+    }
+    .ink-close-btn { display: none; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--ink-text); padding: 0.2rem 0.4rem; }
+    .ink-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1150; }
+    .ink-overlay.is-open { display: block; }
+
+    /* MAIN CONTENT */
+    .ink-main-wrapper { flex-grow: 1; padding: 3rem 2.25rem 4.5rem; display: flex; justify-content: center; min-width: 0; }
+    .ink-content { width: 100%; max-width: var(--content-max-width); min-width: 0; }
+    .ink-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; font-family: var(--font-heading); font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 1.1rem; align-items: center; }
+    .ink-badge { font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 99px; background: #0f172a; color: #fff; }
+
+    h1 { font-family: var(--font-heading); font-weight: 700; font-size: clamp(1.55rem, 3.8vw, 2.25rem); line-height: 1.24; color: var(--ink-text); margin-bottom: 1.25rem; letter-spacing: -0.015em; }
+    h2 { font-family: var(--font-heading); font-weight: 700; font-size: clamp(1.22rem, 2.6vw, 1.52rem); line-height: 1.32; color: var(--ink-text); margin-top: 2.6rem; margin-bottom: 0.95rem; padding-bottom: 0.45rem; border-bottom: 2px solid var(--ink-border); scroll-margin-top: 58px; }
+    h3 { font-family: var(--font-heading); font-weight: 600; font-size: 1.06rem; line-height: 1.38; margin-top: 1.35rem; margin-bottom: 0.6rem; scroll-margin-top: 58px; }
+    p { font-size: 1.06rem; margin-bottom: 1rem; }
+    .clean-list { padding-left: 1.3rem; margin-bottom: 1.15rem; font-size: 1.04rem; }
+    .clean-list li { margin-bottom: 0.55rem; }
+
+    /* MỘT CÂU GỐC & 3 THẺ MÀU CỐ ĐỊNH */
+    .core-quote-box {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 1px solid #cbd5e1; border-left: 5px solid #0f172a;
+      border-radius: 12px; padding: 1.1rem 1.2rem; margin-bottom: 1.15rem;
+    }
+    .core-quote-label { font-family: var(--font-heading); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 0.35rem; }
+    .core-quote-text { font-size: 1.08rem; line-height: 1.58; color: var(--ink-text); margin: 0; }
+
+    .formula-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; margin-bottom: 1.25rem; font-family: var(--font-heading); }
+    .f-card { border-radius: 10px; padding: 0.65rem 0.6rem; border: 1.5px solid transparent; display: flex; flex-direction: column; gap: 0.2rem; }
+    .f-card-1 { background: var(--c1-bg); border-color: var(--c1-bd); color: var(--c1-tx); }
+    .f-card-2 { background: var(--c2-bg); border-color: var(--c2-bd); color: var(--c2-tx); }
+    .f-card-3 { background: var(--c3-bg); border-color: var(--c3-bd); color: var(--c3-tx); }
+    .f-card-head { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: 0.92rem; line-height: 1.2; }
+    .f-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 99px; color: #fff; font-size: 0.76rem; font-weight: 700; flex-shrink: 0; }
+    .fn-1 { background: var(--c1-st); } .fn-2 { background: var(--c2-st); } .fn-3 { background: var(--c3-st); }
+    .f-card-sub { font-size: 0.74rem; opacity: 0.88; line-height: 1.28; }
+
+    /* MỤC LỤC NHẢY 8 CHẶNG Ở ĐẦU */
+    .stage-jump-box { background: var(--ink-sidebar); border: 1px solid var(--ink-border); border-radius: 12px; padding: 0.85rem 0.95rem; margin-bottom: 1.8rem; font-family: var(--font-heading); }
+    .stage-jump-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); margin-bottom: 0.55rem; }
+    .stage-jump-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.42rem; }
+    .stage-jump-link {
+      display: flex; align-items: center; gap: 0.4rem; padding: 0.44rem 0.6rem;
+      background: #fff; border: 1px solid var(--ink-border); border-radius: 8px;
+      text-decoration: none; color: var(--ink-text); font-size: 0.82rem; font-weight: 600; line-height: 1.25;
+    }
+    .stage-jump-link:hover, .stage-jump-link.is-active { border-color: #0f172a; background: #0f172a; color: #fff; }
+    .stage-jump-link.jump-full { grid-column: 1 / -1; justify-content: center; background: #f1f5f9; }
+    .stage-jump-link.jump-full.is-active { background: #0f172a; color: #fff; }
+
+    /* BẢNG BIỂU & HỘP CHẶNG 4 */
+    .table-wrap { width: 100%; overflow-x: auto; margin-bottom: 1.25rem; border: 1px solid var(--ink-border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--font-heading); font-size: 0.9rem; line-height: 1.45; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--ink-border); text-align: left; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--ink-sidebar); font-weight: 700; color: var(--ink-muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .check-line { background: #f8fafc; border-left: 3px solid #0f172a; padding: 0.75rem 0.95rem; border-radius: 0 8px 8px 0; margin-bottom: 1.1rem; font-size: 1.02rem; }
+    .formula-detail-card { border-radius: 12px; padding: 1rem 1rem 0.4rem; margin-bottom: 1.15rem; border: 1.5px solid var(--ink-border); }
+    .formula-detail-card h3 { margin-top: 0; display: flex; align-items: center; gap: 0.45rem; }
+    .fcard-1 { background: rgba(236, 253, 245, 0.55); border-color: var(--c1-bd); }
+    .fcard-2 { background: rgba(255, 247, 237, 0.6); border-color: var(--c2-bd); }
+    .fcard-3 { background: rgba(239, 246, 255, 0.6); border-color: var(--c3-bd); }
+    .f-pill { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 99px; color: #fff; font-size: 0.85rem; font-weight: 700; flex-shrink: 0; }
+    .fp-1 { background: var(--c1-st); } .fp-2 { background: var(--c2-st); } .fp-3 { background: var(--c3-st); }
+    .callout-warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 0.8rem 1rem; font-family: var(--font-heading); font-size: 0.95rem; color: #78350f; margin-top: 0.6rem; }
+
+    /* CHẶNG 6: 8 CẢNH TRƯỚC -> SAU */
+    .legend-123 { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.75rem; background: var(--ink-sidebar); border: 1px solid var(--ink-border); border-radius: 99px; margin-bottom: 1.1rem; font-family: var(--font-heading); font-size: 0.82rem; font-weight: 600; }
+    .leg-chip { padding: 2px 8px; border-radius: 99px; }
+    .lc-1 { background: var(--c1-bg); color: var(--c1-tx); border: 1px solid var(--c1-bd); }
+    .lc-2 { background: var(--c2-bg); color: var(--c2-tx); border: 1px solid var(--c2-bd); }
+    .lc-3 { background: var(--c3-bg); color: var(--c3-tx); border: 1px solid var(--c3-bd); }
+    .leg-dot { color: var(--ink-soft); }
+
+    .scenes-grid { display: flex; flex-direction: column; gap: 1.1rem; }
+    .scene-card { border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .scene-head { padding: 0.8rem 1rem; background: var(--ink-sidebar); border-bottom: 1px solid var(--ink-border); display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; }
+    .scene-idx { font-family: var(--font-heading); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 5px; background: #0f172a; color: #fff; flex-shrink: 0; }
+    .scene-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink-text); }
+
+    .scene-before { padding: 0.8rem 1rem; background: #f1f5f9; border-bottom: 1px dashed #cbd5e1; }
+    .scene-tag { display: inline-block; font-family: var(--font-heading); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.35rem; padding: 2px 7px; border-radius: 5px; }
+    .tag-before { background: #e2e8f0; color: #475569; }
+    .before-quote { margin: 0; color: #64748b; font-size: 0.98rem; line-height: 1.58; text-decoration: line-through; text-decoration-color: rgba(100, 116, 139, 0.45); text-decoration-thickness: 1.5px; }
+
+    .scene-after { padding: 0.9rem 1rem; background: #ffffff; }
+    .tag-after { background: #dcfce7; color: #166534; }
+    .after-quote { margin: 0; font-size: 1.03rem; font-weight: 600; line-height: 1.82; color: var(--ink-text); }
+    .seg { display: inline; padding: 2px 6px; border-radius: 6px; margin-right: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .seg-1 { background: var(--c1-bg); color: var(--c1-tx); border-bottom: 2px solid var(--c1-st); }
+    .seg-2 { background: var(--c2-bg); color: var(--c2-tx); border-bottom: 2px solid var(--c2-st); }
+    .seg-3 { background: var(--c3-bg); color: var(--c3-tx); border-bottom: 2px solid var(--c3-st); }
+    .seg-num { font-family: var(--font-heading); font-weight: 800; margin-right: 3px; }
+    .n1 { color: var(--c1-st); } .n2 { color: var(--c2-st); } .n3 { color: var(--c3-st); }
+
+    .scene-shift { padding: 0.68rem 1rem; background: #f8fafc; border-top: 1px solid var(--ink-border); font-family: var(--font-heading); font-size: 0.9rem; color: var(--ink-muted); line-height: 1.48; }
+    .scene-shift strong { color: var(--ink-text); }
+
+    /* CHẶNG 8: 18 CÂU HỎI THẺ LẬT / BẤM MỞ + NÚT CHÉP 5 CÂU */
+    .q-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 0.6rem 0.85rem; background: var(--ink-sidebar); border: 1px solid var(--ink-border); border-radius: 10px; font-family: var(--font-heading); font-size: 0.82rem; color: var(--ink-muted); }
+    .btn-outline-sm, .btn-copy-one { font-family: var(--font-heading); font-size: 0.78rem; font-weight: 600; padding: 0.35rem 0.7rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink-text); cursor: pointer; }
+    .q-group-block { margin-bottom: 1.5rem; }
+    .q-group-header { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.65rem; }
+    .q-group-header h3 { margin: 0; }
+    .btn-copy-5 { font-family: var(--font-heading); font-size: 0.82rem; font-weight: 700; padding: 0.45rem 0.85rem; border-radius: 8px; border: none; background: #0f172a; color: #fff; cursor: pointer; flex-shrink: 0; }
+    .btn-copy-5.is-copied, .btn-copy-one.is-copied { background: var(--c1-st); color: #fff; border-color: var(--c1-st); }
+
+    .q-cards-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .q-card { border: 1px solid var(--ink-border); border-radius: 11px; background: #fff; overflow: hidden; }
+    .q-card[open] { border-color: #94a3b8; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+    .q-front { list-style: none; cursor: pointer; padding: 0.78rem 0.9rem; display: flex; align-items: flex-start; gap: 0.6rem; font-family: var(--font-heading); font-size: 0.95rem; line-height: 1.45; color: var(--ink-text); }
+    .q-front::-webkit-details-marker { display: none; }
+    .q-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--ink-hover); color: var(--ink-text); font-size: 0.76rem; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+    .q-card[open] .q-badge { background: #0f172a; color: #fff; }
+    .q-text { flex: 1; font-weight: 500; }
+    .q-flip-hint { font-size: 0.74rem; font-weight: 600; color: var(--ink-soft); flex-shrink: 0; margin-top: 2px; }
+    .q-back { padding: 0.65rem 0.9rem 0.78rem 2.85rem; background: #f8fafc; border-top: 1px solid var(--ink-border); display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-family: var(--font-heading); font-size: 0.85rem; }
+    .q-check-pill { display: inline-block; padding: 3px 9px; border-radius: 6px; background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; font-weight: 600; }
+    .q-group-ref { color: var(--ink-soft); font-size: 0.8rem; }
+
+    /* CUỐI TRANG: MỘT DÒNG ĐỂ NHỚ */
+    .final-remember-box { margin-top: 2.8rem; background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 1.5rem 1.35rem; position: relative; overflow: hidden; border-top: 5px solid var(--c1-st); }
+    .final-remember-box h2 { color: #94a3b8; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; border: none; margin: 0 0 0.6rem 0; padding: 0; }
+    .final-remember-text { font-family: var(--font-heading); font-size: clamp(1.2rem, 4.6vw, 1.58rem); font-weight: 700; line-height: 1.42; color: #ffffff; margin: 0; }
+    .rem-c1 { color: #6ee7b7; } .rem-c2 { color: #fdba74; } .rem-c3 { color: #93c5fd; }
+
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      .ink-mobile-nav { display: flex; }
+      .ink-sidebar { position: fixed; top: 0; bottom: 0; left: -105%; z-index: 1200; width: 84vw; max-width: 310px; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18); }
+      .ink-sidebar.is-open { left: 0; }
+      .ink-close-btn { display: block; }
+      .ink-main-wrapper { padding: 1.25rem 0.95rem 3.2rem; }
+    }
+    @media (max-width: 440px) {
+      .formula-trio { gap: 0.38rem; }
+      .f-card { padding: 0.55rem 0.45rem; }
+      .f-card-head { font-size: 0.82rem; gap: 0.25rem; }
+      .f-num { width: 18px; height: 18px; font-size: 0.7rem; }
+      .f-card-sub { font-size: 0.69rem; }
+      .stage-jump-grid { grid-template-columns: 1fr 1fr; gap: 0.36rem; }
+      .stage-jump-link { font-size: 0.78rem; padding: 0.42rem 0.5rem; }
+      th, td { padding: 7px 8px; font-size: 0.84rem; }
+      .q-back { padding-left: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="reading-progress" aria-hidden="true"><div class="reading-progress-bar" id="progress-bar"></div></div>
+
+  <div class="ink-mobile-nav">
+    <span class="mobile-stage-now" id="mobile-stage-label">Nói chân thành mà sắc</span>
+    <button type="button" class="ink-menu-btn" id="open-toc-btn">MỤC LỤC</button>
+  </div>
+  <div class="ink-overlay" id="toc-overlay"></div>
+
+  <aside class="ink-sidebar" id="sidebar-toc">
+    <div class="ink-sidebar-header">
+      <a href="#top" class="ink-brand">KHO LOGIC · FEDU</a>
+      <button type="button" class="ink-close-btn" id="close-toc-btn" aria-label="Đóng">✕</button>
+    </div>
+    <div class="ink-toc-title">8 Chặng Thực Hành</div>
+    <ul class="ink-toc-list">
+<li><a href="#chang-1" class="ink-toc-link">Chặng 1 — Bắt đầu từ &quot;ma sát&quot;</a></li>
+<li><a href="#chang-2" class="ink-toc-link">Chặng 2 — Vì sao &quot;rườm rà&quot;, &quot;vòng vo&quot;, &quot;dài dòng&quot; nói ra vẫn không ổn</a></li>
+<li><a href="#chang-3" class="ink-toc-link">Chặng 3 — Hai tư thế: Đối diện vs Ngồi cạnh</a></li>
+<li><a href="#chang-4" class="ink-toc-link">Chặng 4 — Công thức: Mình cùng · Mình đang · Mình nhờ</a><ul class="ink-toc-list ink-toc-nested"><li><a href="#chang-4-muc-1" class="ink-toc-link">① Mình CÙNG… — điều hai người cùng muốn</a></li><li><a href="#chang-4-muc-2" class="ink-toc-link">② Mình ĐANG… — giới hạn thật của mình lúc này</a></li><li><a href="#chang-4-muc-3" class="ink-toc-link">③ Mình NHỜ… — việc cụ thể làm được ngay</a></li></ul></li>
+<li><a href="#chang-5" class="ink-toc-link">Chặng 5 — Đưa lõi lên đầu</a><ul class="ink-toc-list ink-toc-nested"><li><a href="#chang-5-muc-1" class="ink-toc-link">4 tình huống: NÓI – NGHE – NHỜ – GÓP</a></li></ul></li>
+<li><a href="#chang-6" class="ink-toc-link">Chặng 6 — 8 cảnh đời thường: TRƯỚC → SAU</a></li>
+<li><a href="#chang-7" class="ink-toc-link">Chặng 7 — Bảng đổi nhanh</a></li>
+<li><a href="#chang-8" class="ink-toc-link">Chặng 8 — Câu hỏi sắc bén</a><ul class="ink-toc-list ink-toc-nested"><li><a href="#chang-8-nhom-1" class="ink-toc-link">A. Tự hỏi trước khi nói (3 giây)</a></li><li><a href="#chang-8-nhom-2" class="ink-toc-link">B. Hỏi để lôi lõi ra khi người khác nói dài</a></li><li><a href="#chang-8-nhom-3" class="ink-toc-link">C. Hỏi để soát chỗ cản (ma sát)</a></li><li><a href="#chang-8-nhom-4" class="ink-toc-link">D. Câu hỏi dạy học viên (đưa vào lớp)</a></li></ul></li>
+<li><a href="#mot-dong-de-nho" class="ink-toc-link">Một dòng để nhớ</a></li>
+    </ul>
+  </aside>
+
+  <main class="ink-main-wrapper">
+    <article class="ink-content ink-mode-reference">
+      <div class="ink-meta">
+        <span class="ink-badge">KHO LOGIC</span>
+        <span>Giao tiếp · Ma sát · Lõi lên đầu</span>
+        <span>•</span>
+        <span>8 chặng · 18 câu hỏi</span>
+      </div>
+
+      <h1 id="top">Nói chân thành mà sắc — Mình cùng · Mình đang · Mình nhờ</h1>
+
+      <section class="core-quote-box" aria-label="Một câu gốc">
+        <div class="core-quote-label">Một câu gốc</div>
+        <p class="core-quote-text"><strong>Câu chê chỉ tay vào NGƯỜI. Câu chân thành chỉ tay vào ĐIỀU HAI NGƯỜI CÙNG MUỐN — rồi đặt điều đó lên đầu.</strong></p>
+      </section>
+
+      <section class="formula-trio" aria-label="Công thức 3 bước">
+        <div class="f-card f-card-1">
+          <div class="f-card-head"><span class="f-num fn-1">①</span><span>Mình cùng</span></div>
+          <div class="f-card-sub">Điều hai người cùng muốn</div>
+        </div>
+        <div class="f-card f-card-2">
+          <div class="f-card-head"><span class="f-num fn-2">②</span><span>Mình đang</span></div>
+          <div class="f-card-sub">Giới hạn thật lúc này</div>
+        </div>
+        <div class="f-card f-card-3">
+          <div class="f-card-head"><span class="f-num fn-3">③</span><span>Mình nhờ</span></div>
+          <div class="f-card-sub">Việc cụ thể làm ngay</div>
+        </div>
+      </section>
+
+      <nav class="stage-jump-box" aria-label="Mục lục nhảy chặng">
+        <div class="stage-jump-title">Nhảy nhanh 8 chặng</div>
+        <div class="stage-jump-grid">
+<a class="stage-jump-link" href="#chang-1">1 · Bắt đầu từ ma sát</a>
+<a class="stage-jump-link" href="#chang-2">2 · Bỏ phần đánh giá</a>
+<a class="stage-jump-link" href="#chang-3">3 · Đối diện vs Ngồi cạnh</a>
+<a class="stage-jump-link" href="#chang-4">4 · Công thức Cùng · Đang · Nhờ</a>
+<a class="stage-jump-link" href="#chang-5">5 · Đưa lõi lên đầu</a>
+<a class="stage-jump-link" href="#chang-6">6 · 8 cảnh TRƯỚC → SAU</a>
+<a class="stage-jump-link" href="#chang-7">7 · Bảng đổi nhanh</a>
+<a class="stage-jump-link" href="#chang-8">8 · 18 câu hỏi sắc bén</a>
+<a class="stage-jump-link jump-full" href="#mot-dong-de-nho">★ Một dòng để nhớ</a>
+        </div>
+      </nav>
+
+<section class="stage-section" data-stage="1">
+
+<h2 id="chang-1">Chặng 1 — Bắt đầu từ "ma sát"</h2>
+
+<p><strong>Ma sát là gì:</strong> lực sinh ra ở <strong>chỗ hai thứ chạm nhau</strong> khi chúng chuyển động lệch nhau. Nó biến năng lượng có hướng (chuyển động) thành năng lượng tản mát (nhiệt) — tức là <strong>hao</strong>.</p>
+<p>Nhưng ma sát có 3 mặt, không chỉ tốt/xấu:</p>
+<div class="table-wrap"><table><thead><tr><th>Mặt</th><th>Vật lý</th><th>Đời sống</th></tr></thead><tbody><tr><td><strong>Hao</strong></td><td>phanh nóng, máy mòn</td><td>bấm 3 lần mới tới việc, nghe 5 phút mới ra ý</td></tr><tr><td><strong>Bám</strong></td><td>không ma sát thì không đi bộ được</td><td>bước xác nhận trước khi xoá, chữ ký trước khi chi</td></tr><tr><td><strong>Lửa</strong></td><td>cọ hai que củi ra lửa</td><td>hai ý kiến cọ nhau ra ý mới</td></tr></tbody></table></div>
+<p><strong>Cẩn thận:</strong> mặt trời chiếu vào diệp lục <strong>không phải ma sát</strong> — đó là <strong>chuyển hoá</strong>. Ma sát làm năng lượng tản đi; diệp lục gom năng lượng lại thành đường.</p>
+<div class="check-line">→ <strong>Câu soát:</strong> chỗ cản này đang <strong>hao</strong>, đang <strong>giữ</strong>, hay đang <strong>chuyển hoá</strong>? Hao thì cắt. Giữ thì để. Chuyển hoá thì nuôi.</div>
+
+</section>
+
+<section class="stage-section" data-stage="2">
+
+<h2 id="chang-2">Chặng 2 — Vì sao "rườm rà", "vòng vo", "dài dòng" nói ra vẫn không ổn</h2>
+
+<p>Mọi từ đó đều là <strong>nhận xét cách người kia nói</strong> → người nghe thấy bị đánh giá, dù mình không có ý chê.</p>
+<p><strong>Người ta không chống lại nội dung — người ta chống lại việc bị đánh giá.</strong> Bỏ phần đánh giá đi, nội dung tự đi qua.</p>
+
+</section>
+
+<section class="stage-section" data-stage="3">
+
+<h2 id="chang-3">Chặng 3 — Hai tư thế: Đối diện vs Ngồi cạnh</h2>
+
+<ul class="clean-list"><li><strong>Đối diện</strong> — câu chỉ vào người: <em>"Mẹ nói dài quá."</em> → mắt người nghe nhìn vào chính họ → não lo <strong>giữ mặt</strong> → cãi, giải thích, dỗi.</li><li><strong>Ngồi cạnh</strong> — câu chỉ vào điều chung: <em>"Mẹ ơi, con muốn hiểu đúng ý mẹ."</em> → hai người cùng nhìn một hướng → người kia thành <strong>người có thứ mình cần</strong> → ai cũng thích được ở vai người cho.</li></ul>
+<p><strong>Mẹo nhận biết:</strong> câu cũ mở bằng <strong>người kia</strong> ("Mẹ…", "Em…", "Sao em…"). Câu mới mở bằng <strong>chính mình</strong> ("Con muốn…", "Anh muốn…").</p>
+
+</section>
+
+<section class="stage-section" data-stage="4">
+
+<h2 id="chang-4">Chặng 4 — Công thức: Mình cùng · Mình đang · Mình nhờ</h2>
+
+<div class="formula-detail-card fcard-1">
+<h3 id="chang-4-muc-1"><span class="f-pill fp-1">①</span> Mình CÙNG… — điều hai người cùng muốn</h3>
+<p><strong>Phép thử:</strong> người kia nghe có <strong>gật đầu</strong> được không?</p>
+<div class="table-wrap"><table><thead><tr><th>Loại</th><th>Khung câu</th><th>Ví dụ</th></tr></thead><tbody><tr><td>Cùng kết quả</td><td>"Để … được …"</td><td>"Để video ra đúng hẹn…"</td></tr><tr><td>Cùng hiểu đúng</td><td>"Mình muốn hiểu đúng ý…"</td><td>"Con muốn làm đúng ý mẹ…"</td></tr><tr><td>Cùng lo người thứ ba</td><td>"Vì … quan trọng…"</td><td>"Vì khách của chị cần thấy ngay…"</td></tr><tr><td>Cùng đỡ công</td><td>"Cho đỡ mất công cả hai…"</td><td>"Cho em khỏi sửa lại lần nữa…"</td></tr><tr><td>Cùng giữ quan hệ</td><td>"Vì mình còn làm với nhau lâu…"</td><td>"Anh muốn mình làm việc thoải mái…"</td></tr></tbody></table></div>
+</div>
+<div class="formula-detail-card fcard-2">
+<h3 id="chang-4-muc-2"><span class="f-pill fp-2">②</span> Mình ĐANG… — giới hạn thật của mình lúc này</h3>
+<p><strong>Phép thử:</strong> có <strong>thật</strong> và <strong>cụ thể</strong> không? ("Anh bận" — chung chung. "Anh còn 5 phút là lên lớp" — thật.)</p>
+<div class="table-wrap"><table><thead><tr><th>Loại</th><th>Khung câu</th><th>Ví dụ</th></tr></thead><tbody><tr><td>Thời gian</td><td>"Mình còn…"</td><td>"Anh còn 10 phút là vào quay."</td></tr><tr><td>Đầu óc</td><td>"Đầu mình đang…"</td><td>"Đầu con đang giữ 3 việc, sợ rơi ý mẹ."</td></tr><tr><td>Nỗi lo</td><td>"Mình sợ…"</td><td>"Anh sợ hiểu sai rồi làm hỏng việc em."</td></tr><tr><td>Chưa rành</td><td>"Mình chưa…"</td><td>"Anh chưa rõ phần kỹ thuật này."</td></tr><tr><td>Hoàn cảnh</td><td>"Mình đang ở…"</td><td>"Anh đang đọc trên điện thoại, dài khó theo."</td></tr></tbody></table></div>
+<p><strong>Giới hạn mạnh nhất là "Mình sợ…"</strong> — vì nó cho thấy mình <strong>quan tâm kết quả</strong>, không phải thấy phiền.</p>
+</div>
+<div class="formula-detail-card fcard-3">
+<h3 id="chang-4-muc-3"><span class="f-pill fp-3">③</span> Mình NHỜ… — việc cụ thể làm được ngay</h3>
+<p><strong>Phép thử:</strong> nghe xong, người kia biết ngay <strong>câu tiếp theo mình phải nói</strong> không? Mời mơ hồ = chỉ là cảm giác.</p>
+<div class="table-wrap"><table><thead><tr><th>Kiểu</th><th>Khung câu</th><th>Ví dụ</th></tr></thead><tbody><tr><td>Xin thứ tự</td><td>"…nói cái chính trước nhé"</td><td>"Mẹ nói con việc chính trước nhé."</td></tr><tr><td>Xin con số</td><td>"…một câu thôi"</td><td>"Em gói lại một câu cho anh."</td></tr><tr><td>Xin chọn</td><td>"A hay B?"</td><td>"Chị cần gấp hay để tuần sau?"</td></tr><tr><td>Xin hẹn</td><td>"…rồi tối mình nói kỹ"</td><td>"Giờ nói cái chính, tối con gọi lại."</td></tr><tr><td>Mời tự tìm</td><td>"Theo em thì…?"</td><td>"Theo em, người xem cần nhớ câu nào nhất?"</td></tr></tbody></table></div>
+<p>Đuôi làm mềm: <strong>"nhé"</strong>, <strong>"được không"</strong>, <strong>"giúp anh"</strong>.</p>
+</div>
+<div class="callout-warn"><strong>Thiếu ② → nghe như ra lệnh. Thiếu ③ → chỉ là than.</strong></div>
+
+</section>
+
+<section class="stage-section" data-stage="5">
+
+<h2 id="chang-5">Chặng 5 — Đưa lõi lên đầu</h2>
+
+<p><strong>Lõi</strong> = câu trả lời cho <strong>"Rồi sao?"</strong> — điều người nghe cần <strong>biết</strong> hoặc cần <strong>làm</strong>.</p>
+<ul class="clean-list"><li>Người ta hay kể theo <strong>thứ tự xảy ra</strong>: chuyện là → rồi thì → cho nên.</li><li>Đưa lõi lên đầu = kể theo <strong>thứ tự quan trọng</strong>: cho nên → vì → chuyện là.</li></ul>
+<p><strong>Phép thử:</strong> nếu người nghe chỉ nghe <strong>câu đầu tiên</strong> rồi đi mất — họ có đủ để quyết không?</p>
+<h3 id="chang-5-muc-1">4 tình huống: NÓI – NGHE – NHỜ – GÓP</h3>
+<div class="table-wrap"><table><thead><tr><th>Tình huống</th><th>Logic</th><th>Câu nhớ</th></tr></thead><tbody><tr><td>🗣️ NÓI</td><td>câu đầu = kết luận</td><td><strong>Kết trước, kể sau.</strong></td></tr><tr><td>👂 NGHE</td><td>không chặn — hỏi để lôi lõi ra</td><td><strong>Hỏi "rồi sao?", đừng chặn.</strong></td></tr><tr><td>🙏 NHỜ</td><td>việc cần làm trước, lý do sau</td><td><strong>Việc trước, vì sau, kèm giới hạn mình.</strong></td></tr><tr><td>💬 GÓP</td><td>đích chung trước, chỗ sửa sau, nói về việc không về người</td><td><strong>Đích chung trước, chỗ sửa sau.</strong></td></tr></tbody></table></div>
+<ul class="clean-list"><li>NÓI: ❌ "Hôm nay em đi ngân hàng, xếp hàng lâu, rồi họ bảo thiếu giấy…" → ✅ "<strong>Mai em phải đi lại ngân hàng.</strong> Hôm nay thiếu một giấy."</li><li>NGHE: "Mẹ muốn con làm gì ạ?" · "Em cần anh quyết gì?" · "Rồi giờ tính sao?"</li><li>NHỜ: ❌ "Dạo này anh thấy tin nhiều quá, anh đọc không kịp, nên là…" → ✅ "<strong>Em gửi anh kết luận trước nhé</strong>, anh đọc trên điện thoại không kịp."</li><li>GÓP: ❌ "Kịch bản em vòng vo quá." → ✅ "<strong>Mình muốn người xem hiểu ngay 5 giây đầu.</strong> Câu nào làm được việc đó thì đưa lên trước."</li></ul>
+
+</section>
+
+<section class="stage-section" data-stage="6">
+
+<h2 id="chang-6">Chặng 6 — 8 cảnh đời thường: TRƯỚC → SAU</h2>
+
+<div class="legend-123" aria-label="(①Cùng · ②Đang · ③Nhờ)"><span class="leg-chip lc-1"><b>①</b> Cùng</span><span class="leg-dot">·</span><span class="leg-chip lc-2"><b>②</b> Đang</span><span class="leg-dot">·</span><span class="leg-chip lc-3"><b>③</b> Nhờ</span></div>
+<div class="scenes-grid">
+<section class="scene-card" id="canh-1"><div class="scene-head"><span class="scene-idx">Cảnh 01</span><h3 class="scene-title" id="chang-6-canh-1">1. Mẹ gọi kể chuyện hàng xóm, anh đang ở công ty</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Thôi mẹ ơi, mẹ nói gì mà dài thế, con đang bận."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Con muốn nghe mẹ cho tử tế, </span><span class="seg seg-2"><b class="seg-num n2">②</b>mà con đang ngồi giữa cuộc họp. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Mẹ có việc gì gấp không? Không thì tối con gọi lại mình nói chuyện.</span>”</p></div><div class="scene-shift">→ Cũ: mẹ thấy mình <strong>làm phiền</strong>. Mới: mẹ thấy con <strong>coi trọng</strong>.</div></section>
+<section class="scene-card" id="canh-2"><div class="scene-head"><span class="scene-idx">Cảnh 02</span><h3 class="scene-title" id="chang-6-canh-2">2. Vợ hỏi chuyện lúc anh đang làm</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Để sau đi, đang làm mà."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Anh muốn nghe em cho trọn, </span><span class="seg seg-2"><b class="seg-num n2">②</b>giờ anh đang dở tay, nghe không lọt. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Cho anh 15 phút rồi anh ra ngồi với em nhé.</span>”</p></div><div class="scene-shift">→ Cũ: "em không quan trọng". Mới: "em quan trọng nên anh muốn nghe đàng hoàng".</div></section>
+<section class="scene-card" id="canh-3"><div class="scene-head"><span class="scene-idx">Cảnh 03</span><h3 class="scene-title" id="chang-6-canh-3">3. Con xin chơi điện thoại thêm</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Chơi mãi, cất đi!"</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Bố muốn mai con dậy khoẻ đi học, </span><span class="seg seg-2"><b class="seg-num n2">②</b>bố thấy con dụi mắt rồi. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Con chơi nốt ván này rồi cất nhé — con tự bấm tắt.</span>”</p></div><div class="scene-shift">→ Cũ: lệnh → cãi. Mới: cho con <strong>tự làm</strong> → dễ theo.</div></section>
+<section class="scene-card" id="canh-4"><div class="scene-head"><span class="scene-idx">Cảnh 04</span><h3 class="scene-title" id="chang-6-canh-4">4. Nhân viên nhắn liền 10 tin dài</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Em nhắn gì mà dài thế, anh đọc không nổi."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Anh muốn trả lời em nhanh, </span><span class="seg seg-2"><b class="seg-num n2">②</b>anh đọc trên điện thoại, dài là trôi mất. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Lần sau dòng đầu em ghi cần anh làm gì nhé.</span>”</p></div><div class="scene-shift">→ Cũ: chê. Mới: thành <strong>luật làm việc</strong> cho cả lần sau.</div></section>
+<section class="scene-card" id="canh-5"><div class="scene-head"><span class="scene-idx">Cảnh 05</span><h3 class="scene-title" id="chang-6-canh-5">5. Học viên nộp kịch bản lan man</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Kịch bản em vòng vo quá, không vào ý."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Anh muốn người xem ở lại với em, </span><span class="seg seg-2"><b class="seg-num n2">②</b>anh đọc tới giữa vẫn chưa thấy ý chính — anh sợ người xem lướt mất. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Em chọn giúp anh một câu đắt nhất, mình đưa lên đầu.</span>”</p></div><div class="scene-shift">→ Cũ: học viên <strong>xấu hổ</strong>. Mới: học viên <strong>tự tìm</strong> ra.</div></section>
+<section class="scene-card" id="canh-6"><div class="scene-head"><span class="scene-idx">Cảnh 06</span><h3 class="scene-title" id="chang-6-canh-6">6. Khách hỏi đi hỏi lại chưa chốt</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Chị cứ suy nghĩ đi, khi nào cần thì nhắn em."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Em muốn chị chọn đúng, không phí tiền, </span><span class="seg seg-2"><b class="seg-num n2">②</b>em sợ nói nhiều làm chị rối thêm. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Chị nói em một điều thôi: chị đang lo nhất là gì?</span>”</p></div><div class="scene-shift">→ Cũ: <strong>buông</strong>. Mới: <strong>kéo về đúng chỗ đang phân vân</strong>.</div></section>
+<section class="scene-card" id="canh-7"><div class="scene-head"><span class="scene-idx">Cảnh 07</span><h3 class="scene-title" id="chang-6-canh-7">7. Bạn rủ nhậu, anh không muốn đi</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Thôi, bận lắm."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Tao cũng muốn ngồi với mày, </span><span class="seg seg-2"><b class="seg-num n2">②</b>mà tuần này tao đuối thật, đi không vui. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Để thứ Bảy, tao mời.</span>”</p></div><div class="scene-shift">→ Cũ: nghe như <strong>né</strong>. Mới: <strong>giữ được bạn</strong>.</div></section>
+<section class="scene-card" id="canh-8"><div class="scene-head"><span class="scene-idx">Cảnh 08</span><h3 class="scene-title" id="chang-6-canh-8">8. Cuộc họp lan man</h3></div><div class="scene-before"><div class="scene-tag tag-before">❌ TRƯỚC</div><p class="before-quote">"Mọi người nói lan man quá, vào việc đi."</p></div><div class="scene-after"><div class="scene-tag tag-after">✅ SAU</div><p class="after-quote">“<span class="seg seg-1"><b class="seg-num n1">①</b>Để ai cũng về sớm, </span><span class="seg seg-2"><b class="seg-num n2">②</b>mình còn 15 phút. </span><span class="seg seg-3"><b class="seg-num n3">③</b>Mình chốt một việc phải quyết hôm nay trước nhé.</span>”</p></div><div class="scene-shift">→ Cũ: <strong>cả phòng im</strong>. Mới: <strong>cả phòng nhẹ người</strong>.</div></section>
+</div>
+
+</section>
+
+<section class="stage-section" data-stage="7">
+
+<h2 id="chang-7">Chặng 7 — Bảng đổi nhanh</h2>
+
+<div class="table-wrap"><table><thead><tr><th>Hay buột ra</th><th>Đổi thành</th></tr></thead><tbody><tr><td>"Nói gì mà dài thế…"</td><td>"Mình muốn hiểu đúng — nói mình cái chính trước nhé."</td></tr><tr><td>"Đang bận!"</td><td>"Mình đang dở tay, cho mình X phút."</td></tr><tr><td>"Sai rồi."</td><td>"Mình sợ chỗ này người ta hiểu nhầm."</td></tr><tr><td>"Không được."</td><td>"Mình muốn được, mà đang vướng X."</td></tr><tr><td>"Tuỳ em/chị."</td><td>"Em chọn A hay B?"</td></tr></tbody></table></div>
+
+</section>
+
+<section class="stage-section" data-stage="8">
+
+<h2 id="chang-8">Chặng 8 — Câu hỏi sắc bén</h2>
+
+<div class="q-toolbar"><span class="q-toolbar-note">Bấm vào từng thẻ để lật xem điểm kiểm &amp; chép nhanh</span><button type="button" class="btn-outline-sm" id="toggle-all-q">Mở cả 18 thẻ</button></div>
+<div class="q-group-block">
+<div class="q-group-header">
+<h3 id="chang-8-nhom-1">A. Tự hỏi trước khi nói (3 giây)</h3>
+<button type="button" class="btn-copy-5" id="btn-copy-5">Chép 5 câu tự hỏi</button>
+</div>
+<div class="q-cards-list">
+<details class="q-card" id="cau-hoi-1" data-q="1"><summary class="q-front"><span class="q-badge">01</span><span class="q-text"><strong>Câu này đang chỉ tay vào ai — người kia, hay điều cả hai cùng muốn?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">A. Tự hỏi trước khi nói (3 giây)</span></div><button type="button" class="btn-copy-one" data-copy="1. Câu này đang chỉ tay vào ai — người kia, hay điều cả hai cùng muốn?">Chép câu 1</button></div></details>
+<details class="q-card" id="cau-hoi-2" data-q="2"><summary class="q-front"><span class="q-badge">02</span><span class="q-text"><strong>Người kia nghe câu đầu có gật đầu được không?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">(kiểm ① Cùng)</span></div><button type="button" class="btn-copy-one" data-copy="2. Người kia nghe câu đầu có gật đầu được không? (kiểm ① Cùng)">Chép câu 2</button></div></details>
+<details class="q-card" id="cau-hoi-3" data-q="3"><summary class="q-front"><span class="q-badge">03</span><span class="q-text"><strong>Mình đang thiếu gì — và mình có dám nói thật nó ra không?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">(kiểm ② Đang)</span></div><button type="button" class="btn-copy-one" data-copy="3. Mình đang thiếu gì — và mình có dám nói thật nó ra không? (kiểm ② Đang)">Chép câu 3</button></div></details>
+<details class="q-card" id="cau-hoi-4" data-q="4"><summary class="q-front"><span class="q-badge">04</span><span class="q-text"><strong>Nghe xong, người kia biết ngay câu tiếp theo phải nói chưa?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">(kiểm ③ Nhờ)</span></div><button type="button" class="btn-copy-one" data-copy="4. Nghe xong, người kia biết ngay câu tiếp theo phải nói chưa? (kiểm ③ Nhờ)">Chép câu 4</button></div></details>
+<details class="q-card" id="cau-hoi-5" data-q="5"><summary class="q-front"><span class="q-badge">05</span><span class="q-text"><strong>Nếu họ chỉ nghe câu đầu rồi đi — họ đã đủ để quyết chưa?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">(kiểm lõi lên đầu)</span></div><button type="button" class="btn-copy-one" data-copy="5. Nếu họ chỉ nghe câu đầu rồi đi — họ đã đủ để quyết chưa? (kiểm lõi lên đầu)">Chép câu 5</button></div></details>
+</div></div>
+<div class="q-group-block">
+<div class="q-group-header">
+<h3 id="chang-8-nhom-2">B. Hỏi để lôi lõi ra khi người khác nói dài</h3>
+</div>
+<div class="q-cards-list">
+<details class="q-card" id="cau-hoi-6" data-q="6"><summary class="q-front"><span class="q-badge">06</span><span class="q-text">"Rồi giờ mình tính sao?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">B. Hỏi để lôi lõi ra khi người khác nói dài</span></div><button type="button" class="btn-copy-one" data-copy="6. &quot;Rồi giờ mình tính sao?&quot;">Chép câu 6</button></div></details>
+<details class="q-card" id="cau-hoi-7" data-q="7"><summary class="q-front"><span class="q-badge">07</span><span class="q-text">"Cái mình cần quyết hôm nay là gì?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">B. Hỏi để lôi lõi ra khi người khác nói dài</span></div><button type="button" class="btn-copy-one" data-copy="7. &quot;Cái mình cần quyết hôm nay là gì?&quot;">Chép câu 7</button></div></details>
+<details class="q-card" id="cau-hoi-8" data-q="8"><summary class="q-front"><span class="q-badge">08</span><span class="q-text">"Nếu chỉ được giữ một câu, em giữ câu nào?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">B. Hỏi để lôi lõi ra khi người khác nói dài</span></div><button type="button" class="btn-copy-one" data-copy="8. &quot;Nếu chỉ được giữ một câu, em giữ câu nào?&quot;">Chép câu 8</button></div></details>
+<details class="q-card" id="cau-hoi-9" data-q="9"><summary class="q-front"><span class="q-badge">09</span><span class="q-text">"Chị đang lo nhất điều gì?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">B. Hỏi để lôi lõi ra khi người khác nói dài</span></div><button type="button" class="btn-copy-one" data-copy="9. &quot;Chị đang lo nhất điều gì?&quot;">Chép câu 9</button></div></details>
+<details class="q-card" id="cau-hoi-10" data-q="10"><summary class="q-front"><span class="q-badge">10</span><span class="q-text">"Việc này xong thì trông nó như thế nào?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">B. Hỏi để lôi lõi ra khi người khác nói dài</span></div><button type="button" class="btn-copy-one" data-copy="10. &quot;Việc này xong thì trông nó như thế nào?&quot;">Chép câu 10</button></div></details>
+</div></div>
+<div class="q-group-block">
+<div class="q-group-header">
+<h3 id="chang-8-nhom-3">C. Hỏi để soát chỗ cản (ma sát)</h3>
+</div>
+<div class="q-cards-list">
+<details class="q-card" id="cau-hoi-11" data-q="11"><summary class="q-front"><span class="q-badge">11</span><span class="q-text"><strong>Chỗ này đang hao, đang giữ, hay đang chuyển hoá?</strong></span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">C. Hỏi để soát chỗ cản (ma sát)</span></div><button type="button" class="btn-copy-one" data-copy="11. Chỗ này đang hao, đang giữ, hay đang chuyển hoá?">Chép câu 11</button></div></details>
+<details class="q-card" id="cau-hoi-12" data-q="12"><summary class="q-front"><span class="q-badge">12</span><span class="q-text">Bỏ bước này đi thì điều gì xấu xảy ra?</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">(Không có gì → đó là hao, cắt.)</span></div><button type="button" class="btn-copy-one" data-copy="12. Bỏ bước này đi thì điều gì xấu xảy ra? (Không có gì → đó là hao, cắt.)">Chép câu 12</button></div></details>
+<details class="q-card" id="cau-hoi-13" data-q="13"><summary class="q-front"><span class="q-badge">13</span><span class="q-text">Người nhận phải làm bao nhiêu việc mới tới được điều họ cần?</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">C. Hỏi để soát chỗ cản (ma sát)</span></div><button type="button" class="btn-copy-one" data-copy="13. Người nhận phải làm bao nhiêu việc mới tới được điều họ cần?">Chép câu 13</button></div></details>
+<details class="q-card" id="cau-hoi-14" data-q="14"><summary class="q-front"><span class="q-badge">14</span><span class="q-text">Cái cản này mình đặt ra để <strong>bảo vệ ai</strong>?</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-check-pill">Nếu không trả lời được → nó là thừa.</span></div><button type="button" class="btn-copy-one" data-copy="14. Cái cản này mình đặt ra để bảo vệ ai? Nếu không trả lời được → nó là thừa.">Chép câu 14</button></div></details>
+</div></div>
+<div class="q-group-block">
+<div class="q-group-header">
+<h3 id="chang-8-nhom-4">D. Câu hỏi dạy học viên (đưa vào lớp)</h3>
+</div>
+<div class="q-cards-list">
+<details class="q-card" id="cau-hoi-15" data-q="15"><summary class="q-front"><span class="q-badge">15</span><span class="q-text">"Người xem cần nhớ câu nào nhất? Câu đó đang ở giây thứ mấy?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">D. Câu hỏi dạy học viên (đưa vào lớp)</span></div><button type="button" class="btn-copy-one" data-copy="15. &quot;Người xem cần nhớ câu nào nhất? Câu đó đang ở giây thứ mấy?&quot;">Chép câu 15</button></div></details>
+<details class="q-card" id="cau-hoi-16" data-q="16"><summary class="q-front"><span class="q-badge">16</span><span class="q-text">"Câu mở đầu của em đang chỉ vào em, hay vào điều người xem muốn?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">D. Câu hỏi dạy học viên (đưa vào lớp)</span></div><button type="button" class="btn-copy-one" data-copy="16. &quot;Câu mở đầu của em đang chỉ vào em, hay vào điều người xem muốn?&quot;">Chép câu 16</button></div></details>
+<details class="q-card" id="cau-hoi-17" data-q="17"><summary class="q-front"><span class="q-badge">17</span><span class="q-text">"Em đang nói theo thứ tự xảy ra, hay thứ tự quan trọng?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">D. Câu hỏi dạy học viên (đưa vào lớp)</span></div><button type="button" class="btn-copy-one" data-copy="17. &quot;Em đang nói theo thứ tự xảy ra, hay thứ tự quan trọng?&quot;">Chép câu 17</button></div></details>
+<details class="q-card" id="cau-hoi-18" data-q="18"><summary class="q-front"><span class="q-badge">18</span><span class="q-text">"Nếu người xem chỉ nghe 5 giây rồi lướt — họ mang về được gì?"</span><span class="q-flip-hint" aria-hidden="true">Lật ▾</span></summary><div class="q-back"><div class="q-back-note"><span class="q-group-ref">D. Câu hỏi dạy học viên (đưa vào lớp)</span></div><button type="button" class="btn-copy-one" data-copy="18. &quot;Nếu người xem chỉ nghe 5 giây rồi lướt — họ mang về được gì?&quot;">Chép câu 18</button></div></details>
+</div></div>
+
+</section>
+
+<section class="final-remember-box" aria-label="Một dòng để nhớ"><h2 id="mot-dong-de-nho">Một dòng để nhớ</h2><p class="final-remember-text"><strong>Đổi chữ đầu tiên: từ "Em/Mẹ…" sang "Anh muốn…" — rồi: <span class="rem-c1">Mình cùng</span> · <span class="rem-c2">Mình đang</span> · <span class="rem-c3">Mình nhờ</span>.</strong></p></section>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const bar = document.getElementById('progress-bar');
+      const mobileLabel = document.getElementById('mobile-stage-label');
+      const sidebar = document.getElementById('sidebar-toc');
+      const overlay = document.getElementById('toc-overlay');
+      const groupAText = "1. Câu này đang chỉ tay vào ai — người kia, hay điều cả hai cùng muốn?\n2. Người kia nghe câu đầu có gật đầu được không? (kiểm ① Cùng)\n3. Mình đang thiếu gì — và mình có dám nói thật nó ra không? (kiểm ② Đang)\n4. Nghe xong, người kia biết ngay câu tiếp theo phải nói chưa? (kiểm ③ Nhờ)\n5. Nếu họ chỉ nghe câu đầu rồi đi — họ đã đủ để quyết chưa? (kiểm lõi lên đầu)";
+
+      function closeMenu() {
+        sidebar.classList.remove('is-open');
+        overlay.classList.remove('is-open');
+      }
+      document.getElementById('open-toc-btn').addEventListener('click', () => {
+        sidebar.classList.add('is-open');
+        overlay.classList.add('is-open');
+      });
+      document.getElementById('close-toc-btn').addEventListener('click', closeMenu);
+      overlay.addEventListener('click', closeMenu);
+      document.querySelectorAll('.ink-toc-link, .stage-jump-link').forEach((a) => {
+        a.addEventListener('click', closeMenu);
+      });
+
+      function updateProgress() {
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - doc.clientHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        bar.style.width = pct.toFixed(1) + '%';
+      }
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      const stageHeadings = Array.from(document.querySelectorAll('h2[id]'));
+      const tocLinks = Array.from(document.querySelectorAll('.ink-toc-link'));
+      const jumpLinks = Array.from(document.querySelectorAll('.stage-jump-link'));
+      if ('IntersectionObserver' in window && stageHeadings.length) {
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              const id = en.target.id;
+              tocLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + id));
+              jumpLinks.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + id));
+              if (mobileLabel) mobileLabel.textContent = en.target.textContent.trim();
+            }
+          });
+        }, { rootMargin: '0px 0px -76% 0px', threshold: 0 });
+        stageHeadings.forEach((h) => obs.observe(h));
+      }
+
+      function copyText(txt, btn, okLabel) {
+        const prev = btn.textContent;
+        const done = () => {
+          btn.textContent = okLabel;
+          btn.classList.add('is-copied');
+          setTimeout(() => { btn.textContent = prev; btn.classList.remove('is-copied'); }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+        } else {
+          fallbackCopy(txt, done);
+        }
+      }
+      function fallbackCopy(txt, cb) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        cb();
+      }
+
+      const btn5 = document.getElementById('btn-copy-5');
+      if (btn5) {
+        btn5.addEventListener('click', () => copyText(groupAText, btn5, 'Đã chép 5 câu ✓'));
+      }
+      document.querySelectorAll('.btn-copy-one').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy') || '', btn, 'Đã chép ✓'));
+      });
+
+      const toggleAll = document.getElementById('toggle-all-q');
+      if (toggleAll) {
+        let allOpen = false;
+        toggleAll.addEventListener('click', () => {
+          allOpen = !allOpen;
+          document.querySelectorAll('details.q-card').forEach((d) => { d.open = allOpen; });
+          toggleAll.textContent = allOpen ? 'Thu gọn 18 thẻ' : 'Mở cả 18 thẻ';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

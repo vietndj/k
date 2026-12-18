@@ -460,9 +460,11 @@ def evaluate_k5_snapshot(meta: dict, crm: dict, cfg: dict | None = None) -> dict
         "line": gate_line,
     }
 
+    raw_bal = acc.get("balance")
+    bal_vnd = round(float(raw_bal)) if (raw_bal is not None and str(raw_bal).strip() != "") else None
     return {
         "evaluated_at": now_vn.isoformat(timespec="seconds"),
-        "account_balance_vnd": round(float(acc.get("balance") or 0)),
+        "account_balance_vnd": bal_vnd,
         "payment_card": ((acc.get("funding_source_details") or {}).get("display_string") or cfg.get("payment_card", "VISA *9431")),
         "campaign_status": camp_eff,
         "days_running": days_running, "days_to_class": days_to_class, "ads_days_left": ads_days_left,

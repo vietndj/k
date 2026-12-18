@@ -154,8 +154,9 @@ def build_v4_quick_block(ev: dict, crm: dict, cfg: dict) -> str:
         )
     if not (ev.get("ads") or []):
         lines.append("• Hiện không có nhóm quảng cáo nào đang bật.")
+    src_tag = " · nguồn: D1 fallback" if crm.get("data_source") == "d1_fallback" else ""
     lines.append(
-        f"• <b>Tổng V4:</b> tiêu <b>{fmt_k(ac.get('spend_lt', 0))}</b> → <b>{ac.get('led_holds_lt', 0)} khách</b> · Gọi: {call_str}"
+        f"• <b>Tổng V4:</b> tiêu <b>{fmt_k(ac.get('spend_lt', 0))}</b> → <b>{ac.get('led_holds_lt', 0)} khách</b> · Gọi: {call_str}{src_tag}"
     )
     if gate_line:
         lines.append(f"• {_esc(gate_line)}")
@@ -397,7 +398,7 @@ def build_night_message(ev: dict, crm: dict, rec: str, cfg: dict) -> str:
         f"📞 <b>Khách Ads chưa gọi: {s['uncalled_ads_count']} người</b> (lâu nhất {s['max_wait_hours']}h · gọi: {sla_avg})\n"
         f"1️⃣ <b>Tiền &amp; Nhịp tiêu:</b>\n"
         f"• Hôm nay: <b>{fmt_k(td['spend'])}</b> → <b>{td['led_leads_incl']} khách</b> ({cpl_td_str} · {td['cpl_badge']})\n"
-        f"• Lũy kế: <b>{fmt_tr(lt['spend'])} / {fmt_tr(ev['spend_cap_vnd'])}</b> (thẻ {_esc(ev['payment_card'])}, dư nợ {fmt_k(ev['account_balance_vnd'])})\n"
+        f"• Lũy kế: <b>{fmt_tr(lt['spend'])} / {fmt_tr(ev['spend_cap_vnd'])}</b> (thẻ {_esc(ev['payment_card'])}, dư nợ {fmt_k(ev['account_balance_vnd']) if ev.get('account_balance_vnd') is not None else 'n/a (timeout)'})\n"
         f"• Nhịp đặt: <b>{fmt_k(ev['daily_budget_vnd'])}/ngày</b> vs Nhịp cần tới 18/12: <b>~{fmt_k(ev['pacing_needed_daily_vnd'])}/ngày</b>\n\n"
         f"2️⃣ <b>Đối soát nguồn khách (Còn {ev['days_to_class']} ngày tới CN 20/12):</b>\n"
         f"• Quảng cáo K5 (có UTM): <b>{a_s['total']} giữ chỗ</b> → {a_s['called']} đã gọi ({a_s['negotiating_count']} khá chốt{unq_note}) → <b>{a_s['paid_count']} đóng tiền</b> ({fmt_tr(a_s['net_after_refund_vnd'])}, CPL {cpl_lt_str}, CAC {cac_str})\n"

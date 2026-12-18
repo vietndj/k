@@ -178,20 +178,34 @@ class MetaFetchError(RuntimeError):
         self.is_rate_limited = is_rate_limited
 
 
-def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 150, retries: int = 3, retry_sleep: int = 20) -> dict:
+def run_meta_multi(
+    endpoints: dict[str, str],
+    timeout_sec: int = 150,
+    retries: int = 3,
+    retry_sleep: int = 20,
+    soft_keys: set[str] | None = None,
+) -> dict:
+    soft = set(soft_keys or ())
+    collected: dict = {}
+    pending_eps: dict[str, str] = dict(endpoints)
+    failed_errors: dict[str, dict] = {}
     last_err = ""
     net_disc = False
     cookie_exp = False
     rate_lim = False
+
     for attempt in range(max(1, retries)):
+        if not pending_eps:
+            break
         with tempfile.TemporaryDirectory(prefix="k5_meta_") as td:
             in_p = Path(td) / "eps.json"
             out_p = Path(td) / "res.json"
-            in_p.write_text(json.dumps(endpoints, ensure_ascii=False), encoding="utf-8")
+            in_p.write_text(json.dumps(pending_eps, ensure_ascii=False), encoding="utf-8")
+            env = dict(os.environ)
             try:
                 proc = subprocess.run(
                     [PYTHON_BIN, str(META_K5_SCRIPT), "multi", str(in_p), str(out_p)],
-                    capture_output=True, text=True, timeout=timeout_sec, check=False,
+                    capture_output=True, text=True, timeout=timeout_sec, check=False, env=env,
                 )
             except subprocess.TimeoutExpired as te:
                 net_disc = True
@@ -205,7 +219,7 @@ def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 150, retries: i
             combined = f"{stdout_s}\n{stderr_s}"
             if "no_token" not in stdout_s and out_p.exists():
                 data = json.loads(out_p.read_text(encoding="utf-8"))
-                api_err = None
+                failed_errors = {}
                 rate_lim = False
                 for k, val in data.items():
                     if isinstance(val, dict) and "error" in val:
@@ -213,17 +227,29 @@ def run_meta_multi(endpoints: dict[str, str], timeout_sec: int = 150, retries: i
                         ecode = int(err_obj.get("code") or 0) if isinstance(err_obj, dict) else 0
                         if ecode in (4, 17, 32, 613) or (isinstance(err_obj, dict) and err_obj.get("is_transient")):
                             rate_lim = True
-                        api_err = f"Meta API lỗi ở '{k}': {json.dumps(val['error'], ensure_ascii=False)[:240]}"
-                        break
-                if not api_err:
-                    return data
-                last_err = api_err
+                        failed_errors[k] = err_obj if isinstance(err_obj, dict) else {"message": str(err_obj)}
+                    else:
+                        collected[k] = val
+                        pending_eps.pop(k, None)
+                if not pending_eps:
+                    return collected
+                hard_failed = [k for k in pending_eps if k not in soft]
+                err_key_sample = (hard_failed[0] if hard_failed else next(iter(pending_eps)))
+                last_err = f"Meta API lỗi ở '{err_key_sample}': {json.dumps(failed_errors.get(err_key_sample, {}), ensure_ascii=False)[:240]}"
+                if not hard_failed and attempt >= 1:
+                    break
             else:
                 net_disc = any(x in combined for x in ("ERR_INTERNET_DISCONNECTED", "ERR_NAME_NOT_RESOLVED", "ERR_NETWORK_CHANGED", "ERR_TIMED_OUT"))
                 cookie_exp = ("no_token" in stdout_s or "login_redirect" in combined or "checkpoint" in combined) and not net_disc
                 last_err = f"Lỗi lấy Meta (lần {attempt + 1}/{retries}): out={stdout_s[-140:]} err={stderr_s[-220:]}"
-        if attempt < retries - 1:
+        if attempt < retries - 1 and pending_eps:
             time.sleep(retry_sleep)
+
+    if pending_eps and all(k in soft for k in pending_eps) and collected:
+        for k in list(pending_eps.keys()):
+            collected[k] = {"_soft_error": failed_errors.get(k) or last_err}
+        return collected
+
     raise MetaFetchError(last_err, is_network_disconnect=net_disc, is_cookie_expired=cookie_exp, is_rate_limited=rate_lim)
 
 
@@ -246,7 +272,7 @@ def fetch_meta_bundle(retries: int = 3, retry_sleep: int = 20) -> dict:
         "camp_today": f"{K5_CAMPAIGN_ID}/insights?date_preset=today&fields=spend,impressions,reach,actions",
         "camp_7d": f"{K5_CAMPAIGN_ID}/insights?date_preset=last_7d&fields=spend,impressions,reach,actions",
     }
-    return run_meta_multi(eps, retries=retries, retry_sleep=retry_sleep)
+    return run_meta_multi(eps, retries=retries, retry_sleep=retry_sleep, soft_keys={"account"})
 
 
 def _parse_json_safe(raw, default):
@@ -392,9 +418,86 @@ def _extract_call_timing(c: dict, notes_list: list, ov: dict, created_dt: dt.dat
     }
 
 
-def _fetch_led_contacts_raw(retries: int = 2, retry_sleep: float = 5.0) -> list[dict]:
+LED_CLOUD_REPO = Path("/Users/vietmac/Documents/CODE/led-fedu-cloud")
+
+
+def _fetch_led_contacts_d1_r2_fallback() -> list[dict]:
+    """Fallback đọc trực tiếp D1 led_cloud_db + merge R2 contact_patches_v14.json khi HTTP Worker gặp 5xx."""
+    env = dict(os.environ)
+    for _p in ("/opt/homebrew/bin", "/usr/local/bin"):
+        if _p not in env.get("PATH", "").split(":"):
+            env["PATH"] = f"{_p}:{env.get('PATH', '/usr/bin:/bin')}"
+
+    d1_proc = subprocess.run(
+        [
+            "npx", "wrangler", "d1", "execute", "led_cloud_db",
+            "--remote", "--json",
+            "--command", "SELECT * FROM contacts ORDER BY id DESC LIMIT 2000;",
+        ],
+        cwd=str(LED_CLOUD_REPO),
+        capture_output=True, text=True, timeout=60, check=True, env=env,
+    )
+    d1_payload = json.loads(d1_proc.stdout)
+    raw_rows = ((d1_payload[0] if isinstance(d1_payload, list) and d1_payload else {}) or {}).get("results") or []
+
+    patches_map: dict[int, dict] = {}
+    with tempfile.TemporaryDirectory(prefix="led_r2_patch_") as td:
+        patch_file = Path(td) / "contact_patches_v14.json"
+        r2_proc = subprocess.run(
+            [
+                "npx", "wrangler", "r2", "object", "get",
+                "fedu/led-state/contact_patches_v14.json",
+                "--file", str(patch_file), "--remote",
+            ],
+            cwd=str(LED_CLOUD_REPO),
+            capture_output=True, text=True, timeout=45, check=False, env=env,
+        )
+        if r2_proc.returncode == 0 and patch_file.exists():
+            r2_data = json.loads(patch_file.read_text(encoding="utf-8"))
+            for k, v in ((r2_data or {}).get("patches") or {}).items():
+                try:
+                    cid = int(k)
+                except (TypeError, ValueError):
+                    continue
+                if cid and isinstance(v, dict) and v.get("stage") != "archived_stu":
+                    patches_map[cid] = v
+
+    seen_ids: set[int] = set()
+    seen_phones: set[str] = set()
+    merged_list: list[dict] = []
+    for r in raw_rows:
+        if not isinstance(r, dict):
+            continue
+        cid = int(r.get("id") or 0)
+        patch = patches_map.get(cid)
+        item = {**r, **patch} if patch else dict(r)
+        if cid:
+            seen_ids.add(cid)
+        ph = str(item.get("phone") or "").strip()
+        if ph:
+            seen_phones.add(ph)
+        merged_list.append(item)
+
+    for cid, patch in patches_map.items():
+        if cid in seen_ids:
+            continue
+        ph = str(patch.get("phone") or "").strip()
+        if not ph and patch.get("zalo_url"):
+            m = re.search(r"(0\d{9})", str(patch.get("zalo_url")))
+            if m:
+                ph = m.group(1)
+        if ph and ph not in seen_phones:
+            merged_list.append({"id": cid, **patch, "phone": ph})
+            seen_ids.add(cid)
+            seen_phones.add(ph)
+
+    return merged_list
+
+
+def _fetch_led_contacts_with_source(retries: int = 2, retry_sleep: float = 5.0) -> tuple[list[dict], str]:
     last_exc: Exception | None = None
     total_attempts = max(1, int(retries) + 1)
+    should_fallback_d1 = False
     for attempt in range(total_attempts):
         req = urllib.request.Request(
             "https://led.fedu.vn/api/contacts?limit=800",
@@ -402,19 +505,36 @@ def _fetch_led_contacts_raw(retries: int = 2, retry_sleep: float = 5.0) -> list[
         )
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
-                return (json.loads(resp.read().decode("utf-8")) or {}).get("contacts") or []
+                return ((json.loads(resp.read().decode("utf-8")) or {}).get("contacts") or []), "http"
         except urllib.error.HTTPError as e:
             last_exc = e
+            if e.code >= 500:
+                should_fallback_d1 = True
             if e.code < 500 or attempt >= total_attempts - 1:
-                raise
+                break
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last_exc = e
+            should_fallback_d1 = True
             if attempt >= total_attempts - 1:
-                raise
+                break
         time.sleep(retry_sleep)
+
+    if should_fallback_d1 and LED_CLOUD_REPO.exists():
+        try:
+            fallback_rows = _fetch_led_contacts_d1_r2_fallback()
+            if fallback_rows:
+                return fallback_rows, "d1_fallback"
+        except Exception:
+            pass
+
     if last_exc:
         raise last_exc
-    return []
+    return [], "http"
+
+
+def _fetch_led_contacts_raw(retries: int = 2, retry_sleep: float = 5.0) -> list[dict]:
+    rows, _ = _fetch_led_contacts_with_source(retries=retries, retry_sleep=retry_sleep)
+    return rows
 
 
 def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
@@ -428,7 +548,7 @@ def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
     week_ago_iso = (now_vn.date() - dt.timedelta(days=7)).isoformat()
     three_days_ago_iso = (now_vn.date() - dt.timedelta(days=3)).isoformat()
 
-    contacts = _fetch_led_contacts_raw(retries=led_retries, retry_sleep=led_retry_sleep)
+    contacts, led_data_source = _fetch_led_contacts_with_source(retries=led_retries, retry_sleep=led_retry_sleep)
 
     def _sort_priority(c: dict) -> tuple:
         ov = _parse_json_safe(c.get("radar_override"), {})
@@ -614,6 +734,7 @@ def fetch_led_k5_crm(cfg: dict | None = None) -> dict:
 
     return {
         "fetched_at": now_vn.isoformat(timespec="seconds"),
+        "data_source": led_data_source,
         "today_iso": today_iso,
         "groups": groups,
         "summary": {
