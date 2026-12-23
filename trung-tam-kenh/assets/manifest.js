@@ -1,5 +1,5 @@
 /* =========================================================
-   MANIFEST — Cây điều hướng chuẩn https://kenh.fedu.vn (21 trang)
+   MANIFEST — Cây điều hướng chuẩn https://kenh.fedu.vn (22 trang)
    Gồm: Trục Logic 5 Mắt Xích · 4 Định Dạng Theo Trục Hình & Kỹ Thuật Nền · Thực Thi · Bản Cũ
    ========================================================= */
 window.LINKS = {
@@ -43,9 +43,10 @@ window.HUB = {
     { id: "aida",            file: "dinh-dang/aida.html",            group: "flow", parent: "dinh-dang-2", sub: true, n: "5.10", title: "Khuôn AIDA: gói sản phẩm, dịch vụ dưới 1 phút",short: "AIDA",           stage: "dinhdang", icon: "5.10", v2: true, q: "KHUÔN ĐÓNG GÓI • 4 NGĂN CẢNH · DÙNG LÀM GÌ, Ở ĐÂU, LÚC NÀO · DƯỚI 1 PHÚT" },
     { id: "storytelling-2",  file: "dinh-dang/storytelling2.0.html", group: "flow", parent: "dinh-dang-2", sub: true, n: "5.11", title: "Bài tập tổng hợp: cảnh trám & lát cắt",       short: "Bài tập tổng hợp",stage: "dinhdang", icon: "5.11", v2: true, q: "BÀI TẬP KIỂM TRA • MỘT VIDEO DÙNG ĐỦ CẢNH TRÁM + LỜI CÓ LÁT CẮT CHẠM TẦNG 3 (KHÔNG PHẢI ĐỊNH DẠNG)" },
 
-    // III. THỰC THI & KÊNH THẬT (2 trang)
+    // III. THỰC THI & KÊNH THẬT (3 trang)
     { id: "thuc-hanh",   file: "07-thuc-hanh.html",   group: "flow", n: "06",  title: "Lộ trình 4 tuần & 4 kỹ năng", short: "Thực hành", stage: "thuchanh", icon: "06",  v2: true, q: "CHẶNG 06 • LỘ TRÌNH 4 TUẦN CHO NGƯỜI CHỈ CÓ 2–3 GIỜ BẤM MÁY MỖI TUẦN" },
     { id: "day-thoi-ai", file: "08-day-thoi-ai.html", group: "flow", n: "6.1", title: "Dạy và học thời AI",         short: "Thời AI",   stage: "thuchanh", icon: "6.1", v2: true, q: "THỜI AI • CAPCUT CẮT THÔ, MÁY DỰNG, NGƯỜI CHẤM · 4 PHA · 2 LÀN · VIDEO DẠY NÀO CÒN SỐNG" },
+    { id: "ca-nghe",     file: "10-ca-nghe.html",     group: "flow", n: "6.2", title: "Ca nghề thật",                 short: "Ca nghề",   stage: "thuchanh", icon: "6.2", v2: true, q: "CA NGHỀ • 12 CA THEO NGHỀ: LĂN TĂN Ở ĐÂU, NÊN QUAY GÌ, CÂU MỞ NÓI ĐƯỢC NGAY" },
 
     // IV. BẢN CHUYÊN KHẢO TỔNG HỢP 2.0 & GỐC 1.0
     { id: "cu01", file: "cu01/index.html", group: "v1", n: "1.0", title: "Bản 1.0 · 7 kênh mẫu, logic tổng hợp, chuyên khảo cũ", short: "Bản 1.0", stage: "ink", icon: "1.0", q: "Bản lưu nguyên trạng trang kênh trước khi thêm tầng Gốc rễ và trang Dạy và học thời AI" }
