@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const L = window.LINKS || {};
 
     // Topbar stepper (chỉ lấy các chặng chính của flow)
-    const flowPages = window.HUB.pages.filter(p => p.group === 'flow' && !p.parent);
+    const flowPages = window.HUB.pages.filter(p => p.group !== 'v1' && !p.parent && !p.hiddenFromMenu);
     const stepperHtml = flowPages.map(p => {
-        const isActive = (p.id === pageId) || (page.parent === p.id);
+        const isActive = (p.id === pageId) || (page.parent === p.id) || (!page.parent && page.activeMenuId === p.id);
         return `
             <a href="${rel}${p.file}" class="${isActive ? 'on' : ''}" title="${p.title}">
                 <span class="n">${p.n}</span>
@@ -180,14 +180,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             </a>
                             <a href="${L.nhac || '#'}" target="_blank" rel="noopener noreferrer" class="eco-item">
                                 <span class="eco-name">Kho Nhạc Nền &amp; Âm Thanh</span>
-                                <span class="eco-desc">Nhạc nền giữ nhịp cảm xúc theo định dạng</span>
+                                <span class="eco-desc">Nhạc nền đã lọc theo nhịp kể chuyện</span>
                             </a>
                         </div>
                         <div class="eco-group">
                             <div class="eco-gh">ĐÀO TẠO &amp; HỒ SƠ</div>
                             <a href="${L.offline || '#'}" target="_blank" rel="noopener noreferrer" class="eco-item">
                                 <span class="eco-name">Huấn Luyện Trực Tiếp (Offline)</span>
-                                <span class="eco-desc">Cầm tay chỉ việc quay dựng và định hướng kênh</span>
+                                <span class="eco-desc">Cầm tay chỉ việc quay, dựng và lên kế hoạch kênh</span>
                             </a>
                             <a href="${L.online || '#'}" target="_blank" rel="noopener noreferrer" class="eco-item">
                                 <span class="eco-name">Khóa Dựng Video Thực Chiến (Online)</span>
